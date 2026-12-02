@@ -60,12 +60,13 @@ export function useDetails<T extends IEntity, F extends FeedbackSink = FeedbackV
                 details.item.value = item
             },
             routeId,
-            isNew: details.isNew(),
+            // what `isNew()` reads, as this render has it
+            isNew: routeId === "new",
             page,
             isForm: !!page?.includes("Form"),
             isFiche: !!page?.includes("Fiche"),
             isLoading: details.isLoading.value,
-            feedback: (route.current.feedback ?? feedbackView(details.feedback as FeedbackState)) as F,
+            feedback: (feedback ?? feedbackView(details.feedback as FeedbackState)) as F,
             load: details.load,
             controller: details,
         }),

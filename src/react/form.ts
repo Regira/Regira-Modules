@@ -110,7 +110,7 @@ export function useForm<T extends IEntity, F extends FeedbackSink = FeedbackView
                 form.item.value = form.item.value
             },
             original: form.original.value,
-            feedback: (latest.current.feedback ?? feedbackView(form.feedback as FeedbackState)) as F,
+            feedback: (input.feedback ?? feedbackView(form.feedback as FeedbackState)) as F,
             failure: form.failure.value,
             handleCancel: form.handleCancel,
             handleSubmit: form.handleSubmit,

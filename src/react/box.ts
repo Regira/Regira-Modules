@@ -1,4 +1,4 @@
-import { useCallback, useState, useSyncExternalStore } from "react"
+import { useCallback, useInsertionEffect, useState, useSyncExternalStore } from "react"
 import type { Box, BoxFactory } from "../core/box"
 
 const STORE = Symbol("regira.store")
@@ -84,16 +84,24 @@ export function useController<C>(create: (box: BoxFactory, store: BoxStore) => C
     return [controller, version, store]
 }
 
-/** a callback that always calls what `fn` is on the latest render, under one identity */
+/**
+ * A callback that always calls what `fn` is on the latest committed render, under one identity. It is for events and
+ * effects: called during a render, it calls the previous render's `fn`.
+ */
 export function useEvent<A extends Array<unknown>, R>(fn: (...args: A) => R): (...args: A) => R {
-    const [latest] = useState(() => ({ fn }))
-    latest.fn = fn
-    return useCallback((...args: A) => latest.fn(...args), [latest])
+    const latest = useLatest(fn)
+    return useCallback((...args: A) => latest.current(...args), [latest])
 }
 
-/** an object whose `current` is what `value` was on the latest render: read by callbacks a controller keeps */
+/**
+ * An object whose `current` is what `value` was on the latest committed render: read by the callbacks and effects a
+ * controller keeps, not by a render, which reads its own `value`. It is set before any layout effect runs, so a
+ * child's layout effect calling up into it sees this render's value; a render React discards never sets it.
+ */
 export function useLatest<T>(value: T): { current: T } {
     const [latest] = useState(() => ({ current: value }))
-    latest.current = value
+    useInsertionEffect(() => {
+        latest.current = value
+    })
     return latest
 }

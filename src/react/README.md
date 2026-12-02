@@ -139,9 +139,9 @@ function ProductOverview() {
 ```
 
 `useSearchView` and `useListView` fetch nothing on mount: `useRouteOverview` does, or the view's own
-`useOnAuthenticated(() => view.searchHandler())`. Under StrictMode a view that fetches in its own `useEffect`, or
-through `useOnAuthenticated` with a token already there, fetches twice in development; the newest search wins, so the
-rows are right. `useRouteOverview` and `useDetails` fetch once.
+`useOnAuthenticated(() => view.searchHandler())`. Under StrictMode a view that fetches in its own `useEffect` fetches
+twice in development; the newest search wins, so the rows are right. `useRouteOverview`, `useDetails` and
+`useOnAuthenticated` fetch once.
 
 ### Pooled stores
 
@@ -156,8 +156,8 @@ function ProductCard({ id }: { id: number }) {
 
 The store's reads (`search`, `details`, …) land in the pool; `usePooledEntity` reads it back. An entity that is not
 pooled yet is added after the render, so a render never writes the pool. Only a saved entity — one with an id — is
-pooled: for a new one `usePooledEntity` hands back the item it is given, and its `update` edits that item without a
-re-render, so a form for a new entity uses `useForm`.
+pooled: a new one stays with the component, which keeps the first one it was given while the id stays the same, and
+`update` edits it and re-renders that component alone.
 
 ## The box
 
@@ -165,7 +165,9 @@ A controller keeps its state in boxes (`{ value }`) and only ever assigns them. 
 on each assignment, which `useSyncExternalStore` reads: `createBoxStore()` makes a store whose boxes share one version,
 which a hook's controller uses, and `reactBox` a box with a store of its own, which the pool uses for each entity.
 `useController`, `useBox` and `useBoxStore` are what the hooks are built from, for an app that wraps a controller of
-its own.
+its own. `useLatest` and `useEvent` hand a controller's callbacks the latest committed render's props: they are set
+after a render commits, before any layout effect, so they serve callbacks and effects, and a render reads its own
+props.
 
 ## What only the Vue modules have
 

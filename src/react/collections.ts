@@ -64,7 +64,8 @@ export function useOwnedCollection<T extends IEntity & { id: number }>(input: Ow
 
     return useMemo(
         () => ({
-            items: collection.items(),
+            // what `items()` reads, as this render has it
+            items: input.value ?? [],
             setItems: collection.setItems,
             newItem: collection.newItem.value,
             resetNewItem: collection.resetNewItem,
@@ -90,7 +91,7 @@ export function useListInput<T extends IEntity & { id: number }>(input: Collecti
 
     return useMemo(
         () => ({
-            items: list.items(),
+            items: input.value ?? [],
             setItems: list.setItems,
             newItem: list.newItem.value,
             handleSort: list.handleSort,

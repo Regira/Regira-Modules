@@ -154,7 +154,7 @@ export declare function useAppFeedback(): FeedbackView
  * With `immediate` (the default) it also runs on mount when a token is already there, so a view's first fetch can be
  * this call and nothing else. A page that signed-out visitors use too fetches on mount itself and passes
  * `{ immediate: false }` here, to fetch again after sign-in. The handler on the latest render is the one that runs.
- * Under StrictMode the immediate run happens twice in development, as the effect is mounted twice.
+ * The immediate run happens once per mount, StrictMode's second run of the effect included.
  */
 export declare function useOnAuthenticated(handler: () => unknown, { immediate }?: OnAuthenticatedOptions): void
 export type NavigateByName = (route: NamedRoute, options?: NavigateOptions) => void
@@ -520,8 +520,8 @@ export declare function defineEntityStore<T extends IEntity>(
  * One pooled entity — the instance every view of its id shares — and the way to edit it: `update((item) => …)` edits
  * it in place and re-renders every component that shows it, and only those. Copying the entity into `useState` drops
  * it out of the pool. An entity that is not pooled yet is added after the render, so a render never writes the pool.
- * Only a saved entity (one with an id) is pooled: for a new one it hands back `item`, and `update` edits it without a
- * re-render — a new entity is edited through `useForm`.
+ * A new entity (no id) is not pooled: the hook keeps the first one it is given while the id it is given stays the
+ * same, and `update` edits it and re-renders this component.
  */
 export declare function usePooledEntity<T extends IEntity>(pool: IPoolHandler<T>, item: T): [T, (change: (item: T) => void) => void]
 ```
@@ -658,9 +658,16 @@ export declare function useBox<T>(box: Box<T>): T
  * Vue composable's setup does.
  */
 export declare function useController<C>(create: (box: BoxFactory, store: BoxStore) => C): [C, number, BoxStore]
-/** a callback that always calls what `fn` is on the latest render, under one identity */
+/**
+ * A callback that always calls what `fn` is on the latest committed render, under one identity. It is for events and
+ * effects: called during a render, it calls the previous render's `fn`.
+ */
 export declare function useEvent<A extends Array<unknown>, R>(fn: (...args: A) => R): (...args: A) => R
-/** an object whose `current` is what `value` was on the latest render: read by callbacks a controller keeps */
+/**
+ * An object whose `current` is what `value` was on the latest committed render: read by the callbacks and effects a
+ * controller keeps, not by a render, which reads its own `value`. It is set before any layout effect runs, so a
+ * child's layout effect calling up into it sees this render's value; a render React discards never sets it.
+ */
 export declare function useLatest<T>(value: T): {
     current: T
 }

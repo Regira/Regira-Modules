@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useReducer } from "react"
+import { useCallback, useEffect, useMemo, useReducer } from "react"
 import type { Box } from "../core/box"
 import { isNewEntity, type IEntity, type IEntityService } from "../core/entities/abstractions"
 import { get } from "../core/ioc/ServiceProvider"
@@ -48,19 +48,22 @@ export function defineEntityStore<T extends IEntity>(
  * One pooled entity — the instance every view of its id shares — and the way to edit it: `update((item) => …)` edits
  * it in place and re-renders every component that shows it, and only those. Copying the entity into `useState` drops
  * it out of the pool. An entity that is not pooled yet is added after the render, so a render never writes the pool.
- * Only a saved entity (one with an id) is pooled: for a new one it hands back `item`, and `update` edits it without a
- * re-render — a new entity is edited through `useForm`.
+ * A new entity (no id) is not pooled: the hook keeps the first one it is given while the id it is given stays the
+ * same, and `update` edits it and re-renders this component.
  */
 export function usePooledEntity<T extends IEntity>(pool: IPoolHandler<T>, item: T): [T, (change: (item: T) => void) => void] {
-    const entity = pool.toEntity(item)
+    // the entity made of `item`, kept while its id stays: a new entity lives here, outside the pool, and an item made
+    // inline on every render still finds its edits
+    const made = pool.toEntity(item)
+    const entity = useMemo(() => made, [pool, made?.$id])
     const pooled = !isNewEntity(entity?.$id)
     const box = pooled ? (pool.fromCache(entity.$id) as Box<T> | undefined) : undefined
-    const [, added] = useReducer((count: number) => count + 1, 0)
+    const [, rerender] = useReducer((count: number) => count + 1, 0)
     useBoxStore(storeOf(box))
     useEffect(() => {
         if (pooled && box == null) {
             pool.get(entity)
-            added()
+            rerender()
         }
     }, [pool, pooled, box, entity?.$id])
 
@@ -72,9 +75,10 @@ export function usePooledEntity<T extends IEntity>(pool: IPoolHandler<T>, item: 
                 current.value = current.value
             } else {
                 change(entity)
+                rerender()
             }
         },
-        [pool, pooled, entity?.$id]
+        [pool, pooled, entity]
     )
     return [box?.value ?? entity, update]
 }

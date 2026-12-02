@@ -99,20 +99,18 @@ function overviewOut<T extends IEntity, SO extends ISearchObject, F extends Feed
 export function useOverviewCore<T extends IEntity, SO extends ISearchObject = ISearchObject, F extends FeedbackSink = FeedbackView>(
     input: OverviewCoreIn<T, SO, F>
 ): OverviewCoreOut<T, SO, F> {
-    const latest = useLatest(input)
     const [controller, version] = useController((box) => createOverviewCore<T, SO, FeedbackSink>({ ...input, box }))
-    return useMemo(() => overviewOut(controller, latest.current.feedback), [controller, version, input.feedback])
+    return useMemo(() => overviewOut(controller, input.feedback), [controller, version, input.feedback])
 }
 
 /** a paged search over the service; it fetches nothing on mount, so the view starts the first search */
 export function useSearchView<T extends IEntity, SO extends ISearchObject = ISearchObject, F extends FeedbackSink = FeedbackView>(
     input: SearchViewIn<T, SO, F>
 ): SearchViewOut<T, SO, F> {
-    const latest = useLatest(input)
     const [controller, version] = useController((box) => createSearchView<T, SO, FeedbackSink>({ ...input, box }))
     return useMemo(
         () => ({
-            ...overviewOut<T, SO, F>(controller, latest.current.feedback),
+            ...overviewOut<T, SO, F>(controller, input.feedback),
             searchHandler: controller.searchHandler,
             debouncedSearchHandler: controller.debouncedSearchHandler,
             loadMore: controller.loadMore,
@@ -127,11 +125,10 @@ export function useSearchView<T extends IEntity, SO extends ISearchObject = ISea
 export function useListView<T extends IEntity, SO extends ISearchObject = ISearchObject, F extends FeedbackSink = FeedbackView>(
     input: ListViewIn<T, SO, F>
 ): ListViewOut<T, SO, F> {
-    const latest = useLatest(input)
     const [controller, version] = useController((box) => createListView<T, SO, FeedbackSink>({ ...input, box }))
     return useMemo(
         () => ({
-            ...overviewOut<T, SO, F>(controller, latest.current.feedback),
+            ...overviewOut<T, SO, F>(controller, input.feedback),
             listHandler: controller.listHandler,
             debouncedListHandler: controller.debouncedListHandler,
             controller,

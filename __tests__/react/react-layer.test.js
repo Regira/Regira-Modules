@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, afterEach } from "vitest"
-import { createElement as h, StrictMode, useEffect } from "react"
+import { createElement as h, StrictMode, useEffect, useLayoutEffect } from "react"
 import { createRoot } from "react-dom/client"
 import { flushSync } from "react-dom"
 import { createMemoryRouter, matchRoutes, Outlet } from "react-router"
@@ -24,6 +24,7 @@ import {
     routeNames,
     routeAllows,
     storeOf,
+    useEvent,
 } from "../../src/react"
 
 // What only React shows, and the shared scenarios (`__tests__/contract`) cannot: StrictMode's double mount, which
@@ -190,6 +191,25 @@ describe("pooled entities", () => {
         expect(sizes[0]).toBe(2) // the first render read the pool and wrote nothing
         expect(store.cache.getAll("Product")).toHaveLength(3)
         expect(page.text()).toBe("Desk")
+    })
+
+    test("a new entity, not pooled, keeps its edits and re-renders, though it is made inline on every render", async () => {
+        const store = pool()
+        let edit
+        function Draft() {
+            const [item, update] = usePooledEntity(store, { id: 0, title: "" })
+            edit = update
+            return h("span", null, item.$title)
+        }
+        const page = render([Draft])
+        await flush()
+
+        edit((item) => (item.title = "Chair"))
+        edit((item) => (item.title += "s"))
+        await flush()
+
+        expect(page.text()).toBe("Chairs")
+        expect(store.cache.getAll("Product")).toHaveLength(2)
     })
 
     test("unmounting ends every subscription to the pool", async () => {
@@ -449,6 +469,43 @@ describe("start: auth", () => {
         page.regira.authState.logout()
         await page.regira.authState.login({ username: "u", password: "p" })
         expect(handler).toHaveBeenCalledTimes(1)
+    })
+
+    test("useOnAuthenticated runs once on a StrictMode mount when a token is already there", async () => {
+        const options = auth(jwt())
+        const handler = vi.fn()
+        function Watcher() {
+            useOnAuthenticated(handler)
+            return null
+        }
+        const regira = createRegira({ auth: options })
+        await regira.start()
+        cleanup.push(() => regira.dispose())
+        const root = createRoot(document.createElement("div"))
+        flushSync(() => root.render(h(StrictMode, null, h(RegiraProvider, { regira }, h(Watcher)))))
+        cleanup.push(() => root.unmount())
+
+        expect(handler).toHaveBeenCalledTimes(1)
+    })
+})
+
+describe("useEvent", () => {
+    test("a child's layout effect calling up gets this render's handler, not the previous one", () => {
+        const seen = []
+        function Child({ onReady }) {
+            useLayoutEffect(() => onReady(), [onReady])
+            return null
+        }
+        function Parent({ label }) {
+            const onReady = useEvent(() => seen.push(label))
+            return h(Child, { key: label, onReady })
+        }
+        const root = createRoot(document.createElement("div"))
+        cleanup.push(() => root.unmount())
+        flushSync(() => root.render(h(Parent, { label: "first" })))
+        flushSync(() => root.render(h(Parent, { label: "second" })))
+
+        expect(seen).toEqual(["first", "second"])
     })
 })
 
