@@ -65,7 +65,7 @@ sites keep the library `Icon` (re-map glyphs via `icons`/`source`, restyle via `
 
 | Area         | Key components                                                                                                                                                        | Programmatic                                                                                                                                |
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| paging       | `Paging`, `ResultSummary`                                                                                                                                             | `usePaging`, `pagingDefaults`, `ButtonType`, `pagingPlugin`                                                                                 |
+| paging       | `Paging`, `ResultSummary`, `LoadMore`                                                                                                                                 | `usePaging`, `pagingDefaults`, `loadMoreDefaults`, `ButtonType`, `pagingPlugin`                                                             |
 | loading      | `Loading`, `LoadingContainer`, `LoadingButton`                                                                                                                        | `loadingPlugin`                                                                                                                             |
 | feedback     | `Feedback`, `Pending`, `Success`, `ErrorSummary`                                                                                                                      | `useFeedback`, `toFeedbackError`, `fieldMessages`, `setErrorTranslator`, `FeedbackStatus`, `feedbackPlugin`, `FeedbackOut`, `FeedbackError` |
 | modal        | `DefaultModal`                                                                                                                                                        | `ModalType`, `modalPlugin`, `injectModal`                                                                                                   |
@@ -81,6 +81,10 @@ sites keep the library `Icon` (re-map glyphs via `icons`/`source`, restyle via `
 
 - **`Paging`** — `v-model="pagingInfo"` (`IPagingInfo`) + `:count="itemsCount"`; emits `change`. Pair with
   the overview composables (see entities).
+- **`LoadMore`** — under a list that grows (`useSearchView({ append: true })`):
+  `<LoadMore :has-more="hasMore" :load="loadMore" />`, in place of `Paging`. It loads the next page as the reader
+  scrolls near it, and stays a "Show more" button (`label`) for a reader who gets there first or a browser without
+  `IntersectionObserver`.
 - **`LoadingContainer`** — wraps content; `:is-loading="isLoading"`.
 - **`Feedback`** — `:feedback="feedback"` (the `FeedbackOut` returned by the overview/form composables);
   or use the global `$feedback` / `useFeedback()` for app-wide messages.
@@ -131,7 +135,9 @@ sites keep the library `Icon` (re-map glyphs via `icons`/`source`, restyle via `
   Call it once at startup and `toFeedbackError` — so every entity form — translates through it instead of `useLang`:
   the translator receives each message and its args as the server sent them, and answers the translation, or
   `undefined` to show the message as is. A translator that throws is logged, and the message shown. `undefined`
-  restores the `useLang` default.
+  restores the `useLang` default. The entity views' own feedback texts ("Saved", "Saving {title} failed", …) reach
+  it too, the English text as the key and `{ title }` / `{ id }` as args — the key list is in
+  [entities.patterns.md](../../entities/ai/entities.patterns.md) → _Translating the views' own feedback texts_.
 
     ```ts
     import { setErrorTranslator } from "@regira/modules/vue/ui"
@@ -199,7 +205,11 @@ it before writing a new component.
   (its backdrop/overlay CSS ships in `@regira/modules/style.css`). For entity edit-in-modal, use `useModal` from
   the [entities](../../entities/ai/entities.signatures.md) module. It renders in place, so put it inside
   `<Teleport to="#modals">`. It focuses its dialog when it opens, so Esc closes it, and gives focus back to the element that had it when it closes; the `footer-submit-button` slot's
-  `handleSubmit` prop submits (`handleClose` there is a deprecated alias of it).
+  `handleSubmit` prop submits (`handleClose` there is a deprecated alias of it). The dialog is a `role="dialog"` with
+  `aria-modal="true"`, named by its title (`aria-labelledby`; without a header, `aria-label` from `title`) — a `title`
+  slot gets the id as `titleId`: `<template #title="{ titleId }"><h3 :id="titleId">…</h3></template>`. Tab and
+  Shift+Tab stay inside the dialog, and the page behind does not scroll while any modal is open; nested modals give
+  the scroll back once, when the last one closes.
 - **`FileDropZone` takes drops only.** It renders no `<input>` or browse button: pair it with `browse()` from
   `@regira/modules/utilities/file-utility` for click and keyboard users.
 - **`Feedback` needs a `FeedbackOut`** — pass the one from a composable (`useFeedback()` or an
@@ -223,7 +233,15 @@ it before writing a new component.
   `aria-activedescendant` (`optionId(selectedIndex)` while open), the list as `role="listbox"` with
   `:id="listboxId"`, each result as `role="option"` with `:id="optionId(i)"` — because the teleported panel
   is otherwise unrelated to the input in DOM order. Take both ids from `useAutocomplete`: they are unique
-  across every skin on the page, so an ejected copy and the library's own never share one.
+  across every skin on the page, so an ejected copy and the library's own never share one. `moveSelection` scrolls
+  the option with that id into view.
+- **`Autocomplete`'s arrow keys select as they move**, so each press fires `select`. Where a selection acts at
+  once — a search, a row added to a list — set `confirmSelection`: the arrow keys then only highlight a result, and
+  Enter or a click selects it. Once the results are in, a result's exact text, typed, is selected by Enter or by a
+  click outside the control, not by Tab. Enter with nothing to select leaves the panel open.
+- **Escape closes `Autocomplete`'s result panel** and clears text that selected nothing, without selecting. A modal
+  around the control stays open until the next Escape. With nothing selected, an arrow key then searches and opens it
+  again.
 - **`Autocomplete` needs the click-outside directive installed.** Its dropdown uses `v-click-outside`
   internally, so the app must install the plugin from `@regira/modules/vue/directives`
   (`import { clickOutside } from "@regira/modules/vue/directives"; app.use(clickOutside)`); without it Vue warns

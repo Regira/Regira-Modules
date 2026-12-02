@@ -11,7 +11,7 @@ Look the name up here, then fetch its heading, e.g.
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `Plugins`                    | `feedbackPlugin`, `iconPlugin`, `loadingPlugin`, `pagingPlugin`, `modalPlugin`, `screenPlugin`                                                                                                                           |
 | `Feedback`                   | `useFeedback`, `useAppFeedback`, `toFeedbackError`, `fieldMessages`, `fieldLabel`, `setErrorTranslator`, `Feedback`, `ErrorSummary`, `FeedbackStatus`, `FeedbackError`, `FeedbackOut`                                    |
-| `Paging`                     | `Paging`, `usePaging`, `ButtonType`, `ResultSummary`                                                                                                                                                                     |
+| `Paging`                     | `Paging`, `usePaging`, `ButtonType`, `ResultSummary`, `LoadMore`                                                                                                                                                         |
 | `Loading`                    | `Loading`, `LoadingButton`, `LoadingContainer`, `injectLoading`                                                                                                                                                          |
 | `Modal`                      | `DefaultModal`, `ModalType`, `injectModal`                                                                                                                                                                               |
 | `Tabs`                       | `TabContainer`, `TabNavigation`, `Tab`, `ITab`                                                                                                                                                                           |
@@ -92,8 +92,10 @@ export type FeedbackError = string | Record<string, string | Array<string>>
 // translation, {name} filled from the args in the body's errorDetails ([{ key, message, args? }]); any other message
 // shows as sent.
 export function toFeedbackError(ex: unknown): FeedbackError | undefined
-// One field's messages in a field map (feedback.error, or a client-side map): [] when it has none, or when error is text
-// or unset. Own keys only — a field named "constructor" never reads the inherited member; an empty message counts as none.
+// One field's messages in a field map (feedback.error, or a client-side map), by the model's field name ("categoryId":
+// toFeedbackError starts each segment of the server's keys lower-case, "CategoryId" → "categoryId", and only its first
+// letter: "VATNumber" → "vATNumber"): [] when it has none, or when error is text or unset. Own keys only — a field
+// named "constructor" never reads the inherited member; an empty message counts as none.
 export function fieldMessages(error: FeedbackError | null | undefined, name: string): Array<string>
 // The heading <Feedback> shows over a field's messages: the key translated as the messages are (the translator
 // setErrorTranslator set, else useLang), else the key in words — "dueDate" → "Due date", "categoryId" → "Category";
@@ -102,7 +104,8 @@ export function fieldLabel(name: string): string
 // One validation message and its args as the server sent them → the translation, or undefined to show the message.
 export type ErrorTranslator = (message: string, args: Record<string, unknown>) => string | undefined
 // Replaces the useLang default for every toFeedbackError call (vue-i18n: (key, args) => (te(key) ? t(key, args) : undefined));
-// undefined restores it. A translator that throws is logged and the message shown.
+// undefined restores it. A translator that throws is logged and the message shown. It also translates the entity
+// views' own feedback texts: the English text as the key ("Saving {title} failed"), { title } / { id } as args.
 export function setErrorTranslator(translator: ErrorTranslator | undefined): void
 // reactive(), not a bag of refs: read the fields directly in script and template — :disabled="f.isPending".
 // Destructuring it snapshots the values, as with any reactive object — pass the object, or toRefs() it.
@@ -182,6 +185,23 @@ export type ResultSummaryProps = { visibleCount?: number; totalCount?: number } 
 export type ResultSummarySlots = { default?(props: { visibleCount?: number; totalCount?: number }): any }
 ```
 
+```ts
+import { LoadMore, loadMoreDefaults, type LoadMoreProps, type LoadMoreSlots } from "@regira/modules/vue/ui"
+// An append list's "Show more" button that is also its infinite-scroll sentinel: scrolled within rootMargin of the
+// viewport, it loads the next page; clicked, the same. Renders nothing while hasMore is false. Awaits load and ignores
+// both triggers until it settles; a page that leaves it in view is followed by the next one. A load that adds
+// nothing (a failure, or a search still in flight) leaves it waiting for a scroll or a click. Without
+// IntersectionObserver (server rendering) the button alone loads. The observer disconnects on unmount.
+export type LoadMoreProps = {
+    hasMore: boolean // useSearchView({ append: true }).hasMore
+    load: () => unknown // useSearchView({ append: true }).loadMore
+    label?: string // the button's text, default "Show more"
+    rootMargin?: string // IntersectionObserver rootMargin, default "200px"
+}
+export type LoadMoreSlots = { default?(): any } // the button's content
+export const loadMoreDefaults: { label: string; rootMargin: string }
+```
+
 ## Loading
 
 ```ts
@@ -235,7 +255,7 @@ export type ModalProps = {
 }
 export type ModalEmits = { (e: "submit"): void; (e: "cancel"): void; (e: "close"): void }
 export type ModalSlots = {
-    title?(): any
+    title?(props: { titleId: string }): any // titleId: the id that names the dialog (aria-labelledby) — put it on the slot's heading
     "header-close-button"?(props: { handleClose: () => void }): any
     default?(): any
     buttons?(): any
@@ -247,7 +267,9 @@ export const modalDefaults: { showHeader: true; showFooter: true; type: ModalTyp
 // DefaultModal renders in place (no Teleport): FormModalButton, ConfirmButton and the slice's other dialogs wrap it
 // in <Teleport to="#modals">, and a modal of your own does the same. Its body renders only while isVisible (v-if).
 // On open it focuses its dialog (unless an element inside already has focus), so Esc closes it without a click first;
-// on close it gives focus back to the element that had it.
+// on close it gives focus back to the element that had it. The dialog is role="dialog" aria-modal="true", named by its
+// title (aria-labelledby; with showHeader false, aria-label from title). Tab and Shift+Tab stay inside it, and the
+// page's scroll is held while any modal is open (counted on <body>, so nested modals release it once).
 export type ModalComponent // any component implementing ModalProps — modalPlugin's option type (compile-checked)
 
 // resolves the app-wide modal (the modalPlugin swap-in, DefaultModal otherwise); call in setup:
@@ -361,9 +383,14 @@ picks from.
 import { useAutocomplete, autocompleteDefaults, Autocomplete } from "@regira/modules/vue/ui"
 import { type AutocompleteProps, type AutocompleteEmits, type AutocompleteSlots, type AutocompleteOut } from "@regira/modules/vue/ui"
 // AutocompleteProps<T>: { idValue?, modelValue?, data?, maxResults?, debounceTime?, enableDblClick?, autoSelect?, allowFreeInput?,
-//                         resultClass?, itemsClass?, itemClass?,
+//                         confirmSelection?, resultClass?, itemsClass?, itemClass?,
 //                         search?(term?): Promise<Array<T>>, idSelector?(item?): TKey|undefined,
 //                         displayItemFormatter?(item?): string }
+//   confirmSelection: the arrow keys only highlight a result, and Enter or a click selects it; Down or Up on a closed
+//   panel searches and opens it. Once the results are in, a result's exact text, typed, is selected by Enter or by a
+//   click outside the control, not by Tab, and Enter with nothing to select leaves the panel open. On a closed panel
+//   handleSelect keeps the current selection: select in code through modelValue. Without confirmSelection the arrow
+//   keys select as they move; on a closed panel with nothing selected they search and open it instead.
 // AutocompleteEmits<T>: "update:modelValue" | "update:idValue" | "select" | "qInput"
 // AutocompleteSlots<T>: { default?({ item: T; q: string }): any }
 //   the scoped default slot is THE result-item rendering seam; the fallback renders
@@ -377,6 +404,9 @@ export function useAutocomplete<T = any, TKey = number | string | T>(props, { em
 // selectedItem, search(term?), reset(), resetQ() }
 // AutocompleteOut.listboxId: string — the results listbox's id, unique on the page across every skin (the
 // input's aria-controls); AutocompleteOut.optionId(index): string — that result's id (aria-activedescendant)
+// AutocompleteOut.handleEscape(e: KeyboardEvent): void — bind to @keydown.esc: closes an open panel, clears text
+// that selected nothing, drops a pending closeGently, and stops the key and its default action there, so a modal
+// around the control stays open until the next Escape
 // AutocompleteOut.resultOffset is @deprecated — always { top: 0, left: 0 }; read the placement from resultStyle
 ```
 

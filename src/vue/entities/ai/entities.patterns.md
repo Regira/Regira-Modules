@@ -237,8 +237,10 @@ const { updateOverviewRoute } = useRouteOverview({ searchObject, pagingInfo, han
 ```
 
 A list that grows as the reader scrolls instead of turning pages ("Show more", infinite scroll) is
-`useSearchView({ …, append: true })` with `loadMore()` and `hasMore`, and no `Paging`; with `useRouteOverview`, pass
-`handler: () => searchHandler(true)` (`entities.instructions` → _Overview: `useListView` vs `useSearchView`_).
+`useSearchView({ …, append: true })` with `loadMore()` and `hasMore`, and `LoadMore` from `@regira/modules/vue/ui` under
+the rows in place of `Paging`: `<LoadMore :has-more="hasMore" :load="loadMore" />` loads the next page as the reader
+scrolls near it and is a "Show more" button too. With `useRouteOverview`, pass `handler: () => searchHandler(true)`
+(`entities.instructions` → _Overview: `useListView` vs `useSearchView`_).
 
 ## Overview list layout (avoiding horizontal scroll)
 
@@ -413,7 +415,7 @@ Render it with `<Feedback :feedback="feedback" />` (styling + the 400 field-map 
 
 ## Entity selector (relation picker) — `selecting/`
 
-**Which one:** single FK on a form → `InputSelector`; free-text filter field → `Autocomplete`; join/owned rows edited in a form → **`InputSelectorInline`** (marked-delete — the default for m2m, [below](#owned-child-collections)); multi-value over a **fixed option set (enum, no service)** → a checkbox group rather than a native `<select multiple>` ([below](#multi-value-over-a-fixed-option-set-enum)); a plain entity array where instant removal is genuinely wanted → `Selector`.
+**Which one:** single FK on a form → `InputSelector`; a filter or field holding several ids → `InputSelector multiple`; free-text filter field → `Autocomplete`; join/owned rows edited in a form → **`InputSelectorInline`** (marked-delete — the default for m2m, [below](#owned-child-collections)); multi-value over a **fixed option set (enum, no service)** → a checkbox group rather than a native `<select multiple>` ([below](#multi-value-over-a-fixed-option-set-enum)); a plain entity array where instant removal is genuinely wanted → `Selector`.
 
 > **A single-FK `InputSelector` needs BOTH bindings to show a value:** `v-model` (the related **object**, which
 > the control displays via its `$title`) **and** `v-model:idValue` (the **FK** that is saved). Bind only
@@ -429,10 +431,26 @@ Render it with `<Feedback :feedback="feedback" />` (styling + the 400 field-map 
 > from `idValue` whenever the FK names another row (the relation was not included, or the FK was assigned later). A local `ref` fed by a `watch`, or a writable
 > computed wrapping `fromPool`, is redundant here — pool by hand only for relations you render yourself.
 
-> **⚠️ Delete semantics differ.** The multi-`Selector` **hard-removes** on its delete icon — the row leaves
-> the array immediately, so it cannot deliver the marked-deleted UX (visible, undoable until save). For any
-> join/owned collection edited in a form, marked-delete is the **default**: use `InputSelectorInline`
-> (`@regira/modules/vue/entities`), not `Selector`.
+> **`multiple` turns the control into a list.** `v-model` holds an **array** of entities and `v-model:idsValue`
+> takes the place of `v-model:idValue`; bind both, for the same reason as above. Each row shows as a chip, the
+> control beside the chips picks the next row, and rows already selected leave the picker through `exclude`. In that
+> control the arrow keys only highlight a result, and Enter or a click adds it. Once the results are in, a row's exact
+> title, typed, is added by Enter or by a click outside the control, not by Tab, and Enter with nothing to add leaves
+> the panel open. Rows are resolved from the ids whenever those change, so a
+> filter restored from the query string shows its chips, and an id without a row (still loading, or not readable by
+> this caller) stays in `idsValue` through later picks and removals. A chip's remove, like a pick, fires `@select`,
+> which makes the filter's `handleUpdate` run on either:
+>
+> ```vue
+> <BrandSelector multiple v-model="brands" v-model:idsValue="searchObject.brandId" @select="handleUpdate" />
+> ```
+>
+> The browse modal stays single-pick: it adds one row each time it is confirmed.
+
+> **⚠️ Delete semantics differ.** The multi-`Selector` and `InputSelector multiple` **hard-remove** on their delete
+> icon — the row leaves the array immediately, so they cannot deliver the marked-deleted UX (visible, undoable until
+> save). For any join/owned collection edited in a form, marked-delete is the **default**: use `InputSelectorInline`
+> (`@regira/modules/vue/entities`), not `Selector` or `InputSelector multiple`.
 
 > **Adding to a collection? Exclude what's already in it.** Pass the current ids as a filter default so
 > picked rows disappear from the picker — omitting this is the classic "duplicate add" UX bug:
@@ -974,8 +992,9 @@ slot receives the row); a scalar to edit per row needs the table. Scaffold
 it with `--owns <Child>` (no `--picker`) and give the relation column the related slice's `InputSelector`, both
 v-models bound. On the add-row, `@select` also fills the defaults the picked row brings; `handleSave` then mints a
 fresh `newItem`. That clears the picker's model, but not its text while the picker has focus, and Enter in the picker
-is the usual way to add: key the add-row picker and bump the key when a row is added, so it remounts empty. Enter in
-the add-row's scalars adds the row too, once one is picked, with the `@keydown.enter.prevent` of the add-row above:
+is the usual way to add: key the add-row picker and bump the key when a row is added, so it remounts empty. The
+picker's own Enter selects, and keeps the form from submitting; a `@keydown.enter` on its column then adds the row
+once one is picked, as the `@keydown.enter.prevent` on the add-row's scalars does:
 
 ```vue
 <script setup lang="ts">
@@ -1009,7 +1028,7 @@ function add() {
         <button type="button" class="btn btn-outline-danger" @click="row._deleted = !row._deleted">×</button>
     </div>
     <div v-if="newItem" class="row">
-        <div class="col">
+        <div class="col" @keydown.enter="newItem.productId && add()">
             <ProductSelector
                 :key="addRowKey"
                 v-model="newItem.product"
@@ -1080,7 +1099,8 @@ attachments?: Array<EntityAttachment>
 ```
 
 ```ts
-// data/EntityService.ts — flush on save; drop marked rows (deleted by omission) in the scaffolded prepareItem
+// data/EntityService.ts — flush on save; drop marked rows (deleted by omission) in the scaffolded prepareItem; lift the rows
+import EntityAttachment from "../../entity-attachments/data/Entity"
 import { insertWithAttachments, updateWithAttachments } from "../../entity-attachments/data/functions"
 override async insert(item: Owner): Promise<Owner | undefined> {
     // the follow-up update sends the attachments in display order — the server assigns SortOrder from array position
@@ -1092,6 +1112,12 @@ override async update(item: Owner): Promise<Owner | undefined> {
 protected override prepareItem(item: Owner): Owner {
     item.attachments = item.attachments?.filter((x) => !x._deleted)
     return super.prepareItem(item)
+}
+override toEntity(item: object): Owner {
+    // a row's fileName is a getter: rows from the API need the lift (guarded, as every toEntity conversion)
+    const e = item instanceof Owner ? item : Object.assign(this.createInstance(Owner as new () => Owner), item || {})
+    if (e.attachments?.some((r) => !(r instanceof EntityAttachment))) e.attachments = e.attachments.map((r) => EntityAttachment.create(r))
+    return e
 }
 ```
 
@@ -1208,6 +1234,20 @@ fixed, for a save and for a delete alike; a restore reports any status as `"Rest
 | `404`              | `"Item not found: …"`                                                                             | —                                                                       |
 | other `4xx`        | `"Saving failed: …"` / `"Deleting failed: …"` (409: the ProblemDetails `detail`)                  | —                                                                       |
 | `5xx` or no answer | `"Server error: …"` / `"Deleting failed: …"`                                                      | —                                                                       |
+
+### Translating the views' own feedback texts
+
+The texts the entity views put in `feedback.message` — the ones above, and the overview's, details page's and
+`useModal`'s — pass through the same translator as the validation messages: the app's `useLang` messages, or the
+translator it set with `setErrorTranslator`. The English text is the key and the fallback, and a `{title}` or `{id}`
+in it is passed as an arg, so without a translation nothing changes. Add the keys to the app's messages:
+`"Saving {title} failed": { en: "Saving {title} failed", nl: "{title} opslaan mislukt" }`.
+
+| Where                    | Keys (`{title}`: the row's `$title`; `{id}`: its id)                                                                                                                             |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| form (`useForm`)         | `Readonly`, `Saving...`, `Saved`, `Saving failed`, `Item not found`, `Server error`, `Deleting...`, `Deleted`, `Deleting failed`, `Restoring...`, `Restored`, `Restoring failed` |
+| overview                 | `fetching data failed`, `Saved {title}`, `Saving {title} failed`, `Removing {title} failed`                                                                                      |
+| details page, `useModal` | `Fetching item #{id} failed`, `Fetching {title} failed`, `Not allowed`, `Not found`                                                                                              |
 
 A delete answers `400` when a validator refuses it; a rule on the whole entity arrives under the `""` key. So only a
 `400` puts a per-field map on the form's `feedback.error`. The overview's `applyRemove` maps no status: it reports any

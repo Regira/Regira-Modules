@@ -89,7 +89,9 @@ export function toFeedbackError(ex: unknown): FeedbackError | undefined {
 /**
  * The messages of one field in a field-error map — `feedback.error`, or a client-side map — as an array: empty when the
  * field has none, or when `error` is text or unset. Only the map's own keys count, so a field named like a member every
- * object has (`constructor`, `toString`) never reads the inherited one; an empty message counts as none.
+ * object has (`constructor`, `toString`) never reads the inherited one; an empty message counts as none. `name` is the
+ * model's field name, as `toFeedbackError` starts each segment of the server's keys lower-case (`CategoryId` →
+ * `categoryId`), and only its first letter (`VATNumber` → `vATNumber`).
  */
 export function fieldMessages(error: FeedbackError | null | undefined, name: string): Array<string> {
     if (error == null || typeof error !== "object") {
@@ -159,6 +161,24 @@ export function setDefaultErrorTranslator(translator: ErrorTranslator | undefine
  */
 export function setErrorTranslator(translator: ErrorTranslator | undefined): void {
     customTranslator = translator
+}
+
+/**
+ * A text the library shows in a feedback message of its own — "Saved", "Saving {title} failed" — in the app's language:
+ * the translation the error translator ({@link setErrorTranslator}, else in a Vue app the `useLang` messages) has for
+ * the English text as its key, with `args` filled in; without one, the English text with `args` filled in.
+ */
+export function feedbackText(text: string, args: Record<string, unknown> = {}): string {
+    try {
+        const translated = errorTranslator(text, args)
+        if (translated) {
+            return translated
+        }
+    } catch (error) {
+        // a failing translator must not cost the user the message itself
+        console.error("Translating a feedback text failed", { text, error })
+    }
+    return fillArgs(args)(text)
 }
 
 function errorText({ message, args }: ErrorDetail): string {
