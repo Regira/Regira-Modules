@@ -26,7 +26,7 @@ afterEach(() => {
     mounted = undefined
 })
 
-runOn(["core", "vue"], "owned collection", (driver) => {
+runOn(["core", "vue", "react"], "owned collection", (driver) => {
     const editor = async (input) => (mounted = await driver.ownedCollection(input))
 
     describe("items", () => {
@@ -106,7 +106,7 @@ runOn(["core", "vue"], "owned collection", (driver) => {
 
 // What both editors do with the owner's collection.
 for (const kind of ["ownedCollection", "listInput"]) {
-    runOn(["core", "vue"], `${kind}: the owner's collection`, (driver) => {
+    runOn(["core", "vue", "react"], `${kind}: the owner's collection`, (driver) => {
         const editor = async (input) => (mounted = await driver[kind](input))
 
         test("an update of a stored row adds nothing", async () => {
@@ -145,7 +145,7 @@ for (const kind of ["ownedCollection", "listInput"]) {
     })
 }
 
-runOn(["core", "vue"], "list input", (driver) => {
+runOn(["core", "vue", "react"], "list input", (driver) => {
     const editor = async (input) => (mounted = await driver.listInput(input))
 
     test("appends to an unset collection, and two appends in one tick keep both rows", async () => {
@@ -174,7 +174,7 @@ runOn(["core", "vue"], "list input", (driver) => {
     })
 })
 
-runOn(["core", "vue"], "list item input", (driver) => {
+runOn(["core", "vue", "react"], "list item input", (driver) => {
     test("a save sends the row, new while it has no id", async () => {
         const stored = await driver.listItemInput({ item: { id: 3, _deleted: false } })
         const added = await driver.listItemInput({ item: { id: 0, _deleted: false } })

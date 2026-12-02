@@ -1,0 +1,77 @@
+# Regira React — AI Agent Instructions
+
+`@regira/modules/react` is the React layer over the controllers the Vue composables wrap: the same overview,
+details, form, collection, pool, language and auth logic, as hooks. **Experimental** — its API may change in a minor
+release. It has no UI kit, no scaffold and no ejectable skins: an app renders what the hooks hand back itself.
+
+> **Never guess** a signature — verify in [react.signatures.md](react.signatures.md). Examples:
+> [react.examples.md](react.examples.md). The entity model, services, HTTP and formatters are
+> [core](../../core/ai/core.instructions.md)'s.
+
+## Requirements
+
+- React 19 (`react`, `react-dom`) and React Router 8 with a **data router** — `createBrowserRouter`,
+  `createMemoryRouter` or `createHashRouter`, rendered by `RouterProvider`. `<BrowserRouter>` is not enough:
+  `useDetails`, `useForm`, `useRouteOverview` and the guard read `useMatches()`, which only a data router has.
+- Import from `@regira/modules/react` and `@regira/modules/core` only — never a `vue/*` entry.
+
+## The app
+
+1. Make the router, then `const regira = createRegira({ router, lang, auth })`, once, outside React.
+2. `await regira.start()` — loads the messages; with `auth`, the bearer header, a check of the stored token, the token
+   timer, the route guard and the 401 interceptor, in the Vue plugin's order. Rendering first is fine. With the guard
+   on, it rejects when the router has no route named `forbidden` (or `auth.forbiddenRoute`): add one,
+   `handle: { name: "forbidden", allowAnonymous: true }`.
+3. Render `h(RegiraProvider, { regira })`: it renders the router. Every hook needs it above.
+
+Leave `auth` out in an app without sign-in. `regira.onAuthenticated(handler)` is the app-lifetime registration (Vue's
+`onAuthenticated` in `main.ts`); in a component use `useOnAuthenticated(handler, { immediate })` — its immediate run
+happens once per mount, under StrictMode too, and a component an `<Activity>` hid runs it on showing for a token
+that arrived while hidden. `regira.dispose()` undoes `start()`, the axios interceptors included.
+
+## Routes carry Vue's names in `handle`
+
+`{ path, Component, handle: { name: "ProductForm", allowAnonymous?, permissions?, policy? } }`. Use
+`entityRoutes(config, { Overview, Details?, Fiche?, Form }, access?)` for a slice: it names `${key}Overview`,
+`${key}Details`, `${key}Fiche`, `${key}Form` as the Vue `createRoutes()` does. Navigate by name with
+`useNavigateByName()({ name, params, search, hash })`; build a URL with `regira.pathByName(…)`. The guard sends a
+signed-in user the route refuses to the route named `forbidden` (`auth.forbiddenRoute`), so the app needs one, marked
+`allowAnonymous`. A name is read from the route's own `handle`, never from what `lazy` returns: a code-split page
+keeps `handle` on the route and lazy-loads its `Component`.
+
+## Hooks hand back snapshots
+
+- A hook creates its controller on the **first render** and keeps it: change the `service` or `searchObject` given to
+  it later and nothing happens. Remount (a `key`) to start over.
+- Values are plain (`view.items`, `view.isLoading`, `view.hasMore`, `form.feedback.isPending`); writes are setters
+  (`view.setSearchObject(so)`, `form.setItem(x)`); actions keep one identity across renders.
+- Events are callback props: `onSave`, `onRemove`, `onRestore`, `onCancel`, `onChangeState`, and `onChange` for
+  Vue's `update:modelValue`. A form is driven by `value` (its owner's item): a new `value` hands it another item.
+- `view.controller` is the core controller; `useRouteOverview({ ...view.controller, handler: () => view.searchHandler() })`
+  binds its boxes to the URL.
+
+## Edit entities in place
+
+`form.update((item) => (item.title = value))` and the `update` from `usePooledEntity` edit the entity itself and
+re-render what shows it. **Never** `setItem({ ...item, title })` and never copy an entity into `useState`: a spread
+drops the class (`$id`, `$title`, getters stop answering; `requireId` throws) and a copy leaves the pool.
+
+## Fetching
+
+`useSearchView` / `useListView` fetch nothing on mount. Start the first fetch with `useRouteOverview` (search in the
+URL) or `useOnAuthenticated(() => view.searchHandler())` — not both, and not an extra `useEffect` beside them.
+`useDetails` loads on mount and when `:id` moves on the same page. Under StrictMode a hand-written `useEffect` fetch
+runs twice in development; "newest wins" keeps the result right.
+
+## Pool
+
+`defineEntityStore<T>(type)` returns a function that makes the type's pooled store on first use from the service the
+IoC container holds under `type`. `usePooledEntity(store, item)` returns `[entity, update]`; only the components that
+show that entity re-render on its edits. A new entity (no id) is not pooled: the component keeps the first one it was
+given while the id stays the same, and its `update` re-renders that component alone. To start over on another new
+item, or to show the same id from another store, remount the component with a `key`.
+
+## What does not exist in React
+
+The UI kit, the modal, paging, autocomplete, tabs, the tree, lean views, the preloader, the scaffold and the skins;
+`overviewUrl` and `hasFiche` on details. Say so rather than inventing a React equivalent.

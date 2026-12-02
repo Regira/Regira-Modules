@@ -1,5 +1,5 @@
-// An app without Vue, using the core the way a React or plain TypeScript app would. It is type-checked with
-// skipLibCheck off, so a declaration that reaches for a Vue type fails here.
+// An app without Vue, using the core the way a plain TypeScript app would; react-app.ts adds a React app over the
+// hooks. It is type-checked with skipLibCheck off, so a declaration that reaches for a Vue type fails here.
 import {
     EntityBase,
     EntityServiceBase,
@@ -19,6 +19,7 @@ import {
     type FeedbackError,
 } from "@regira/modules/core"
 import { groupBy } from "@regira/modules/utilities/array-utility"
+import "./react-app"
 
 class Product extends EntityBase implements IEntity {
     id = 0

@@ -1,0 +1,184 @@
+# Regira React (experimental)
+
+`@regira/modules/react` — React hooks over the same controllers the Vue composables wrap: the overview, details, the
+form, the owned collections, the pool, the language, auth and its forms, and the feedback. A React app gets the
+behaviour the Vue modules have — "newest request wins", the mapping of a 400, 404 or 409 to feedback, the order in
+which a stored token is restored — from one implementation, which `src/core` holds. There is no React UI kit: the
+hooks hand back state and actions, and the app renders them.
+
+> **Experimental.** The API may change in a minor release.
+
+Requirements: React 19 (`react`, `react-dom`) and React Router 8 with a **data router** (`createBrowserRouter`,
+`createMemoryRouter`, `createHashRouter`). All three are optional peers of `@regira/modules`, so a Vue app does not
+install them. The entity model, the services, the HTTP helpers and the formatters come from
+[`@regira/modules/core`](../core/README.md).
+
+## Setting up an app
+
+One `Regira` per app holds what the Vue plugins hold app-wide: the language, who is signed in, and the app-wide
+feedback. Make it before the first render, hand it the router, and render it with `RegiraProvider`:
+
+```ts
+import { createElement as h } from "react"
+import { createRoot } from "react-dom/client"
+import { createBrowserRouter } from "react-router"
+import { createRegira, RegiraProvider, entityRoutes } from "@regira/modules/react"
+import { initAxios, LocalStorageTokenManager } from "@regira/modules/core"
+
+const axios = initAxios({ api: import.meta.env.VITE_API })
+const router = createBrowserRouter([
+    { path: "/", Component: Home },
+    ...entityRoutes(productConfig, { Overview: ProductOverview, Details: ProductDetails, Form: ProductForm }),
+    { path: "/forbidden", Component: Forbidden, handle: { name: "forbidden", allowAnonymous: true } },
+])
+const regira = createRegira({
+    router,
+    lang: { defaultLang: "en", messages: () => import("./messages.json").then((m) => m.default) },
+    auth: { axios, tokenManager: new LocalStorageTokenManager("token"), clientApp: "MyApp" },
+})
+await regira.start()
+
+createRoot(document.getElementById("app")!).render(h(RegiraProvider, { regira }))
+```
+
+`RegiraProvider` renders the regira's router unless it is given children. `start()` loads the messages and starts
+auth in the order the Vue auth plugin installs it: the bearer header, a check of the stored token, a timer that checks
+it again before it expires, the route guard, and the interceptor that asks for a sign-in after a `401`. Rendering
+before `start()` settles is fine: a page is not guarded until the stored token has been checked (`regira.ready`).
+An app without auth leaves `auth` out; `onAuthenticated` handlers then run once, as with auth installed `enabled: false`.
+
+`regira.dispose()` undoes `start()`: it stops the timer, the route guard and the subscriptions, takes the bearer header
+and the 401 interceptor off the axios instance, and hands back the error translator it replaced. Disposed while
+`start()` is still checking the stored token, it leaves nothing installed once the check is done; a `start()` after
+`dispose()` installs no auth.
+
+## Routes
+
+React Router has no route names. A route's `handle` carries the name the Vue `createRoutes()` gives the same page,
+and who may see it:
+
+```ts
+{ path: "/approvals", Component: Approvals, handle: { name: "ApprovalsOverview", permissions: ["approve"] } }
+```
+
+| Handle field     | Meaning                                                                                |
+| ---------------- | -------------------------------------------------------------------------------------- |
+| `name`           | what `useNavigateByName`, `regira.pathByName` and the guard's `forbiddenRoute` resolve |
+| `allowAnonymous` | the page is open to signed-out visitors; a child's mark wins over its parent's         |
+| `permissions`    | every one must be held (`hasPermission`), on this route and every route above it       |
+| `policy`         | `(auth) => boolean`, called with the current `AuthView`                                |
+
+A name is read from the route's own `handle`: one a `lazy` route brings is unknown until that route has loaded. A
+code-split page keeps its `handle` on the route and loads the rest:
+`{ path: "forbidden", handle: { name: "forbidden", allowAnonymous: true }, lazy: async () => ({ Component }) }`.
+
+`entityRoutes(config, { Overview, Details?, Fiche?, Form }, access?)` builds a slice's routes, named as in Vue:
+`${key}Overview` on `/${routePrefix}`, `${key}Details` on `/${routePrefix}/:id`, and below it `${key}Fiche`
+(`details`) and `${key}Form` (`edit`); `/:id` alone goes to the form. `Details` renders an `<Outlet />`; it is one when
+left out.
+
+The guard runs after each navigation, as React Router has no guard that runs before one. On a page not marked
+`allowAnonymous`, a signed-out visitor sets `authRequired` — what a sign-in prompt shows for — and a signed-in user the
+page's `policy` or `permissions` refuse is sent to the `forbidden` route (`forbiddenRoute` to name another) with
+`?url=` the page. With the guard on, `start()` rejects when the router has no route of that name. It checks the page on screen
+again when a new token arrives. `routeAllows(matches, auth)` is the same check, for hiding a link the guard would
+refuse.
+
+## Hooks
+
+Each hook creates its controller on the first render, keeps it for the component's life, and hands back a **snapshot**:
+plain values for this render, setters for what a view writes, and the controller's actions, which keep one identity.
+What a hook is given on the first render is what its controller keeps, as a Vue composable's setup does; the
+callbacks and the props a hook reads later (`value`, `readonly`) are read from the latest render.
+
+| Hook                                                                                     | Vue counterpart                                        |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `useSearchView`, `useListView`, `useOverviewCore`                                        | `useSearchView`, `useListView`, `useOverviewCore`      |
+| `useRouteOverview`                                                                       | `useRouteOverview`                                     |
+| `useDetails(service, feedback?)`                                                         | `useDetails`                                           |
+| `useForm({ service, value, readonly, isPopup, on… })`                                    | `useForm` / `FormContainer`                            |
+| `useOwnedCollection`, `useListInput`, `useListItemInput`                                 | the same                                               |
+| `usePooledEntity(store, item)`, `createStore`, `defineEntityStore`                       | `usePooling` / `createStore` / a slice's `defineStore` |
+| `useFeedback`, `useAppFeedback`                                                          | `useFeedback`, `$feedback`                             |
+| `useLang`                                                                                | `useLang`                                              |
+| `useAuth`, `useOnAuthenticated`, `regira.onAuthenticated`                                | the auth store, `onAuthenticated`                      |
+| `useLoginForm`, `useChangePasswordForm`, `useForgotPasswordForm`, `useResetPasswordForm` | the same                                               |
+| `useNavigateByName`                                                                      | `router.push({ name })`                                |
+
+### Events are callback props
+
+Where a Vue composable emits, a hook calls the callback of the same name: `save` → `onSave`, `changeState` →
+`onChangeState`, and a v-model's `update:modelValue` → `onChange`. A form's owner keeps the item and hands it back as
+`value`:
+
+```ts
+function ProductForm({ product, onSaved }: { product: Product; onSaved(item?: Product): void }) {
+    const form = useForm({ service, value: product, onChange: onSaved, onSave: ({ isNew }) => isNew && toast("Created") })
+    return h(
+        "form",
+        { onSubmit: (e) => (e.preventDefault(), void form.handleSubmit()) },
+        h("input", { value: form.item.title, onChange: (e) => form.update((item) => (item.title = e.target.value)) }),
+        h("button", { disabled: form.feedback.isPending }, "Save"),
+        form.feedback.message
+    )
+}
+```
+
+### Editing an entity
+
+An entity is edited **in place**, through `update(change)`, never copied with a spread: a spread drops the class, so
+`$id`, `$title` and the getters stop answering, and `EntityServiceBase.requireId` throws. `update` edits the object and
+re-renders what shows it — the form, or with `usePooledEntity` every component showing that entity, and only those.
+Copying an entity into `useState` drops it out of the pool without an error.
+
+### An overview in the URL
+
+`useRouteOverview` binds a search view's boxes to the query string: the first search reads it on mount, and a
+navigation to another query on the same page (Back included) searches again.
+
+```ts
+function ProductOverview() {
+    const view = useSearchView<Product>({ service, searchObject: {}, defaultPageSize: 20 })
+    const { updateOverviewRoute } = useRouteOverview({ ...view.controller, handler: () => view.searchHandler() })
+    // a filter: view.setSearchObject({ ...view.searchObject, q }), then updateOverviewRoute(true)
+}
+```
+
+`useSearchView` and `useListView` fetch nothing on mount: `useRouteOverview` does, or the view's own
+`useOnAuthenticated(() => view.searchHandler())`. Under StrictMode a view that fetches in its own `useEffect` fetches
+twice in development; the newest search wins, so the rows are right. `useRouteOverview`, `useDetails` and
+`useOnAuthenticated` fetch once. A component an `<Activity>` hides and shows again runs its `useOnAuthenticated`
+handler on showing for a token that arrived while it was hidden.
+
+### Pooled stores
+
+```ts
+export const useProductStore = defineEntityStore<Product>(Product.name) // the service the container holds under the name
+
+function ProductCard({ id }: { id: number }) {
+    const [product, update] = usePooledEntity(useProductStore(), { id } as Product)
+    return h("span", null, product.$title)
+}
+```
+
+The store's reads (`search`, `details`, …) land in the pool; `usePooledEntity` reads it back. An entity that is not
+pooled yet is added after the render, so a render never writes the pool. Only a saved entity — one with an id — is
+pooled: a new one stays with the component, which keeps the first one it was given while the id stays the same, and
+`update` edits it and re-renders that component alone; to start over on another new item, or to show the same id
+from another store, remount the component with a `key`.
+
+## The box
+
+A controller keeps its state in boxes (`{ value }`) and only ever assigns them. The React layer's box bumps a version
+on each assignment, which `useSyncExternalStore` reads: `createBoxStore()` makes a store whose boxes share one version,
+which a hook's controller uses, and `reactBox` a box with a store of its own, which the pool uses for each entity.
+`useController`, `useBox` and `useBoxStore` are what the hooks are built from, for an app that wraps a controller of
+its own. `useLatest` and `useEvent` hand a controller's callbacks the latest committed render's props: they are set
+after a render commits, before any layout effect, so they serve callbacks and effects, and a render reads its own
+props.
+
+## What only the Vue modules have
+
+The UI kit (the components, the modal, paging, autocomplete, tabs), the tree, the lean views, the preloader, the
+scaffold and the ejectable skins are Vue-only. So are the details page's `overviewUrl` and `hasFiche`, which read
+vue-router's history and route table.

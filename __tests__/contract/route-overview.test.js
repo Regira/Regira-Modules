@@ -16,7 +16,7 @@ afterEach(() => {
     mounted = undefined
 })
 
-runOn(["core", "vue"], "route overview", (driver) => {
+runOn(["core", "vue", "react"], "route overview", (driver) => {
     const overview = async (url, searchObject) => (mounted = await driver.routeOverview({ url, searchObject }))
 
     describe("first search", () => {
@@ -75,7 +75,7 @@ runOn(["core", "vue"], "route overview", (driver) => {
             const page = await overview("/tickets", { minCreated: new Date(2026, 6, 29, 7, 0, 0) })
 
             await page.view.call("updateOverviewRoute")
-            await new Promise((resolve) => setTimeout(resolve))
+            await page.settle()
 
             expect(page.query().minCreated).toMatch(/^2026-07-29T07:00:00\.000[+-]\d{2}:\d{2}$/)
             expect(page.searchObject().minCreated).toMatch(/^2026-07-29T07:00:00/)
@@ -85,7 +85,7 @@ runOn(["core", "vue"], "route overview", (driver) => {
             const page = await overview("/tickets", { days: [new Date(2026, 6, 29, 7, 0, 0), new Date(2026, 6, 30, 7, 0, 0)] })
 
             await page.view.call("updateOverviewRoute")
-            await new Promise((resolve) => setTimeout(resolve))
+            await page.settle()
 
             expect(page.query().days).toHaveLength(2)
             expect(page.query().days[0]).toMatch(/^2026-07-29T07:00:00\.000[+-]\d{2}:\d{2}$/)
@@ -98,7 +98,7 @@ runOn(["core", "vue"], "route overview", (driver) => {
 
             page.filter({ q: "printer" })
             await page.view.call("updateOverviewRoute")
-            await new Promise((resolve) => setTimeout(resolve))
+            await page.settle()
 
             expect(page.query()).toEqual({ view: "board", q: "printer", pageSize: String(DEFAULT_PAGESIZE) })
             expect(page.fullPath()).toMatch(/#list$/)
@@ -108,7 +108,7 @@ runOn(["core", "vue"], "route overview", (driver) => {
             const page = await overview("/tickets", { minCreated: new Date("nope"), q: "x" })
 
             await page.view.call("updateOverviewRoute")
-            await new Promise((resolve) => setTimeout(resolve))
+            await page.settle()
 
             expect(page.query().minCreated).toBeUndefined()
             expect(page.query().q).toBe("x")
@@ -118,7 +118,7 @@ runOn(["core", "vue"], "route overview", (driver) => {
             const page = await overview("/tickets?page=3&pageSize=10", {})
 
             await page.view.call("updateOverviewRoute", true)
-            await new Promise((resolve) => setTimeout(resolve))
+            await page.settle()
 
             expect(page.query().page).toBeUndefined() // the first page is the default, so the URL leaves it out
             expect(page.query().pageSize).toBe("10")

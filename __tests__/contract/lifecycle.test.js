@@ -1,9 +1,8 @@
 import { test, expect, vi, afterEach } from "vitest"
 import { runOn } from "./drivers"
 
-// The lifecycle scenarios (Phase 1, step 11): what a mounted view does over its life. Vue alone never needed them;
-// they pin its behaviour before React arrives, and `react` joins the drivers in Phase 2. Only a framework driver
-// mounts, so the core driver is not listed.
+// The lifecycle scenarios: what a mounted view does over its life. Only a framework driver mounts, so the core driver
+// is not listed.
 
 class Product {
     constructor() {
@@ -39,7 +38,7 @@ afterEach(() => {
     vi.restoreAllMocks()
 })
 
-runOn(["vue"], "lifecycle", (driver) => {
+runOn(["vue", "react"], "lifecycle", (driver) => {
     test("a details page fetches once per mount, and shows what it fetched", async () => {
         const service = heldService()
         mounted = await driver.mount.details({ service, path: "/things/7" })

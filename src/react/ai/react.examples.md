@@ -1,0 +1,150 @@
+# Regira React — Examples
+
+Verify signatures in [react.signatures.md](react.signatures.md). The model, service and config are the core's
+([core.examples.md](../../core/ai/core.examples.md)); `h` is React's `createElement`, and TSX works the same way.
+
+## The app
+
+```ts
+import { createElement as h } from "react"
+import { createRoot } from "react-dom/client"
+import { createBrowserRouter } from "react-router"
+import { createRegira, RegiraProvider, entityRoutes } from "@regira/modules/react"
+import { initAxios, defaultServiceProvider, LocalStorageTokenManager } from "@regira/modules/core"
+
+const axios = initAxios({ api: "/api/" })
+defaultServiceProvider.add(Product.name, () => new ProductService(axios, productConfig))
+
+const router = createBrowserRouter([
+    { path: "/", Component: Home },
+    ...entityRoutes(productConfig, { Overview: ProductOverview, Form: ProductPage }),
+    { path: "/forbidden", Component: Forbidden, handle: { name: "forbidden", allowAnonymous: true } },
+])
+const regira = createRegira({
+    router,
+    lang: { defaultLang: "en", messages },
+    auth: { axios, tokenManager: new LocalStorageTokenManager("token") },
+})
+await regira.start()
+createRoot(document.getElementById("app")!).render(h(RegiraProvider, { regira }))
+```
+
+## An overview with its search in the URL
+
+```ts
+import { useSearchView, useRouteOverview, useNavigateByName } from "@regira/modules/react"
+
+export function ProductOverview() {
+    const service = get<ProductService>(Product.name)!
+    const view = useSearchView<Product>({ service, searchObject: {}, defaultPageSize: productConfig.defaultPageSize })
+    const { updateOverviewRoute } = useRouteOverview({ ...view.controller, handler: () => view.searchHandler() })
+    const navigateByName = useNavigateByName()
+
+    return h(
+        "section",
+        null,
+        h("input", { value: view.searchObject.q ?? "", onChange: (e) => view.setSearchObject({ ...view.searchObject, q: e.target.value }) }),
+        h("button", { onClick: () => updateOverviewRoute(true), disabled: view.isLoading }, "Search"),
+        h("button", { onClick: () => navigateByName({ name: "ProductForm", params: { id: "new" } }) }, "New"),
+        h(
+            "ul",
+            null,
+            (view.items ?? []).map((p) =>
+                h("li", { key: p.$id, onClick: () => navigateByName({ name: "ProductForm", params: { id: p.$id } }) }, p.$title)
+            )
+        ),
+        view.feedback.message
+    )
+}
+```
+
+## Details and its form
+
+```ts
+import { useDetails, useForm, useAuth } from "@regira/modules/react"
+
+export function ProductPage() {
+    const service = get<ProductService>(Product.name)!
+    const details = useDetails(service)
+    if (!details.item) return h("p", null, details.isLoading ? "Loading…" : details.feedback.message)
+    // a new item (a save, a reload) reaches the form as its `value`
+    return h(ProductForm, { service, product: details.item, onSaved: details.setItem })
+}
+
+function ProductForm({ service, product, onSaved }: { service: ProductService; product: Product; onSaved(p?: Product): void }) {
+    const { hasPermission } = useAuth()
+    const form = useForm({ service, value: product, readonly: !hasPermission("products.write"), onChange: onSaved })
+    return h(
+        "form",
+        { onSubmit: (e) => (e.preventDefault(), void form.handleSubmit()) },
+        h("input", { value: form.item.title, onChange: (e) => form.update((item) => (item.title = e.target.value)) }),
+        h("button", { disabled: form.feedback.isPending }, "Save"),
+        h("button", { type: "button", onClick: form.handleCancel }, "Cancel"),
+        form.failure?.status === 409 ? "Changed by someone else — reload" : form.feedback.message
+    )
+}
+```
+
+After an insert the form replaces `/products/new/edit` with the saved item's URL; `afterInsertRoute: (saved) => …`
+sends it elsewhere.
+
+## Reload after sign-in
+
+```ts
+import { useListView, useOnAuthenticated } from "@regira/modules/react"
+
+export function Dashboard() {
+    const view = useListView<Product>({ service, searchObject: { isArchived: false } })
+    useOnAuthenticated(() => view.listHandler()) // the first fetch, and again after each new token
+    return h("p", null, `${view.itemsCount ?? 0} products`)
+}
+```
+
+## An owned collection
+
+```ts
+import { useOwnedCollection } from "@regira/modules/react"
+
+function OrderLines({ order, onChange }: { order: Order; onChange(lines: Array<OrderLine>): void }) {
+    const lines = useOwnedCollection({ value: order.lines, onChange, createRow: () => OrderLine.create() })
+    return h(
+        "ul",
+        null,
+        lines.items.map((line) => h("li", { key: line.id }, line.$title)),
+        lines.newItem && h("button", { onClick: () => lines.handleSave({ saved: lines.newItem!, isNew: true }) }, "Add")
+    )
+}
+```
+
+## A pooled store
+
+```ts
+import { defineEntityStore, usePooledEntity } from "@regira/modules/react"
+
+export const useProductStore = defineEntityStore<Product>(Product.name)
+
+function ProductTitle({ id }: { id: number }) {
+    const [product] = usePooledEntity(useProductStore(), Object.assign(new Product(), { id }))
+    return h("span", null, product.$title)
+}
+```
+
+## Sign-in prompt
+
+```ts
+import { useAuth, useLoginForm } from "@regira/modules/react"
+
+function SignIn() {
+    const { authRequired, isAuthenticated, setAuthRequired } = useAuth()
+    const form = useLoginForm({ onSuccess: () => setAuthRequired(false) })
+    if (!authRequired || isAuthenticated) return null
+    return h(
+        "form",
+        { onSubmit: (e) => (e.preventDefault(), void form.handleSubmit()) },
+        h("input", { value: form.username, onChange: (e) => form.setUsername(e.target.value) }),
+        h("input", { type: "password", value: form.password, onChange: (e) => form.setPassword(e.target.value) }),
+        h("button", { disabled: form.signingIn }, "Sign in"),
+        form.failed && (form.isLockedOut ? "Try again in 5 min." : "Signing in failed.")
+    )
+}
+```

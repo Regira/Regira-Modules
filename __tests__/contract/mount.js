@@ -296,6 +296,8 @@ export function mountsFor(view) {
                 query: () => router.currentRoute.value.query,
                 fullPath: () => router.currentRoute.value.fullPath,
                 go: async (url) => (await router.push(url), await flush()),
+                /** the navigation an action started, and the search it runs */
+                settle: flush,
                 unmount: () => app.unmount(),
             }
         },

@@ -1,8 +1,9 @@
 # Shared scenarios
 
 The logic of the Vue composables lives in `src/core` as framework-free controllers (`createFeedback`,
-`createSearchView`, `createPoolHandler`, `createDetails`, `createForm`, …), and the composables are thin wrappers over them. A scenario here is
-written once and runs on every layer that wraps a controller, so the layers cannot drift apart.
+`createSearchView`, `createPoolHandler`, `createDetails`, `createForm`, …), and the Vue composables and the React
+hooks are thin wrappers over them. A scenario here is written once and runs on every layer that wraps a controller,
+so the layers cannot drift apart.
 
 ## Layout
 
@@ -10,6 +11,7 @@ written once and runs on every layer that wraps a controller, so the layers cann
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `drivers.js`                 | the drivers, and `runOn(drivers, title, define)`                                                                                      |
 | `mount.js`                   | the Vue driver's mounting: each view under a memory router, as an app mounts it                                                       |
+| `react-driver.js`            | the React driver: each hook in a component under a `RegiraProvider` and a memory data router                                          |
 | `services.js`                | fake entity services: `deferredService`, `pagedService`, `heldService`                                                                |
 | `feedback.test.js`           | `createFeedback` / `useFeedback`                                                                                                      |
 | `feedback-texts.test.js`     | the entity views' own feedback texts: the keys an app translates, and that they pass through the translator                           |
@@ -23,9 +25,8 @@ written once and runs on every layer that wraps a controller, so the layers cann
 | `describers.test.js`         | the registry of entity types, and the default namespace both layers share                                                             |
 | `lang.test.js`               | `createLangState` / `useLang`                                                                                                         |
 | `auth.test.js`               | `createAuthState`, `createOnAuthenticated`, `routeAllows`, the login and password forms / the auth store and their `use…` composables |
-| `lifecycle.test.js`          | what a mounted view does over its life (step 11); on the Vue driver until React joins                                                 |
+| `lifecycle.test.js`          | what a mounted view does over its life, on the framework drivers                                                                      |
 | `drivers.test.js`            | the core driver's own guard                                                                                                           |
-| `react-spike.test.js`        | a throwaway React layer over the same controllers, under StrictMode; Phase 2 replaces it                                              |
 
 ## Drivers
 
@@ -49,17 +50,24 @@ owner: the owner's prop catches up with what the editor handed it only on the ow
 bound with v-model on Vue's, a small owner object on the core's. `onAuthenticated` gets a watcher: Vue's own on the Vue
 driver, and on the core driver a small one that reads the signal again after each write to a box.
 
-| Driver | Builds                                         | Boxes                                                                                                                                                                                             |
-| ------ | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `core` | the controller, from `src/core`                | `frozenBox`: an array, or an object that is not a row (any object with an `$id` or an `id`, such as an entity or a bare `{ id: 0 }` add-row), is frozen when assigned, so an in-place edit throws |
-| `vue`  | the composable, from `src/vue`, as an app does | the composable's refs: `vueBox`, a deep ref that keeps the rows behind an array raw                                                                                                               |
+| Driver  | Builds                                             | Boxes                                                                                                                                                                                             |
+| ------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `core`  | the controller, from `src/core`                    | `frozenBox`: an array, or an object that is not a row (any object with an `$id` or an `id`, such as an entity or a bare `{ id: 0 }` add-row), is frozen when assigned, so an in-place edit throws |
+| `vue`   | the composable, from `src/vue`, as an app does     | the composable's refs: `vueBox`, a deep ref that keeps the rows behind an array raw                                                                                                               |
+| `react` | the hook, from `src/react`, in a mounted component | the hook's store: boxes that bump a version `useSyncExternalStore` reads; a read takes the component's latest render, flushing what React has pending                                             |
 
-`runOn(["core", "vue"], title, (driver) => { … })` lists the drivers a scenario runs on. A scenario about an input
-only one layer takes, such as the core's `feedback` sink, lists that one. `react` joins the list when that module's
-hook exists (Phase 2).
+`runOn(["core", "vue", "react"], title, (driver) => { … })` lists the drivers a scenario runs on. A scenario about an
+input only one layer takes, such as the core's `feedback` sink, lists that one.
 
-A driver reads values; it cannot see whether a Vue view would update. That is Vue's own and stays under
-`__tests__/vue`: `box.test.js` holds `vueBox` to what `ref()` does, `entities/overview-reactivity.test.js` checks
+A React hook hands back a snapshot rather than refs, so the React driver's `read` takes the component's latest
+render, `write` calls the snapshot's setter (`setSearchObject`), and `call` its action. What the other drivers play
+from outside, it plays as an app does: a route is a memory data router, an owner's collection a value the editor
+reads, which catches up on React's next render, and a form's events are its callback props, recorded under the Vue
+names (`onChange` as `update:modelValue`). A page's `settle` waits for the renders and effects a navigation starts.
+
+A driver reads values; it cannot see whether a view would update. That is the framework's own. React's is under
+`__tests__/react`: StrictMode's double mount, which components an edit re-renders, what unmounting stops, and the
+wiring `createRegira` and `start` do. Vue's stays under `__tests__/vue`: `box.test.js` holds `vueBox` to what `ref()` does, `entities/overview-reactivity.test.js` checks
 that the overview's state, its `hasMore` and its feedback react, and `lang/lang-reactivity.test.js` that a language
 switch re-renders, and `auth/store-reactivity.test.js` that what reads the auth store updates, and what pinia makes of
 its members. The lifecycle scenarios render what the details page, the route overview and a collection editor
@@ -67,8 +75,8 @@ show, so a wrapper that stopped reacting there fails them too.
 
 ## Where every existing test belongs
 
-Sorted in Phase 1, step 9. **logic** needs no Vue and runs against the core only; **scenario** is composable
-behaviour and moves here, module by module, as the module's logic moves into the core (step 12); **vue-only** is
+**logic** needs no Vue and runs against the core only; **scenario** is composable behaviour, a shared scenario
+here once the module's logic lives in the core; **vue-only** is
 about Vue itself (rendering, SSR, plugins, `globalProperties`, `_template` components, scaffold output) and stays;
 **packaging** reads the package as it ships and stays.
 

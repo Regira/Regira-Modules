@@ -12,7 +12,7 @@ const messages = {
     plain: "Same in every language",
 }
 
-runOn(["core", "vue"], "lang", (driver) => {
+runOn(["core", "vue", "react"], "lang", (driver) => {
     test("translates in the active language", () => {
         const lang = driver.lang()
         lang.call("replaceMessages", messages)
