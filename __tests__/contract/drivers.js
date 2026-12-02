@@ -27,6 +27,7 @@ import { usePooling } from "../../src/vue/entities/pooling/pool"
 import { useEntityDescribers } from "../../src/vue/entities/describers/functions"
 import { collected, mountsFor } from "./mount"
 import { useLang } from "../../src/vue/lang/useLang"
+import { react } from "./react-driver"
 
 // A driver runs a scenario against one layer. Each gives a controller's state and actions the same shape: `read`
 // a state path ("items", "feedback.status"), `write` one, `call` an action, and `settle` the promises it returned.
@@ -307,6 +308,8 @@ export const core = {
             query: () => route.query,
             fullPath: () => route.fullPath,
             go: (url) => go(routeOf(url)),
+            /** the navigation an action started, and the search it runs */
+            settle: () => new Promise((resolve) => setTimeout(resolve)),
         }
     },
     settle,
@@ -344,10 +347,10 @@ export const vue = {
     },
     settle,
 }
-// the lifecycle scenarios mount components, which only a framework driver can (mount.js)
+// the lifecycle scenarios mount components, which only a framework driver can (mount.js; react-driver.js for React)
 vue.mount = mountsFor(vue.view)
 
-const drivers = { core, vue }
+const drivers = { core, vue, react }
 
 /** runs `define(driver)` once per named driver, each in its own describe block */
 export function runOn(names, title, define) {

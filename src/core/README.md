@@ -30,7 +30,8 @@ the container `vue/ioc` exports as its default.
 ## Translating validation messages without Vue
 
 `toFeedbackError` pairs each validation message with the app's translations. In a Vue app the default is the
-`useLang` messages. Without a framework layer there is no default: a message shows as the server sent it until the
+`useLang` messages, and in a React app the messages of its `createRegira({ lang })`. Without a framework layer there
+is no default: a message shows as the server sent it until the
 app sets its own translator, once at startup.
 
 ```ts
@@ -53,7 +54,9 @@ default does. An app's translator wins over the default whichever of the two is 
 ("Saved", "Saving {title} failed", …), the English text as the key and `{ title }` / `{ id }` as args; the
 [entities views guide](../vue/entities/docs/views.md) lists them.
 
-## What only the Vue modules have
+## What the framework layers add
 
 The composables (`useSearchView`, `useDetails`, `useForm`, …), the stores, the plugins, the route guard and every
-component import Vue. They live in the `vue/*` modules, and this entry has no equivalent for them.
+component import Vue. They live in the `vue/*` modules, and this entry has no equivalent for them. A React app gets
+the same logic as hooks, with an app-wide provider and React Router glue, from
+[`@regira/modules/react`](../react/README.md) (experimental); it has no UI kit.

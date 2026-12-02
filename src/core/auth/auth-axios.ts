@@ -5,14 +5,18 @@ import type { IAuthData } from "./AuthData"
 import type { ITokenManager } from "./token-manager"
 
 export function addBearerHeader(axios: AxiosInstance, tokenManager: ITokenManager): AxiosInstance {
-    axios.interceptors.request.use((config) => {
+    installBearerHeader(axios, tokenManager)
+    return axios
+}
+
+/** installs the request interceptor that sets `Authorization: Bearer <token>`; returns its id, for `eject` */
+export function installBearerHeader(axios: AxiosInstance, tokenManager: ITokenManager): number {
+    return axios.interceptors.request.use((config) => {
         if (tokenManager.token) {
             config.headers["Authorization"] = `Bearer ${tokenManager.token}`
         }
         return config
     })
-
-    return axios
 }
 
 /** what the interceptor needs of the auth state */
@@ -24,8 +28,9 @@ export type AuthSession = {
     requireAuth(): void
 }
 
-export function autoLogoutOnFailedRequest(axios: AxiosInstance, session: AuthSession) {
-    axios.interceptors.response.use(
+/** installs the response interceptor that asks for a sign-in after a 401; returns its id, for `eject` */
+export function autoLogoutOnFailedRequest(axios: AxiosInstance, session: AuthSession): number {
+    return axios.interceptors.response.use(
         (response) => response,
         async (error) => {
             const { config } = error

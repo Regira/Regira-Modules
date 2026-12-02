@@ -32,7 +32,7 @@ function memoryService(rows = []) {
     }
 }
 
-runOn(["core", "vue"], "pool", (driver) => {
+runOn(["core", "vue", "react"], "pool", (driver) => {
     const pooled = (service = memoryService(), persistent) => driver.pool({ service, type: "Product", persistent })
 
     test("every view of an entity reads one box", () => {

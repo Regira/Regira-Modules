@@ -21,7 +21,7 @@ afterEach(() => {
     vi.restoreAllMocks()
 })
 
-runOn(["core", "vue"], "details", (driver) => {
+runOn(["core", "vue", "react"], "details", (driver) => {
     const page = async (service, id) => (mounted = await driver.details({ service, id }))
     const quiet = () => vi.spyOn(console, "error").mockImplementation(() => {})
 

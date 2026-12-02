@@ -28,7 +28,9 @@ been authored cleanly, with no record of prior errors or revisions.
 
 - **Core:** `src/{utilities,extensions,treelist,events,io}`, and `src/core` — the framework-free half of the Vue
   modules (entity model and services, http, ioc, formatters, auth service, translations, the error mapping),
-  published as `@regira/modules/core`; the `vue/*` barrels re-export what lives there. **Vue:** `src/vue/{entities,http,ioc,auth,ui,app,lang,formatters,directives,online,debug}` + `src/vue/vue-helper.ts` (code; its docs live in `src/vue/vue-helper/`).
+  published as `@regira/modules/core`; the `vue/*` barrels re-export what lives there. **React (experimental):**
+  `src/react` — hooks over the same core controllers, the app-wide `createRegira` / `RegiraProvider` and the React
+  Router glue, published as `@regira/modules/react`; it imports no Vue, and has no UI kit. **Vue:** `src/vue/{entities,http,ioc,auth,ui,app,lang,formatters,directives,online,debug}` + `src/vue/vue-helper.ts` (code; its docs live in `src/vue/vue-helper/`).
 - Each module: `README.md` (developer docs) + `ai/` = `<m>.instructions.md`, `<m>.signatures.md`, `<m>.examples.md`, `module.json`, and optionally `<m>.card.md` (the hand-authored index card the MCP serves via `get_package_card`; entities and auth ship one). Entities adds `namespaces.md`, `patterns.md`, `setup.md`, `template.md`, `shell.template.md`, `attachments.template.md`, `advanced.example.md`, `blueprints.md`, a `docs/` folder, and `vue-entities-agent.md` at the module root —
 a Claude Code sub-agent definition, deliberately outside `ai/` because that folder is the MCP's knowledge
 base and this is tooling. Nothing here loads it: it is in neither `package.json` `files` nor a
@@ -61,15 +63,18 @@ before VitePress, so they pick up module doc edits without a separate step.
   run `npm run format` before finishing.
 - **`src/core` imports no framework** — not `vue`, `@vue/*`, `vue-router`, `pinia` or React, not even as a type,
   and no `declare module "@vue/runtime-core"`: an app without Vue compiles against its declarations.
-  `src/vue/**` imports framework-free code from `src/core` directly. Two tests guard this:
-  `__tests__/packaging/boundaries.test.js` (every source file under `src/core`, and what each built entry reaches)
+  `src/vue/**` and `src/react/**` import framework-free code from `src/core` directly, and `src/react` imports no
+  Vue. Two tests guard this: `__tests__/packaging/boundaries.test.js` (every source file under `src/core` and
+  `src/react`, and what each built entry reaches)
   and `__tests__/packaging/exports.test.js` (every entry's runtime and declared exports, snapshotted — an existing
   entry's snapshot changes only when its public API is meant to).
-- **A composable whose logic lives in `src/core` is a thin wrapper** over a core controller (`createSearchView`,
-  `createPoolHandler`, …) that keeps its state in boxes the composable passes as `ref`s. Its behaviour is tested once,
-  as a shared scenario in `__tests__/contract/` that runs on a core and a Vue driver — add a behaviour test there, not
-  under `__tests__/vue`. Whether a Vue view reacts (the composable's refs, `computed`, `reactive()`) is Vue's own and
-  is tested under `__tests__/vue`; the README in `__tests__/contract/` says which tests belong where.
+- **A composable or hook whose logic lives in `src/core` is a thin wrapper** over a core controller
+  (`createSearchView`, `createPoolHandler`, …) that keeps its state in boxes its layer passes: `ref`s for a Vue
+  composable, a notifying box for a React hook. Its behaviour is tested once, as a shared scenario in
+  `__tests__/contract/` that runs on a core, a Vue and a React driver — add a behaviour test there, not under
+  `__tests__/vue` or `__tests__/react`. Whether a view re-renders is its framework's own: Vue's is tested under
+  `__tests__/vue` (the composable's refs, `computed`, `reactive()`), React's under `__tests__/react` (StrictMode,
+  which components re-render, unmounting); the README in `__tests__/contract/` says which tests belong where.
 - **Cross-module links in `ai/*.md` stay source-tree relative** — `](../../http/ai/http.instructions.md)`.
   They are read two ways, and this form serves the one that has a file system: a contributor browsing
   the repo. Over the MCP an agent gets the text without a tree to resolve against, so the path is inert

@@ -9,7 +9,7 @@ import { deferredService } from "./services"
 
 afterEach(() => vi.restoreAllMocks())
 
-runOn(["core", "vue"], "overview", (driver) => {
+runOn(["core", "vue", "react"], "overview", (driver) => {
     describe("overlapping searches", () => {
         test("a slower earlier search does not overwrite the newer result", async () => {
             const service = deferredService("search")

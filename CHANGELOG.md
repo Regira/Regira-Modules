@@ -5,6 +5,18 @@ bullet under **Unreleased** in the same change, and leaves `version` in `package
 the last published release. On publish, the Unreleased block becomes a `## x.y.z — YYYY-MM-DD`
 heading.
 
+## Unreleased
+
+- `react`: New, experimental: `@regira/modules/react`, React 19 hooks over the same controllers the Vue composables
+  wrap — `useSearchView`, `useListView`, `useOverviewCore`, `useRouteOverview`, `useDetails`, `useForm`, the
+  owned-collection editors, `usePooledEntity` with `createStore` / `defineEntityStore`, `useFeedback`, `useLang`,
+  `useAuth`, `useOnAuthenticated` and the four auth forms. `createRegira({ router, lang, auth })` holds the app-wide
+  state, `start()` installs auth in the Vue plugin's order, and `RegiraProvider` hands it down. Routes carry Vue's
+  route names in their `handle` (`entityRoutes`, `useNavigateByName`), and a guard checks `allowAnonymous`,
+  `permissions` and `policy` after each navigation; `start()` rejects when the router has no `forbidden` route for it,
+  and `dispose()` undoes `start()`, the axios interceptors included. Needs React Router 8 with a data router. `react`, `react-dom` and
+  `react-router` are optional peers, so a Vue app installs none of them. No UI kit.
+
 ## 6.6.3 — 2026-11-18
 
 - Scaffold: Fix: the `--owns` slice's `Overview.vue` translates its button titles and placeholders, and its ↺, × and +
