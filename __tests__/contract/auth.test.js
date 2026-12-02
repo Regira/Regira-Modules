@@ -64,7 +64,7 @@ afterEach(() => {
     vi.restoreAllMocks()
 })
 
-runOn(["core", "vue"], "auth state", (driver) => {
+runOn(["core", "vue", "react"], "auth state", (driver) => {
     const app = async (input = {}) => (mounted = await driver.auth({ axios: accepting(), ...input }))
 
     describe("signing in", () => {
@@ -236,7 +236,7 @@ runOn(["core"], "auth state before the auth setup", (driver) => {
 })
 
 // What every request of the app passes through once auth is installed.
-runOn(["core", "vue"], "the axios interceptors", (driver) => {
+runOn(["core", "vue", "react"], "the axios interceptors", (driver) => {
     async function app(input) {
         const axios = accepting()
         axios.interceptors = {
@@ -341,7 +341,7 @@ runOn(["core", "vue"], "the axios interceptors", (driver) => {
 // `onAuthenticated` watches the token instead of listening for named actions: restoring a stored token dispatches
 // `validateToken`, not `login`, and a refresh that swaps the token while staying authenticated (a tenant switch) still
 // fires, while re-validating the same token (the plugin's periodic check) does not.
-runOn(["core", "vue"], "onAuthenticated", (driver) => {
+runOn(["core", "vue", "react"], "onAuthenticated", (driver) => {
     const app = async (input = {}) => (mounted = await driver.auth({ axios: accepting(), ...input }))
     function count(page, options) {
         const calls = { count: 0 }
@@ -451,7 +451,7 @@ runOn(["core", "vue"], "onAuthenticated", (driver) => {
 })
 
 // The check the route guard runs for a signed-in user, over a route's records from its root to the leaf.
-runOn(["core", "vue"], "routeAllows", (driver) => {
+runOn(["core", "vue", "react"], "routeAllows", (driver) => {
     const storeWith = ({ roles = [], permissions = [] } = {}) => ({
         hasRole: (role) => roles.includes(role),
         hasPermission: (permission) => permissions.includes(permission),
@@ -511,7 +511,7 @@ runOn(["core"], "routeAllows with a layer's own answer", (driver) => {
 
 // POST auth answers 401 with the sign-in result as its body (camelCase): `isLockedOut` after too many tries,
 // `isNotAllowed` when the password was right but the account, e-mail or phone is not confirmed yet.
-runOn(["core", "vue"], "login form", (driver) => {
+runOn(["core", "vue", "react"], "login form", (driver) => {
     /** a form whose POST auth refuses each attempt with the next of `answers` */
     async function form(answers) {
         vi.spyOn(console, "error").mockImplementation(() => {})
@@ -659,7 +659,7 @@ runOn(["core", "vue"], "login form", (driver) => {
     })
 })
 
-runOn(["core", "vue"], "change password form", (driver) => {
+runOn(["core", "vue", "react"], "change password form", (driver) => {
     async function form(axios, { current = "hunter2", next = "hunter3", confirm = next, onEvent } = {}) {
         mounted = await driver.changePasswordForm({ axios, onEvent })
         mounted.view.write("currentPassword", current)
@@ -744,7 +744,7 @@ runOn(["core", "vue"], "change password form", (driver) => {
     })
 })
 
-runOn(["core", "vue"], "forgot password form", (driver) => {
+runOn(["core", "vue", "react"], "forgot password form", (driver) => {
     const options = { siteUrl: "https://app.example", siteName: "App" }
 
     test("a form needs a username", async () => {
@@ -810,7 +810,7 @@ runOn(["core", "vue"], "forgot password form", (driver) => {
     })
 })
 
-runOn(["core", "vue"], "reset password form", (driver) => {
+runOn(["core", "vue", "react"], "reset password form", (driver) => {
     async function form(axios, { password = "hunter3", confirm = password, token = "from-the-mail" } = {}) {
         mounted = await driver.resetPasswordForm({ token, axios })
         mounted.view.write("password", password)

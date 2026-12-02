@@ -1,0 +1,657 @@
+# Regira React — API Signatures Reference
+
+The exports of `@regira/modules/react` (experimental), as the build declares them in `dist/react/*.d.ts`. Do not
+guess — look up here first. The core types they name (`IEntity`, `IEntityService`, `ISearchObject`, `IConfig`,
+`IAuthData`, …) are in [core.signatures.md](../../core/ai/core.signatures.md).
+
+The entry also re-exports, unchanged from the core: `FeedbackStatus`, `FormStates`, and the types `Box`,
+`BoxFactory`, `FormFailure`, `IPoolHandler`, `IPoolCache`, `PoolCacheOptions`, `ForgotPasswordOptions` and
+`RouteAccess`.
+
+## The app: `createRegira`, the state it holds, and `AuthView`
+
+```ts
+/** the data router an app makes with `createBrowserRouter` (or `createMemoryRouter`, `createHashRouter`) */
+export type DataRouter = ReturnType<typeof createBrowserRouter>
+export type RegiraLangOptions = {
+    /** the active and the fallback language; `"en"` when left out */
+    defaultLang?: string
+    /** the messages, or a function that loads them, which {@link Regira.start} awaits */
+    messages: ITranslationMessages | (() => Promise<ITranslationMessages>)
+}
+export type RegiraAuthOptions = IAuthOptions & {
+    tokenManager: ITokenManager
+    axios: AxiosInstance
+    /** `false` installs auth disabled: nothing is gated, and `onAuthenticated` handlers run once (default `true`) */
+    enabled?: boolean
+    /** checks every route a navigation lands on, and the page on screen when a new token arrives (default `true`) */
+    enableRouteGuard?: boolean
+    /** the named route a signed-in user is sent to for a page they may not see, with `?url=` the page (default `"forbidden"`) */
+    forbiddenRoute?: string
+    /** runs whenever the user signs in or out */
+    onAuthenticationChange?(auth: IAuthData): void
+}
+export type RegiraOptions = {
+    /** the app's data router; the route guard, `isRequired` and `useNavigateByName` read its routes */
+    router?: DataRouter
+    lang?: RegiraLangOptions
+    /** left out, the app has no auth: `onAuthenticated` handlers run once, and nothing is gated */
+    auth?: RegiraAuthOptions
+}
+export type OnAuthenticatedOptions = {
+    /** run the handler straight away when an authenticated token is already present (default `true`) */
+    immediate?: boolean
+}
+/** The app-wide state a React app shares: one per app, made before it renders, and handed to `RegiraProvider`. */
+export interface Regira {
+    readonly router?: DataRouter
+    lang: LangState & {
+        /** the messages are in: a view can wait for them before it shows text */
+        loaded: Box<boolean>
+    }
+    /** the auth setup — the service, the token manager, the audience — when the app has auth */
+    readonly auth?: IAuth
+    authState: AuthState
+    /** what the axios interceptor needs of the auth state, for an app that installs it on another axios instance too */
+    authSession: AuthSession
+    /** the app-wide feedback */
+    feedback: FeedbackState
+    /** auth started: the stored token was checked. Until then a page is not guarded, as no one is signed in yet */
+    ready: Box<boolean>
+    /**
+     * Loads the messages, and starts auth: the bearer header, a check of the stored token, the timer that checks it
+     * again before it expires, the route guard, and the interceptor that asks for a sign-in after a 401 — in the order
+     * the Vue plugin installs them. Call it once, before or after the first render.
+     */
+    start(): Promise<void>
+    /** stops the token timer and every subscription the app made, and hands back the error translator it replaced */
+    dispose(): void
+    /**
+     * Runs `handler` whenever an authenticated token arrives — signing in, a refresh, a stored token restored on a
+     * reload — for app-lifetime work. Returns the function that stops it. A component uses `useOnAuthenticated`.
+     */
+    onAuthenticated(handler: () => unknown, options?: OnAuthenticatedOptions): () => void
+    /** the URL of a named route of the router; throws for a name no route has */
+    pathByName(route: Parameters<typeof pathByName>[1]): string
+}
+export declare function createRegira({ router, lang: langOptions, auth: authOptions }?: RegiraOptions): Regira
+/** what a component reads of the auth state on this render */
+export interface AuthView {
+    enabled: boolean
+    setEnabled(value: boolean): void
+    authData: IAuthData
+    setAuthData(value: IAuthData): void
+    /** a sign-in is needed: what a sign-in prompt shows for */
+    authRequired: boolean
+    setAuthRequired(value: boolean): void
+    /** auth is enabled and the page is not open to anonymous visitors */
+    isRequired: boolean
+    isAuthenticated: boolean
+    displayName: string | undefined
+    hasPermission(permission: string): boolean
+    hasRole(role: string): boolean
+    hasClaim(type: string, value?: string): boolean
+    getClaimValue(type: string): string | Array<string> | undefined
+    /** the JWT audience, read from the service options, which own it, each time it is read: the view keeps no copy */
+    readonly clientApp: string | undefined
+    setClientApp(value?: string): void
+    login(input: { username: string; password: string }): Promise<boolean>
+    validateToken(): Promise<boolean>
+    /** Re-issues the token: `o` is sent as the query string of `POST auth/refresh/` (e.g. `{ tenantId }`). */
+    refresh(o?: Record<string, unknown>): Promise<boolean>
+    logout(): void
+}
+export declare function authView(state: AuthState): AuthView
+```
+
+## The provider and the app-wide hooks
+
+```ts
+export type RegiraProviderProps = {
+    regira: Regira
+    /** what to render; the regira's router when left out */
+    children?: ReactNode
+}
+/** hands `regira` to every hook below it, and renders its router unless it is given children */
+export declare function RegiraProvider({
+    regira,
+    children,
+}: RegiraProviderProps): import("react").FunctionComponentElement<import("react").ProviderProps<Regira | undefined>>
+/** the app's {@link Regira}, from the nearest `RegiraProvider` */
+export declare function useRegira(): Regira
+/** the active language and its messages, on this render */
+export interface LangView {
+    langCode: string
+    fallbackLangCode: string
+    setFallbackLangCode(value: string): void
+    messages: ITranslationMessages
+    /** the messages are in */
+    loaded: boolean
+    /** the key's message in the active language, else in the fallback language */
+    translate(key: string, formatArgs?: IFormatInput): string
+    translateMessage(message: ITranslationMessage, formatArgs?: IFormatInput): string
+    /** an empty code leaves the language as it is */
+    setLangCode(value: string): void
+    replaceMessages(value: ITranslationMessages): ITranslationMessages
+    loadMessages(values: ITranslationMessages): ITranslationMessages
+}
+/** the app's language: a switch re-renders every component that uses it */
+export declare function useLang(): LangView
+/** who is signed in: re-renders on a sign-in, a sign-out, a refresh and a navigation (for `isRequired`) */
+export declare function useAuth(): AuthView
+/** the app-wide feedback */
+export declare function useAppFeedback(): FeedbackView
+/**
+ * Runs `handler` whenever an authenticated token arrives while the component is mounted: signing in, a refresh (a
+ * tenant switch included), and a token restored from storage on a reload. Re-validating the same token does not run it.
+ * With `immediate` (the default) it also runs on mount when a token is already there, so a view's first fetch can be
+ * this call and nothing else. A page that signed-out visitors use too fetches on mount itself and passes
+ * `{ immediate: false }` here, to fetch again after sign-in. The handler on the latest render is the one that runs.
+ */
+export declare function useOnAuthenticated(handler: () => unknown, { immediate }?: OnAuthenticatedOptions): void
+export type NavigateByName = (route: NamedRoute, options?: NavigateOptions) => void
+/** navigates to a named route of the regira's router: `navigateByName({ name: "ThingForm", params: { id } })` */
+export declare function useNavigateByName(): NavigateByName
+```
+
+## Routing
+
+```ts
+/**
+ * What a route's `handle` carries: the name the Vue `createRoutes()` gives the same page (`${key}Overview`, …), and
+ * who may see it. A mark of a route stands for its children until one of them says otherwise, as Vue's route meta does.
+ */
+export type RouteHandle<S = AuthCheck> = RouteAccess<S> & {
+    name?: string
+}
+/** what a route's `policy` and `permissions` are checked against: the auth state */
+export type AuthCheck = {
+    hasPermission(permission: string): boolean
+}
+/** a matched route, as `useMatches()` holds it (`id`, `handle`) or a data router's state (`route.id`, `route.handle`) */
+export type Match = {
+    id?: string
+    handle?: unknown
+    route?: {
+        id?: string
+        handle?: unknown
+    }
+}
+/** the page a set of matches shows: the deepest one's name, else its route id */
+export declare function pageOf(matches: Array<Match>): string | undefined
+/**
+ * Whether `auth` passes every `policy` and `permissions` on the matched routes, root first — the check the route guard
+ * runs for a signed-in user. A page marked `allowAnonymous` always passes. Use it to hide what the guard would refuse,
+ * such as a navigation entry: `routeAllows(matchRoutes(routes, "/approvals") ?? [], auth)`.
+ */
+export declare function routeAllows<S extends AuthCheck>(matches: Array<Match>, auth: S): boolean
+/** every named route in `routes` with its full path pattern, `/things/:id/edit` */
+export declare function routeNames(routes: Array<RouteObject>, parent?: string): Map<string, string>
+export type NamedRoute = {
+    name: string
+    params?: Record<string, string | number | undefined>
+    /** the query string: an object, or text with or without its `?` */
+    search?: string | Record<string, unknown>
+    hash?: string
+}
+/** the URL of a named route in `routes`; throws for a name no route has */
+export declare function pathByName(routes: Array<RouteObject>, { name, params, search, hash }: NamedRoute): string
+export type EntityRouteComponents = {
+    Overview: ComponentType
+    /** the page around the fiche and the form, rendering an `<Outlet />`; an `<Outlet />` alone when left out */
+    Details?: ComponentType
+    /** the read-only summary on `…/:id/details`; no such route when left out */
+    Fiche?: ComponentType
+    Form: ComponentType
+}
+/**
+ * An entity slice's routes, named as the Vue `createRoutes()` names them: `${key}Overview` on `/${routePrefix}`, and
+ * `${key}Details` on `/${routePrefix}/:id` with `${key}Fiche` (`details`) and `${key}Form` (`edit`) below it; `:id`
+ * alone goes to the form. `access` marks both routes, for the route guard.
+ */
+export declare function entityRoutes(
+    config: Pick<IConfig, "key" | "routePrefix">,
+    components: EntityRouteComponents,
+    access?: RouteAccess<any>
+): Array<RouteObject>
+```
+
+## Overviews
+
+```ts
+type Input<I> = Omit<I, "box" | "feedback">
+export type OverviewCoreIn<T extends IEntity, SO extends ISearchObject = ISearchObject, F extends FeedbackSink = FeedbackView> = Input<
+    OverviewCoreInput<T, SO>
+> & {
+    /** where the view reports; a feedback of its own when left out */
+    feedback?: F
+}
+export type OverviewCoreOut<T extends IEntity, SO extends ISearchObject = ISearchObject, F extends FeedbackSink = FeedbackView> = {
+    searchObject: SO
+    setSearchObject(value: SO): void
+    pagingInfo: IPagingInfo
+    setPagingInfo(value: IPagingInfo): void
+    items: Array<T> | undefined
+    itemsCount: number | undefined
+    isLoading: boolean
+    feedback: F
+    applySave(item: T): Promise<SaveResult<T> | undefined>
+    /** `false` when the server refused the delete */
+    applyRemove(item: T): Promise<boolean>
+    handleSave(result: SaveResult<T>): void
+    handleRemove(item: T): void
+    resetPage(): void
+    /** the controller itself: its boxes are what {@link useRouteOverview} binds the URL to */
+    controller: OverviewCore<T, SO, FeedbackSink>
+}
+export type ListViewIn<T extends IEntity, SO extends ISearchObject = ISearchObject, F extends FeedbackSink = FeedbackView> = Input<
+    ListViewInput<T, SO>
+> & {
+    feedback?: F
+}
+export type ListViewOut<T extends IEntity, SO extends ISearchObject = ISearchObject, F extends FeedbackSink = FeedbackView> = OverviewCoreOut<
+    T,
+    SO,
+    F
+> & {
+    listHandler(): Promise<void>
+    debouncedListHandler(): Promise<void>
+    controller: ListView<T, SO, FeedbackSink>
+}
+export type SearchViewIn<T extends IEntity, SO extends ISearchObject = ISearchObject, F extends FeedbackSink = FeedbackView> = Input<
+    SearchViewInput<T, SO>
+> & {
+    feedback?: F
+}
+export type SearchViewOut<T extends IEntity, SO extends ISearchObject = ISearchObject, F extends FeedbackSink = FeedbackView> = OverviewCoreOut<
+    T,
+    SO,
+    F
+> & {
+    searchHandler(resetPaging?: boolean): Promise<void>
+    debouncedSearchHandler(resetPaging?: boolean): Promise<void>
+    loadMore(): Promise<void>
+    /** `append` only: the server has rows past the pages fetched so far */
+    hasMore: boolean
+    controller: SearchView<T, SO, FeedbackSink>
+}
+/**
+ * The state and the writes an overview shares, without a fetch of its own. It fetches nothing on mount: the view does
+ * that, or {@link useRouteOverview} does.
+ */
+export declare function useOverviewCore<T extends IEntity, SO extends ISearchObject = ISearchObject, F extends FeedbackSink = FeedbackView>(
+    input: OverviewCoreIn<T, SO, F>
+): OverviewCoreOut<T, SO, F>
+/** a paged search over the service; it fetches nothing on mount, so the view starts the first search */
+export declare function useSearchView<T extends IEntity, SO extends ISearchObject = ISearchObject, F extends FeedbackSink = FeedbackView>(
+    input: SearchViewIn<T, SO, F>
+): SearchViewOut<T, SO, F>
+/** an unpaged list over the service; it fetches nothing on mount, so the view starts the first fetch */
+export declare function useListView<T extends IEntity, SO extends ISearchObject = ISearchObject, F extends FeedbackSink = FeedbackView>(
+    input: ListViewIn<T, SO, F>
+): ListViewOut<T, SO, F>
+export type RouteOverviewIn<SO extends ISearchObject = ISearchObject> = {
+    /** the boxes the URL is bound to: a search view's own, `useRouteOverview({ ...view.controller, handler })` */
+    pagingInfo: Box<IPagingInfo>
+    searchObject: Box<SO>
+    defaultPageSize?: number
+    /** the search; it runs on mount and after each navigation to another query on this page */
+    handler(): Promise<void>
+}
+export type RouteOverviewOut = {
+    /** writes the search object and the paging into the URL, which runs the search */
+    updateOverviewRoute(resetPaging?: boolean): void
+    routeSearchHandler(): Promise<void>
+}
+/** the query string of `search` as a router's query: a repeated key as an array of its values */
+export declare function toQuery(search: string): RouteQuery
+/** a router's query as a query string, `?`-prefixed when it has any parameter */
+export declare function toSearch(query: RouteQuery): string
+/**
+ * The search in the URL: the first search reads the query on mount, `updateOverviewRoute` writes the search object
+ * and paging into it, and a navigation to another query on the same page (Back included) searches again. A hash-only
+ * change, such as a tab, does not. Needs React Router's data router.
+ */
+export declare function useRouteOverview<SO extends ISearchObject = ISearchObject>({
+    pagingInfo,
+    searchObject,
+    defaultPageSize,
+    handler,
+}: RouteOverviewIn<SO>): RouteOverviewOut
+```
+
+## Details
+
+```ts
+export type DetailsOut<T extends IEntity, F extends FeedbackSink = FeedbackView> = {
+    item: T | undefined
+    setItem(value: T | undefined): void
+    /** edits the item in place — `update((item) => (item.title = value))` — and re-renders what shows it */
+    update(change: (item: T) => void): void
+    /** the route's `:id`; `"new"` for an entity yet to be created */
+    routeId: string
+    isNew: boolean
+    /** the page's route name: `${key}Form`, `${key}Fiche` */
+    page: string | undefined
+    isForm: boolean
+    isFiche: boolean
+    isLoading: boolean
+    feedback: F
+    load(): Promise<void>
+    controller: Details<T, FeedbackSink>
+}
+/**
+ * The item of the route's `:id`, or a new one on `…/new`: loaded on mount, and again when the route moves to another
+ * id on the same page — not from `new`, whose form became the saved item. Needs React Router's data router.
+ */
+export declare function useDetails<T extends IEntity, F extends FeedbackSink = FeedbackView>(
+    service: IEntityService<T>,
+    feedback?: F
+): DetailsOut<T, F>
+```
+
+## Form
+
+```ts
+export type FormIn<T extends IEntity, F extends FeedbackSink = FeedbackView> = {
+    service: IEntityService<T>
+    /** the item the form edits, as its owner holds it: a new one hands the form another item */
+    value: T
+    /** read when a handler runs, so a permission-gated form unlocks once access resolves */
+    readonly?: boolean
+    isPopup?: boolean
+    feedback?: F
+    /**
+     * where an insert goes once it is saved, in place of the form's own route with the new id: `(saved) =>
+     * \`/tickets/${saved.$id}/conversation\``. It replaces the current entry, as the default does, so Back skips the
+     * emptied `/new` form; not used when `isPopup` is set.
+     */
+    afterInsertRoute?: (saved: T) => To
+    /** the saved or restored item, a copy of what the server answered: the owner's new `value` */
+    onChange?(item: T | undefined): void
+    onSave?(result: SaveResult<T>): void
+    onRemove?(item: T): void
+    onRestore?(item: T): void
+    onCancel?(arg: { canceled: T; original?: T }): void
+    /** `pending` as a write starts, then one final state: `saved`, `removed` or `error` */
+    onChangeState?(state: FormStates): void
+}
+export type FormOut<T extends IEntity, F extends FeedbackSink = FeedbackView> = {
+    item: T
+    setItem(value: T): void
+    /**
+     * edits the item in place — `update((item) => (item.title = event.target.value))` — and re-renders the form. The
+     * item keeps its class, so `$id`, `$title` and its getters still answer: never copy it with a spread.
+     */
+    update(change: (item: T) => void): void
+    original: T | undefined
+    feedback: F
+    /**
+     * the last write the server refused or that failed: its HTTP status (none for a network failure) and the
+     * ProblemDetails `title`; `undefined` once the next write starts or a new `value` arrives
+     */
+    failure: FormFailure | undefined
+    handleCancel(): void
+    handleSubmit(): Promise<void>
+    handleRemove(): Promise<void>
+    handleRestore(): Promise<void>
+    controller: Form<T, FeedbackSink>
+}
+/**
+ * A form over one item: saving, deleting, restoring and cancelling, with the server's refusals mapped to feedback.
+ * Its events are the callback props. After an insert outside a popup it replaces the route with the saved item's.
+ * Needs React Router's data router.
+ */
+export declare function useForm<T extends IEntity, F extends FeedbackSink = FeedbackView>(input: FormIn<T, F>): FormOut<T, F>
+```
+
+## Owned collections
+
+```ts
+type CollectionIn<T> = {
+    /** the owner's collection, as it holds it now; it may be unset */
+    value?: Array<T>
+    /** hands the owner a new collection: its next `value` */
+    onChange?(value: Array<T>): void
+    onSort?(e: any): void
+}
+type CollectionOut<T> = {
+    /** never `undefined`: an unset collection reads as an empty one, and stays unset until a row is added */
+    items: Array<T>
+    setItems(value: Array<T>): void
+    handleSort(e: any): void
+    handleSave(result: SaveResult<T>): void
+}
+export type OwnedCollectionIn<T> = CollectionIn<T> & {
+    /**
+     * Mints the add-row. Pass the owning model's named constructor — `createRow: () => OrderLine.create()` — and the
+     * row arrives with its class field defaults and getters; without it the row is a bare `{ id: 0 }`.
+     */
+    createRow?: () => T
+}
+export type OwnedCollectionOut<T> = CollectionOut<T> & {
+    /** the add-row; minted on mount */
+    newItem: T | undefined
+    resetNewItem(): Promise<void>
+}
+/**
+ * An editor of a collection the owner holds (an order's lines): it hands the owner a new collection through
+ * `onChange` rather than editing the one it was given, and never writes an unset collection on its own — a save sends
+ * `[]` as "delete every row" and an unset one as "leave the rows alone". Two appends before the owner re-renders keep
+ * both rows.
+ */
+export declare function useOwnedCollection<
+    T extends IEntity & {
+        id: number
+    },
+>(input: OwnedCollectionIn<T>): OwnedCollectionOut<T>
+export type ListInputOut<T> = CollectionOut<T> & {
+    /** the add-row, a bare `{ id: 0 }` */
+    newItem: T
+}
+/** an editor of a list the owner holds, as {@link useOwnedCollection} without a model's add-row */
+export declare function useListInput<
+    T extends IEntity & {
+        id: number
+    },
+>(input: CollectionIn<T>): ListInputOut<T>
+export type ListItemInputIn<T> = {
+    item: T
+    /** the row's save: `{ saved: item, isNew }`, for the list's `handleSave` */
+    onSave?(result: SaveResult<T>): void
+    /** the row was marked deleted, or not any more */
+    onRemove?(item: T): void
+}
+export type ListItemInputOut<T> = {
+    item: T
+    handleSave(): void
+    /** toggles the row's `_deleted` mark, which the owner's save sends: an owned row is never spliced out */
+    handleRemove(item: T): void
+}
+/** one row's editor in a list */
+export declare function useListItemInput<
+    T extends IEntity & {
+        id: number
+        _deleted: boolean
+    },
+>(input: ListItemInputIn<T>): ListItemInputOut<T>
+```
+
+## Pool
+
+```ts
+/** One box per entity, shared by every view that shows it: an edit re-renders the views of that entity only. */
+export declare class PoolCache extends CorePoolCache {
+    constructor(options?: PoolCacheOptions)
+}
+/** the pool every store shares unless it is given another */
+export declare const defaultPoolCache: PoolCache
+/** the pooled store of an entity type over its service: its reads land in the pool, and `fromPool` reads it back */
+export declare function createStore<T extends IEntity>(
+    service: IEntityService<T>,
+    type: string,
+    cache?: IPoolCache,
+    persistent?: boolean
+): IPoolHandler<T>
+/**
+ * The store of an entity type, made on first use with the service the IoC container holds under `type`, in place of
+ * Pinia's `defineStore`: `export const useProductStore = defineEntityStore<Product>(Product.name)`. The function is a
+ * plain one, so it can be called outside a component too.
+ */
+export declare function defineEntityStore<T extends IEntity>(
+    type: string,
+    {
+        cache,
+        persistent,
+    }?: {
+        cache?: IPoolCache
+        persistent?: boolean
+    }
+): () => IPoolHandler<T>
+/**
+ * One pooled entity — the instance every view of its id shares — and the way to edit it: `update((item) => …)` edits
+ * it in place and re-renders every component that shows it, and only those. Copying the entity into `useState` drops
+ * it out of the pool. An entity that is not pooled yet is added after the render, so a render never writes the pool.
+ */
+export declare function usePooledEntity<T extends IEntity>(pool: IPoolHandler<T>, item: T): [T, (change: (item: T) => void) => void]
+```
+
+## Feedback
+
+```ts
+/** what a feedback shows on this render, and the four methods a controller reports through */
+export interface FeedbackView extends FeedbackSink {
+    status: FeedbackStatus
+    message: string
+    error: FeedbackError | undefined
+    /** busy flag — `status === FeedbackStatus.pending`, so a view can disable its buttons without re-deriving it */
+    isPending: boolean
+}
+/** the state's values as they are now, with its methods */
+export declare function feedbackView(state: FeedbackState): FeedbackView
+/**
+ * A feedback of the component's own. Pass it to another hook (`useSearchView({ …, feedback })`) and both report to
+ * it; the methods keep one identity across renders.
+ */
+export declare function useFeedback(input?: FeedbackIn): FeedbackView
+```
+
+## Auth forms
+
+```ts
+export type LoginFormIn = {
+    /** the username the form starts with */
+    username?: string
+    onSigningIn?(username?: string): void
+    onSuccess?(username?: string): void
+    onFail?(username?: string): void
+    onForgotPassword?(username?: string): void
+}
+export type LoginFormOut = {
+    username: string
+    setUsername(value: string): void
+    password: string
+    setPassword(value: string): void
+    failed: boolean
+    signingIn: boolean
+    isLockedOut: boolean
+    /** the password was right but the account (or its e-mail/phone) is not confirmed yet */
+    isNotAllowed: boolean
+    handleSubmit(): Promise<void>
+    handleForgotPassword(): void
+}
+/** a sign-in form over the app's auth state */
+export declare function useLoginForm(input?: LoginFormIn): LoginFormOut
+export type ChangePasswordFormIn = {
+    onSuccess?(): void
+    onFail?(ex?: any): void
+}
+export type ChangePasswordFormOut = {
+    currentPassword: string
+    setCurrentPassword(value: string): void
+    newPassword: string
+    setNewPassword(value: string): void
+    confirmPassword: string
+    setConfirmPassword(value: string): void
+    isLoading: boolean
+    isSuccess: boolean | undefined
+    passwordsMatch: boolean
+    isFormValid: boolean
+    handleSubmit(): Promise<void>
+}
+export declare function useChangePasswordForm(input?: ChangePasswordFormIn): ChangePasswordFormOut
+export type ForgotPasswordFormIn = {
+    /** the username the form shows; a new one replaces what was typed */
+    username?: string
+    options: ForgotPasswordOptions
+    onSuccess?(username?: string): void
+    onFail?(ex?: any): void
+    onLogin?(username?: string): void
+}
+export type ForgotPasswordFormOut = {
+    username: string
+    setUsername(value: string): void
+    isLoading: boolean
+    isFormValid: boolean
+    isSuccess: boolean | undefined
+    handleSubmit(): Promise<void>
+}
+export declare function useForgotPasswordForm(input: ForgotPasswordFormIn): ForgotPasswordFormOut
+export type ResetPasswordFormIn = {
+    /** the reset token from the recovery link (e-mail) */
+    token: string
+    onSuccess?(): void
+    onFail?(ex?: any): void
+    onLogin?(): void
+}
+export type ResetPasswordFormOut = {
+    password: string
+    setPassword(value: string): void
+    confirmPassword: string
+    setConfirmPassword(value: string): void
+    isLoading: boolean
+    isSuccess: boolean | undefined
+    passwordsMatch: boolean
+    isFormValid: boolean
+    handleSubmit(): Promise<void>
+}
+export declare function useResetPasswordForm(input: ResetPasswordFormIn): ResetPasswordFormOut
+```
+
+## Boxes
+
+```ts
+/**
+ * A version and its listeners. Every box the store makes bumps the version when it is assigned, so a component that
+ * reads the store with {@link useBoxStore} re-renders after any of its boxes changed. A controller only ever assigns
+ * a box (the core's rule 3), so noticing assignments is all a box has to do.
+ */
+export interface BoxStore {
+    box: BoxFactory
+    subscribe(listener: () => void): () => void
+    getSnapshot(): number
+    /** bumps the version without an assignment, for state the store's boxes do not hold */
+    notify(): void
+}
+export declare function createBoxStore(): BoxStore
+/** a box with a store of its own, so a change re-renders only the components that read this box — the pool's */
+export declare const reactBox: BoxFactory
+/** the store a box was made by, if a {@link BoxStore} made it */
+export declare const storeOf: (box: Box<unknown> | undefined) => BoxStore | undefined
+/** re-renders the component whenever a box of `store` is assigned; returns the store's version */
+export declare function useBoxStore(store: Pick<BoxStore, "subscribe" | "getSnapshot"> | undefined): number
+/** a box's value, re-rendering the component when the box is assigned */
+export declare function useBox<T>(box: Box<T>): T
+/**
+ * A controller, created once on the first render with a store of its own, and the store's version, which changes
+ * whenever one of its boxes is assigned. What the controller is given on the first render is what it keeps, as a
+ * Vue composable's setup does.
+ */
+export declare function useController<C>(create: (box: BoxFactory, store: BoxStore) => C): [C, number, BoxStore]
+/** a callback that always calls what `fn` is on the latest render, under one identity */
+export declare function useEvent<A extends Array<unknown>, R>(fn: (...args: A) => R): (...args: A) => R
+/** an object whose `current` is what `value` was on the latest render: read by callbacks a controller keeps */
+export declare function useLatest<T>(value: T): {
+    current: T
+}
+```

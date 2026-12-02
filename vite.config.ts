@@ -21,6 +21,7 @@ export default defineConfig({
                 "index": resolve(root, "src/index.ts"),
                 // top-level modules
                 "core/index": resolve(root, "src/core/index.ts"),
+                "react/index": resolve(root, "src/react/index.ts"),
                 "entities/index": resolve(root, "src/entities/index.ts"),
                 "events/index": resolve(root, "src/events/index.ts"),
                 "extensions/index": resolve(root, "src/extensions/index.ts"),
@@ -63,7 +64,7 @@ export default defineConfig({
             cssFileName: "style",
         },
         rollupOptions: {
-            external: ["axios", "date-fns", "pinia", "vue", "vue-router"],
+            external: ["axios", "date-fns", "pinia", "vue", "vue-router", "react", "react-router"],
             output: {
                 chunkFileNames: `_chunks/[name]-${pkg.version}.js`,
             },

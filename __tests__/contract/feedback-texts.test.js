@@ -68,7 +68,7 @@ afterEach(() => {
     vi.restoreAllMocks()
 })
 
-runOn(["core", "vue"], "feedback texts", (driver) => {
+runOn(["core", "vue", "react"], "feedback texts", (driver) => {
     const quiet = () => vi.spyOn(console, "error").mockImplementation(() => {})
     async function form(save) {
         const page = await driver.form({

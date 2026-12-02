@@ -29,6 +29,12 @@ present. Building a Vue 3 SPA against a Regira.Entities API? Start with the
 | Debug                            | [src/vue/debug](src/vue/debug/README.md)           |
 | Vue Helper (composition helpers) | [src/vue/vue-helper](src/vue/vue-helper/README.md) |
 
+**React (experimental)**
+
+| Module                                                                             | Developer docs                   |
+| ---------------------------------------------------------------------------------- | -------------------------------- |
+| React (hooks over the Vue modules' controllers, app-wide state, React Router glue) | [src/react](src/react/README.md) |
+
 **Core (framework-agnostic)**
 
 | Module                                                                                                                    | Developer docs                             |

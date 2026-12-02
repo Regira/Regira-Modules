@@ -5,7 +5,7 @@ import { runOn } from "./drivers"
 
 afterEach(() => vi.useRealTimers())
 
-runOn(["core", "vue"], "feedback", (driver) => {
+runOn(["core", "vue", "react"], "feedback", (driver) => {
     test("isPending tracks the pending status, so a view never re-derives it", () => {
         const feedback = driver.feedback({ autoHideDelay: 0 })
 
