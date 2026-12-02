@@ -75,8 +75,8 @@ show, so a wrapper that stopped reacting there fails them too.
 
 ## Where every existing test belongs
 
-Sorted in Phase 1, step 9. **logic** needs no Vue and runs against the core only; **scenario** is composable
-behaviour and moves here, module by module, as the module's logic moves into the core (step 12); **vue-only** is
+**logic** needs no Vue and runs against the core only; **scenario** is composable behaviour, a shared scenario
+here once the module's logic lives in the core; **vue-only** is
 about Vue itself (rendering, SSR, plugins, `globalProperties`, `_template` components, scaffold output) and stays;
 **packaging** reads the package as it ships and stays.
 

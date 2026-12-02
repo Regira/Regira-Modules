@@ -26,7 +26,10 @@ export type RegiraAuthOptions = IAuthOptions & {
     enabled?: boolean
     /** checks every route a navigation lands on, and the page on screen when a new token arrives (default `true`) */
     enableRouteGuard?: boolean
-    /** the named route a signed-in user is sent to for a page they may not see, with `?url=` the page (default `"forbidden"`) */
+    /**
+     * the named route a signed-in user is sent to for a page they may not see, with `?url=` the page (default
+     * `"forbidden"`); with the route guard on, `start()` rejects when the router has no route of that name
+     */
     forbiddenRoute?: string
     /** runs whenever the user signs in or out */
     onAuthenticationChange?(auth: IAuthData): void
@@ -64,7 +67,11 @@ export interface Regira {
      * the Vue plugin installs them. Call it once, before or after the first render.
      */
     start(): Promise<void>
-    /** stops the token timer and every subscription the app made, and hands back the error translator it replaced */
+    /**
+     * Stops the token timer, the route guard and every subscription the app made, takes its interceptors off the
+     * axios instance, and hands back the error translator it replaced. A `start()` still checking the stored token
+     * installs nothing more once it is done.
+     */
     dispose(): void
     /**
      * Runs `handler` whenever an authenticated token arrives — signing in, a refresh, a stored token restored on a
@@ -147,6 +154,7 @@ export declare function useAppFeedback(): FeedbackView
  * With `immediate` (the default) it also runs on mount when a token is already there, so a view's first fetch can be
  * this call and nothing else. A page that signed-out visitors use too fetches on mount itself and passes
  * `{ immediate: false }` here, to fetch again after sign-in. The handler on the latest render is the one that runs.
+ * Under StrictMode the immediate run happens twice in development, as the effect is mounted twice.
  */
 export declare function useOnAuthenticated(handler: () => unknown, { immediate }?: OnAuthenticatedOptions): void
 export type NavigateByName = (route: NamedRoute, options?: NavigateOptions) => void
@@ -512,6 +520,8 @@ export declare function defineEntityStore<T extends IEntity>(
  * One pooled entity — the instance every view of its id shares — and the way to edit it: `update((item) => …)` edits
  * it in place and re-renders every component that shows it, and only those. Copying the entity into `useState` drops
  * it out of the pool. An entity that is not pooled yet is added after the render, so a render never writes the pool.
+ * Only a saved entity (one with an id) is pooled: for a new one it hands back `item`, and `update` edits it without a
+ * re-render — a new entity is edited through `useForm`.
  */
 export declare function usePooledEntity<T extends IEntity>(pool: IPoolHandler<T>, item: T): [T, (change: (item: T) => void) => void]
 ```

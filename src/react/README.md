@@ -47,6 +47,10 @@ it again before it expires, the route guard, and the interceptor that asks for a
 before `start()` settles is fine: a page is not guarded until the stored token has been checked (`regira.ready`).
 An app without auth leaves `auth` out; `onAuthenticated` handlers then run once, as with auth installed `enabled: false`.
 
+`regira.dispose()` undoes `start()`: it stops the timer, the route guard and the subscriptions, takes the bearer header
+and the 401 interceptor off the axios instance, and hands back the error translator it replaced. Disposed while
+`start()` is still checking the stored token, it leaves nothing installed once the check is done.
+
 ## Routes
 
 React Router has no route names. A route's `handle` carries the name the Vue `createRoutes()` gives the same page,
@@ -71,7 +75,7 @@ left out.
 The guard runs after each navigation, as React Router has no guard that runs before one. On a page not marked
 `allowAnonymous`, a signed-out visitor sets `authRequired` — what a sign-in prompt shows for — and a signed-in user the
 page's `policy` or `permissions` refuse is sent to the `forbidden` route (`forbiddenRoute` to name another) with
-`?url=` the page. It checks the page on screen again when a new token arrives. `routeAllows(matches, auth)` is the same
+`?url=` the page. With the guard on, `start()` rejects when the router has no route of that name. It checks the page on screen again when a new token arrives. `routeAllows(matches, auth)` is the same
 check, for hiding a link the guard would refuse.
 
 ## Hooks
@@ -135,8 +139,9 @@ function ProductOverview() {
 ```
 
 `useSearchView` and `useListView` fetch nothing on mount: `useRouteOverview` does, or the view's own
-`useOnAuthenticated(() => view.searchHandler())`. Under StrictMode a view that fetches in its own `useEffect` fetches
-twice in development; the newest search wins, so the rows are right. `useRouteOverview` and `useDetails` fetch once.
+`useOnAuthenticated(() => view.searchHandler())`. Under StrictMode a view that fetches in its own `useEffect`, or
+through `useOnAuthenticated` with a token already there, fetches twice in development; the newest search wins, so the
+rows are right. `useRouteOverview` and `useDetails` fetch once.
 
 ### Pooled stores
 
@@ -150,7 +155,9 @@ function ProductCard({ id }: { id: number }) {
 ```
 
 The store's reads (`search`, `details`, …) land in the pool; `usePooledEntity` reads it back. An entity that is not
-pooled yet is added after the render, so a render never writes the pool.
+pooled yet is added after the render, so a render never writes the pool. Only a saved entity — one with an id — is
+pooled: for a new one `usePooledEntity` hands back the item it is given, and its `update` edits that item without a
+re-render, so a form for a new entity uses `useForm`.
 
 ## The box
 

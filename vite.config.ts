@@ -64,7 +64,7 @@ export default defineConfig({
             cssFileName: "style",
         },
         rollupOptions: {
-            external: ["axios", "date-fns", "pinia", "vue", "vue-router", "react", "react-router"],
+            external: ["axios", "date-fns", "pinia", "vue", "vue-router", "react", "react-router", "react-router/dom"],
             output: {
                 chunkFileNames: `_chunks/[name]-${pkg.version}.js`,
             },

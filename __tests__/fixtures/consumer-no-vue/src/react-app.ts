@@ -94,7 +94,11 @@ function Shell() {
     return null
 }
 
-const router = createBrowserRouter([...entityRoutes(config, { Overview, Form }), { path: "/", Component: Shell }])
+const router = createBrowserRouter([
+    ...entityRoutes(config, { Overview, Form }),
+    { path: "/", Component: Shell },
+    { path: "/forbidden", Component: () => h("p", null, "Forbidden"), handle: { name: "forbidden", allowAnonymous: true } },
+])
 const regira = createRegira({
     router,
     lang: { defaultLang: "en", messages: { Saved: { en: "Saved" } } },

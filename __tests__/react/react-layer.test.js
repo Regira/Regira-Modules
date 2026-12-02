@@ -299,8 +299,14 @@ describe("start: auth", () => {
         const axios = {
             post: async () => ({ status: 200, data: { token, isAuthenticated: !!token } }),
             interceptors: {
-                request: { use: (handler) => (axios.onRequest = handler) },
-                response: { use: (ok, failed) => (axios.onFailure = failed) },
+                request: {
+                    use: (handler) => ((axios.onRequest = handler), 1),
+                    eject: (id) => id === 1 && delete axios.onRequest,
+                },
+                response: {
+                    use: (ok, failed) => ((axios.onFailure = failed), 2),
+                    eject: (id) => id === 2 && delete axios.onFailure,
+                },
             },
         }
         return axios
@@ -344,6 +350,74 @@ describe("start: auth", () => {
         expect(options.axios.onRequest({ headers: {} }).headers.Authorization).toBe(`Bearer ${options.tokenManager.token}`)
         await expect(options.axios.onFailure({ config: { url: "things", headers: {} }, response: { status: 401 } })).rejects.toBeTruthy()
         expect(page.regira.authState.authRequired.value).toBe(true)
+    })
+
+    test("rejects when the route guard has no forbidden route to send a refused page to, and installs nothing", async () => {
+        const options = auth(jwt())
+        const routes = [{ path: "things", Component: Blank, handle: { name: "ThingOverview" } }]
+        const page = render([], { routes, regira: { auth: options } })
+
+        await expect(page.regira.start()).rejects.toThrow(/route named "forbidden"/)
+        expect(options.axios.onRequest).toBeUndefined()
+    })
+
+    test("needs no forbidden route with the route guard off", async () => {
+        const routes = [{ path: "things", Component: Blank, handle: { name: "ThingOverview" } }]
+        const page = render([], { routes, regira: { auth: auth(jwt(), { enableRouteGuard: false }) } })
+        await expect(page.regira.start()).resolves.toBeUndefined()
+    })
+
+    test("a guard that cannot build the forbidden URL logs it, and the router keeps notifying", async () => {
+        const error = vi.spyOn(console, "error").mockImplementation(() => {})
+        const routes = [
+            { path: "things", Component: Blank, handle: { name: "ThingOverview" } },
+            { path: "admin", Component: Blank, handle: { name: "Admin", permissions: ["admin"] } },
+            // a param the guard has no value for: generatePath throws
+            { path: "denied/:reason", Component: Blank, handle: { name: "forbidden", allowAnonymous: true } },
+        ]
+        const page = render([], { routes, regira: { auth: auth(jwt()) } })
+        await page.regira.start()
+        const seen = []
+        page.router.subscribe((state) => seen.push(state.location.pathname))
+
+        await page.router.navigate("/admin")
+        await flush()
+        await page.router.navigate("/things")
+        await flush()
+
+        expect(error).toHaveBeenCalled()
+        expect(seen).toContain("/admin")
+        expect(seen).toContain("/things")
+    })
+
+    test("dispose takes the interceptors off the axios instance", async () => {
+        const options = auth(jwt())
+        const page = render([], { regira: { auth: options } })
+        await page.regira.start()
+        expect(options.axios.onRequest).toBeTypeOf("function")
+        expect(options.axios.onFailure).toBeTypeOf("function")
+
+        page.regira.dispose()
+
+        expect(options.axios.onRequest).toBeUndefined()
+        expect(options.axios.onFailure).toBeUndefined()
+    })
+
+    test("disposed while the stored token is checked, start installs nothing more", async () => {
+        const options = auth(jwt())
+        let answer
+        options.axios.post = () => new Promise((resolve) => (answer = resolve))
+        const page = render([], { path: "/admin", regira: { auth: options } })
+        const started = page.regira.start()
+        await flush()
+
+        page.regira.dispose()
+        answer({ status: 200, data: { token: options.tokenManager.token, isAuthenticated: true } })
+        await started
+
+        expect(page.regira.ready.value).toBe(false)
+        expect(options.axios.onFailure).toBeUndefined()
+        expect(page.router.state.location.pathname).toBe("/admin")
     })
 
     test("auth installed disabled gates nothing, and onAuthenticated runs once", async () => {

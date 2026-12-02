@@ -19,11 +19,14 @@ release. It has no UI kit, no scaffold and no ejectable skins: an app renders wh
 
 1. Make the router, then `const regira = createRegira({ router, lang, auth })`, once, outside React.
 2. `await regira.start()` — loads the messages; with `auth`, the bearer header, a check of the stored token, the token
-   timer, the route guard and the 401 interceptor, in the Vue plugin's order. Rendering first is fine.
+   timer, the route guard and the 401 interceptor, in the Vue plugin's order. Rendering first is fine. With the guard
+   on, it rejects when the router has no route named `forbidden` (or `auth.forbiddenRoute`): add one,
+   `handle: { name: "forbidden", allowAnonymous: true }`.
 3. Render `h(RegiraProvider, { regira })`: it renders the router. Every hook needs it above.
 
 Leave `auth` out in an app without sign-in. `regira.onAuthenticated(handler)` is the app-lifetime registration (Vue's
-`onAuthenticated` in `main.ts`); in a component use `useOnAuthenticated(handler, { immediate })`.
+`onAuthenticated` in `main.ts`); in a component use `useOnAuthenticated(handler, { immediate })` — under StrictMode
+its immediate run happens twice in development. `regira.dispose()` undoes `start()`, the axios interceptors included.
 
 ## Routes carry Vue's names in `handle`
 
@@ -62,7 +65,8 @@ runs twice in development; "newest wins" keeps the result right.
 
 `defineEntityStore<T>(type)` returns a function that makes the type's pooled store on first use from the service the
 IoC container holds under `type`. `usePooledEntity(store, item)` returns `[entity, update]`; only the components that
-show that entity re-render on its edits.
+show that entity re-render on its edits. It is for saved entities: a new one (no id) is not pooled, and its `update`
+re-renders nothing — edit a new entity through `useForm`.
 
 ## What does not exist in React
 

@@ -11,9 +11,9 @@ import type { IAuthOptions } from "../core/auth/auth-service"
 import type { ITokenManager } from "../core/auth/token-manager"
 import type { IAuthData } from "../core/auth/AuthData"
 import { createAuthState, type AuthState } from "../core/auth/auth-state"
-import { addBearerHeader, autoLogoutOnFailedRequest, type AuthSession } from "../core/auth/auth-axios"
+import { installBearerHeader, autoLogoutOnFailedRequest, type AuthSession } from "../core/auth/auth-axios"
 import { createOnAuthenticated } from "../core/auth/on-authenticated"
-import { isAnonymous, pathByName, routeAllows } from "./route"
+import { isAnonymous, pathByName, routeAllows, routeNames } from "./route"
 
 /** the data router an app makes with `createBrowserRouter` (or `createMemoryRouter`, `createHashRouter`) */
 export type DataRouter = ReturnType<typeof createBrowserRouter>
@@ -34,7 +34,10 @@ export type RegiraAuthOptions = IAuthOptions & {
     enabled?: boolean
     /** checks every route a navigation lands on, and the page on screen when a new token arrives (default `true`) */
     enableRouteGuard?: boolean
-    /** the named route a signed-in user is sent to for a page they may not see, with `?url=` the page (default `"forbidden"`) */
+    /**
+     * the named route a signed-in user is sent to for a page they may not see, with `?url=` the page (default
+     * `"forbidden"`); with the route guard on, `start()` rejects when the router has no route of that name
+     */
     forbiddenRoute?: string
     /** runs whenever the user signs in or out */
     onAuthenticationChange?(auth: IAuthData): void
@@ -74,7 +77,11 @@ export interface Regira {
      * the Vue plugin installs them. Call it once, before or after the first render.
      */
     start(): Promise<void>
-    /** stops the token timer and every subscription the app made, and hands back the error translator it replaced */
+    /**
+     * Stops the token timer, the route guard and every subscription the app made, takes its interceptors off the
+     * axios instance, and hands back the error translator it replaced. A `start()` still checking the stored token
+     * installs nothing more once it is done.
+     */
     dispose(): void
     /**
      * Runs `handler` whenever an authenticated token arrives — signing in, a refresh, a stored token restored on a
@@ -136,6 +143,7 @@ export function createRegira({ router, lang: langOptions, auth: authOptions }: R
     const feedback = createFeedback({ box: stores.feedback.box })
 
     const stops: Array<() => void> = []
+    let disposed = false
     // `isRequired` reads the route: a navigation re-renders what reads auth
     if (router) stops.push(router.subscribe(() => stores.auth.notify()))
 
@@ -170,10 +178,17 @@ export function createRegira({ router, lang: langOptions, auth: authOptions }: R
         }
         if (!routeAllows(current, authView(authState))) {
             const { pathname, search, hash } = router.state.location
-            const forbidden = authOptions?.forbiddenRoute ?? "forbidden"
-            void router.navigate(pathOf({ name: forbidden, search: { url: pathname + search + hash } }), { replace: true })
+            // the guard runs in the router's subscription: an error there would stop the router notifying the rest
+            try {
+                const to = pathOf({ name: forbiddenRoute(), search: { url: pathname + search + hash } })
+                void router.navigate(to, { replace: true })
+            } catch (error) {
+                console.error(error)
+            }
         }
     }
+
+    const forbiddenRoute = () => authOptions?.forbiddenRoute ?? "forbidden"
 
     let started: Promise<void> | undefined
     async function startAuth() {
@@ -188,7 +203,14 @@ export function createRegira({ router, lang: langOptions, auth: authOptions }: R
             ready.value = true
             return
         }
-        addBearerHeader(axios, tokenManager)
+        if (enableRouteGuard && router && !routeNames(router.routes).has(forbiddenRoute())) {
+            throw new Error(
+                `The route guard sends a refused page to the route named "${forbiddenRoute()}", which the router lacks: ` +
+                    `add one with \`handle: { name: "${forbiddenRoute()}", allowAnonymous: true }\`, or name another in \`auth.forbiddenRoute\``
+            )
+        }
+        const bearer = installBearerHeader(axios, tokenManager)
+        stops.push(() => axios.interceptors.request.eject(bearer))
 
         let tokenTimer: ReturnType<typeof setInterval> | undefined
         let wasAuthenticated = authState.isAuthenticated()
@@ -212,6 +234,7 @@ export function createRegira({ router, lang: langOptions, auth: authOptions }: R
 
         // check the saved (cookie, localStorage) token
         await authState.validateToken()
+        if (disposed) return
         ready.value = true
         if (enableRouteGuard && router) {
             checkRoute()
@@ -227,7 +250,8 @@ export function createRegira({ router, lang: langOptions, auth: authOptions }: R
             )
         }
         // sign the user out when the token is refused, so the sign-in prompt can appear
-        autoLogoutOnFailedRequest(axios, authSession)
+        const logout = autoLogoutOnFailedRequest(axios, authSession)
+        stops.push(() => axios.interceptors.response.eject(logout))
     }
     async function startLang() {
         if (!langOptions) {
@@ -251,6 +275,7 @@ export function createRegira({ router, lang: langOptions, auth: authOptions }: R
         ready,
         start: () => (started ??= Promise.all([startLang(), startAuth()]).then(() => {})),
         dispose() {
+            disposed = true
             stops.splice(0).forEach((stop) => stop())
             unregisterTranslator(translator)
         },

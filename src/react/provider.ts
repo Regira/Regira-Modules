@@ -1,5 +1,6 @@
 import { createContext, createElement, useContext, useEffect, useMemo, type ReactNode } from "react"
-import { RouterProvider, useNavigate, type NavigateOptions } from "react-router"
+import { useNavigate, type NavigateOptions } from "react-router"
+import { RouterProvider } from "react-router/dom"
 import type { ITranslationMessage, ITranslationMessages } from "../core/lang/translate"
 import type { IFormatInput } from "../core/lang/formatText"
 import { useBoxStore, useEvent } from "./box"
@@ -88,6 +89,7 @@ export function useAppFeedback(): FeedbackView {
  * With `immediate` (the default) it also runs on mount when a token is already there, so a view's first fetch can be
  * this call and nothing else. A page that signed-out visitors use too fetches on mount itself and passes
  * `{ immediate: false }` here, to fetch again after sign-in. The handler on the latest render is the one that runs.
+ * Under StrictMode the immediate run happens twice in development, as the effect is mounted twice.
  */
 export function useOnAuthenticated(handler: () => unknown, { immediate = true }: OnAuthenticatedOptions = {}): void {
     const regira = useRegira()

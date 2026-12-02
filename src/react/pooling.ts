@@ -48,6 +48,8 @@ export function defineEntityStore<T extends IEntity>(
  * One pooled entity — the instance every view of its id shares — and the way to edit it: `update((item) => …)` edits
  * it in place and re-renders every component that shows it, and only those. Copying the entity into `useState` drops
  * it out of the pool. An entity that is not pooled yet is added after the render, so a render never writes the pool.
+ * Only a saved entity (one with an id) is pooled: for a new one it hands back `item`, and `update` edits it without a
+ * re-render — a new entity is edited through `useForm`.
  */
 export function usePooledEntity<T extends IEntity>(pool: IPoolHandler<T>, item: T): [T, (change: (item: T) => void) => void] {
     const entity = pool.toEntity(item)
