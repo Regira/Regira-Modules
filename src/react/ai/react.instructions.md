@@ -20,9 +20,8 @@ release. It has no UI kit, no scaffold and no ejectable skins: an app renders wh
 1. Make the router, then `const regira = createRegira({ router, lang, auth })`, once, outside React.
 2. `await regira.start()` — loads the messages; with `auth`, the bearer header, a check of the stored token, the token
    timer, the route guard and the 401 interceptor, in the Vue plugin's order. Rendering first is fine. With the guard
-   on, it rejects when the router has no route named `forbidden` (or `auth.forbiddenRoute`) and no `lazy` route that
-   could bring it: add one, `handle: { name: "forbidden", allowAnonymous: true }`, on the route itself so its name
-   resolves before anything loads.
+   on, it rejects when the router has no route named `forbidden` (or `auth.forbiddenRoute`): add one,
+   `handle: { name: "forbidden", allowAnonymous: true }`.
 3. Render `h(RegiraProvider, { regira })`: it renders the router. Every hook needs it above.
 
 Leave `auth` out in an app without sign-in. `regira.onAuthenticated(handler)` is the app-lifetime registration (Vue's
@@ -37,7 +36,8 @@ that arrived while hidden. `regira.dispose()` undoes `start()`, the axios interc
 `${key}Details`, `${key}Fiche`, `${key}Form` as the Vue `createRoutes()` does. Navigate by name with
 `useNavigateByName()({ name, params, search, hash })`; build a URL with `regira.pathByName(…)`. The guard sends a
 signed-in user the route refuses to the route named `forbidden` (`auth.forbiddenRoute`), so the app needs one, marked
-`allowAnonymous`.
+`allowAnonymous`. A name is read from the route's own `handle`, never from what `lazy` returns: a code-split page
+keeps `handle` on the route and lazy-loads its `Component`.
 
 ## Hooks hand back snapshots
 
@@ -69,7 +69,7 @@ runs twice in development; "newest wins" keeps the result right.
 IoC container holds under `type`. `usePooledEntity(store, item)` returns `[entity, update]`; only the components that
 show that entity re-render on its edits. A new entity (no id) is not pooled: the component keeps the first one it was
 given while the id stays the same, and its `update` re-renders that component alone. To start over on another new
-item, remount the component with a `key`.
+item, or to show the same id from another store, remount the component with a `key`.
 
 ## What does not exist in React
 

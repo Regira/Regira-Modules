@@ -13,7 +13,7 @@ import type { IAuthData } from "../core/auth/AuthData"
 import { createAuthState, type AuthState } from "../core/auth/auth-state"
 import { installBearerHeader, autoLogoutOnFailedRequest, type AuthSession } from "../core/auth/auth-axios"
 import { createOnAuthenticated, type AuthSignal } from "../core/auth/on-authenticated"
-import { hasLazyRoutes, isAnonymous, pathByName, routeAllows, routeNames } from "./route"
+import { isAnonymous, pathByName, routeAllows, routeNames } from "./route"
 
 /** the data router an app makes with `createBrowserRouter` (or `createMemoryRouter`, `createHashRouter`) */
 export type DataRouter = ReturnType<typeof createBrowserRouter>
@@ -36,8 +36,8 @@ export type RegiraAuthOptions = IAuthOptions & {
     enableRouteGuard?: boolean
     /**
      * the named route a signed-in user is sent to for a page they may not see, with `?url=` the page (default
-     * `"forbidden"`); with the route guard on, `start()` rejects when the router has no route of that name and no
-     * `lazy` route that could bring it
+     * `"forbidden"`); with the route guard on, `start()` rejects when the router has no route of that name. The name
+     * goes in the route's own `handle`, not one its `lazy` brings, which is unknown until the route has loaded
      */
     forbiddenRoute?: string
     /** runs whenever the user signs in or out */
@@ -210,9 +210,8 @@ export function createRegira({ router, lang: langOptions, auth: authOptions }: R
             ready.value = true
             return
         }
-        // a route whose `handle` comes from `lazy` has no name until it loads: with one in the tree, the guard's
-        // navigation reports a missing route instead
-        if (enableRouteGuard && router && !routeNames(router.routes).has(forbiddenRoute()) && !hasLazyRoutes(router.routes)) {
+        // names come from the routes' own `handle`: one a `lazy` route brings is unknown until that route has loaded
+        if (enableRouteGuard && router && !routeNames(router.routes).has(forbiddenRoute())) {
             throw new Error(
                 `The route guard sends a refused page to the route named "${forbiddenRoute()}", which the router lacks: ` +
                     `add one with \`handle: { name: "${forbiddenRoute()}", allowAnonymous: true }\`, or name another in \`auth.forbiddenRoute\``

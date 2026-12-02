@@ -40,7 +40,7 @@ export function routeAllows<S extends AuthCheck>(matches: Array<Match>, auth: S)
     return recordsAllow(matches.map(handleOf) as Array<RouteAccess<S> | undefined>, auth)
 }
 
-/** every named route in `routes` with its full path pattern, `/things/:id/edit` */
+/** every named route in `routes` with its full path pattern, `/things/:id/edit`: the names in the routes' own `handle` */
 export function routeNames(routes: Array<RouteObject>, parent = ""): Map<string, string> {
     const names = new Map<string, string>()
     for (const route of routes) {
@@ -50,11 +50,6 @@ export function routeNames(routes: Array<RouteObject>, parent = ""): Map<string,
         if (route.children) for (const [child, childPath] of routeNames(route.children, path)) names.set(child, childPath)
     }
     return names
-}
-
-/** whether a route in `routes` loads part of itself with `lazy`, which may bring its `handle`, and so its name */
-export function hasLazyRoutes(routes: Array<RouteObject>): boolean {
-    return routes.some((route) => route.lazy != null || (route.children != null && hasLazyRoutes(route.children)))
 }
 
 export type NamedRoute = {

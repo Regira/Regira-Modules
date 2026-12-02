@@ -407,16 +407,27 @@ describe("start: auth", () => {
         expect(options.axios.onRequest).toBeUndefined()
     })
 
-    test("does not reject while a lazy route may bring the forbidden route, which the guard uses once it is loaded", async () => {
+    test("rejects when the forbidden route's name only comes from its lazy", async () => {
+        const options = auth(jwt())
+        const routes = [
+            { path: "things", Component: Blank, handle: { name: "ThingOverview" } },
+            { path: "forbidden", lazy: async () => ({ Component: Blank, handle: { name: "forbidden", allowAnonymous: true } }) },
+        ]
+        const page = render([], { routes, regira: { auth: options } })
+
+        await expect(page.regira.start()).rejects.toThrow(/route named "forbidden"/)
+        expect(options.axios.onRequest).toBeUndefined()
+    })
+
+    test("guards with a forbidden route that keeps its handle and lazy-loads its component, before it has loaded", async () => {
         const routes = [
             { path: "things", Component: Blank, handle: { name: "ThingOverview" } },
             { path: "admin", Component: Blank, handle: { name: "Admin", permissions: ["admin"] } },
-            { path: "forbidden", lazy: async () => ({ Component: Blank, handle: { name: "forbidden", allowAnonymous: true } }) },
+            { path: "forbidden", handle: { name: "forbidden", allowAnonymous: true }, lazy: async () => ({ Component: Blank }) },
         ]
         const page = render([], { routes, regira: { auth: auth(jwt()) } })
-        await expect(page.regira.start()).resolves.toBeUndefined()
+        await page.regira.start()
 
-        await page.router.navigate("/forbidden")
         await page.router.navigate("/admin")
         await flush()
 

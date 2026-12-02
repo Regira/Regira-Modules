@@ -13,7 +13,7 @@ heading.
   `useAuth`, `useOnAuthenticated` and the four auth forms. `createRegira({ router, lang, auth })` holds the app-wide
   state, `start()` installs auth in the Vue plugin's order, and `RegiraProvider` hands it down. Routes carry Vue's
   route names in their `handle` (`entityRoutes`, `useNavigateByName`), and a guard checks `allowAnonymous`,
-  `permissions` and `policy` after each navigation; `start()` rejects when the router has no `forbidden` route for it (nor a `lazy` route that could bring one),
+  `permissions` and `policy` after each navigation; `start()` rejects when the router has no `forbidden` route for it,
   and `dispose()` undoes `start()`, the axios interceptors included. Needs React Router 8 with a data router. `react`, `react-dom` and
   `react-router` are optional peers, so a Vue app installs none of them. No UI kit.
 

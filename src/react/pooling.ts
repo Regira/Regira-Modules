@@ -49,8 +49,8 @@ export function defineEntityStore<T extends IEntity>(
  * it in place and re-renders every component that shows it, and only those. Copying the entity into `useState` drops
  * it out of the pool. An entity that is not pooled yet is added after the render, so a render never writes the pool.
  * A new entity (no id) is not pooled: the hook keeps the first one it is given while the id it is given stays the
- * same, and `update` edits it and re-renders this component. To start over on another new item, remount the
- * component with a `key`.
+ * same, and `update` edits it and re-renders this component. To start over on another new item, or to show the same
+ * id from another store, remount the component with a `key`.
  */
 export function usePooledEntity<T extends IEntity>(pool: IPoolHandler<T>, item: T): [T, (change: (item: T) => void) => void] {
     // the entity made of `item`, kept while its id stays: a new entity lives here, outside the pool, and an item made

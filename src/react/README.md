@@ -68,6 +68,10 @@ and who may see it:
 | `permissions`    | every one must be held (`hasPermission`), on this route and every route above it       |
 | `policy`         | `(auth) => boolean`, called with the current `AuthView`                                |
 
+A name is read from the route's own `handle`: one a `lazy` route brings is unknown until that route has loaded. A
+code-split page keeps its `handle` on the route and loads the rest:
+`{ path: "forbidden", handle: { name: "forbidden", allowAnonymous: true }, lazy: async () => ({ Component }) }`.
+
 `entityRoutes(config, { Overview, Details?, Fiche?, Form }, access?)` builds a slice's routes, named as in Vue:
 `${key}Overview` on `/${routePrefix}`, `${key}Details` on `/${routePrefix}/:id`, and below it `${key}Fiche`
 (`details`) and `${key}Form` (`edit`); `/:id` alone goes to the form. `Details` renders an `<Outlet />`; it is one when
@@ -76,8 +80,7 @@ left out.
 The guard runs after each navigation, as React Router has no guard that runs before one. On a page not marked
 `allowAnonymous`, a signed-out visitor sets `authRequired` — what a sign-in prompt shows for — and a signed-in user the
 page's `policy` or `permissions` refuse is sent to the `forbidden` route (`forbiddenRoute` to name another) with
-`?url=` the page. With the guard on, `start()` rejects when the router has no route of that name and no `lazy` route
-that could bring it; a name a `lazy` route brings resolves once that route has loaded. It checks the page on screen
+`?url=` the page. With the guard on, `start()` rejects when the router has no route of that name. It checks the page on screen
 again when a new token arrives. `routeAllows(matches, auth)` is the same check, for hiding a link the guard would
 refuse.
 
@@ -161,8 +164,8 @@ function ProductCard({ id }: { id: number }) {
 The store's reads (`search`, `details`, …) land in the pool; `usePooledEntity` reads it back. An entity that is not
 pooled yet is added after the render, so a render never writes the pool. Only a saved entity — one with an id — is
 pooled: a new one stays with the component, which keeps the first one it was given while the id stays the same, and
-`update` edits it and re-renders that component alone; to start over on another new item, remount the component
-with a `key`.
+`update` edits it and re-renders that component alone; to start over on another new item, or to show the same id
+from another store, remount the component with a `key`.
 
 ## The box
 
