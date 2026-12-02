@@ -440,6 +440,18 @@ describe("start: auth", () => {
         expect(page.router.state.location.pathname).toBe("/admin")
     })
 
+    test("a start after dispose installs no auth", async () => {
+        const options = auth(jwt())
+        const page = render([], { regira: { auth: options } })
+        page.regira.dispose()
+
+        await page.regira.start()
+
+        expect(options.axios.onRequest).toBeUndefined()
+        expect(options.axios.onFailure).toBeUndefined()
+        expect(page.regira.ready.value).toBe(false)
+    })
+
     test("auth installed disabled gates nothing, and onAuthenticated runs once", async () => {
         const handler = vi.fn()
         const page = render([], { regira: { auth: auth(undefined, { enabled: false }) } })
@@ -493,7 +505,7 @@ describe("useEvent", () => {
     test("a child's layout effect calling up gets this render's handler, not the previous one", () => {
         const seen = []
         function Child({ onReady }) {
-            useLayoutEffect(() => onReady(), [onReady])
+            useLayoutEffect(() => void onReady(), [onReady])
             return null
         }
         function Parent({ label }) {

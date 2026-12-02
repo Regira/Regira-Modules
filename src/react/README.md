@@ -49,7 +49,8 @@ An app without auth leaves `auth` out; `onAuthenticated` handlers then run once,
 
 `regira.dispose()` undoes `start()`: it stops the timer, the route guard and the subscriptions, takes the bearer header
 and the 401 interceptor off the axios instance, and hands back the error translator it replaced. Disposed while
-`start()` is still checking the stored token, it leaves nothing installed once the check is done.
+`start()` is still checking the stored token, it leaves nothing installed once the check is done; a `start()` after
+`dispose()` installs no auth.
 
 ## Routes
 
@@ -157,7 +158,8 @@ function ProductCard({ id }: { id: number }) {
 The store's reads (`search`, `details`, …) land in the pool; `usePooledEntity` reads it back. An entity that is not
 pooled yet is added after the render, so a render never writes the pool. Only a saved entity — one with an id — is
 pooled: a new one stays with the component, which keeps the first one it was given while the id stays the same, and
-`update` edits it and re-renders that component alone.
+`update` edits it and re-renders that component alone; to start over on another new item, remount the component
+with a `key`.
 
 ## The box
 

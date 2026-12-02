@@ -80,7 +80,7 @@ export interface Regira {
     /**
      * Stops the token timer, the route guard and every subscription the app made, takes its interceptors off the
      * axios instance, and hands back the error translator it replaced. A `start()` still checking the stored token
-     * installs nothing more once it is done.
+     * installs nothing more once it is done, and a `start()` after it installs no auth.
      */
     dispose(): void
     /**
@@ -192,6 +192,8 @@ export function createRegira({ router, lang: langOptions, auth: authOptions }: R
 
     let started: Promise<void> | undefined
     async function startAuth() {
+        // a disposed app stays stopped: nothing it would install could be taken off again
+        if (disposed) return
         if (!auth || !authOptions) {
             ready.value = true
             return

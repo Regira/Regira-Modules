@@ -70,7 +70,7 @@ export interface Regira {
     /**
      * Stops the token timer, the route guard and every subscription the app made, takes its interceptors off the
      * axios instance, and hands back the error translator it replaced. A `start()` still checking the stored token
-     * installs nothing more once it is done.
+     * installs nothing more once it is done, and a `start()` after it installs no auth.
      */
     dispose(): void
     /**
@@ -521,7 +521,8 @@ export declare function defineEntityStore<T extends IEntity>(
  * it in place and re-renders every component that shows it, and only those. Copying the entity into `useState` drops
  * it out of the pool. An entity that is not pooled yet is added after the render, so a render never writes the pool.
  * A new entity (no id) is not pooled: the hook keeps the first one it is given while the id it is given stays the
- * same, and `update` edits it and re-renders this component.
+ * same, and `update` edits it and re-renders this component. To start over on another new item, remount the
+ * component with a `key`.
  */
 export declare function usePooledEntity<T extends IEntity>(pool: IPoolHandler<T>, item: T): [T, (change: (item: T) => void) => void]
 ```

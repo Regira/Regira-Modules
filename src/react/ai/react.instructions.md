@@ -66,7 +66,8 @@ runs twice in development; "newest wins" keeps the result right.
 `defineEntityStore<T>(type)` returns a function that makes the type's pooled store on first use from the service the
 IoC container holds under `type`. `usePooledEntity(store, item)` returns `[entity, update]`; only the components that
 show that entity re-render on its edits. A new entity (no id) is not pooled: the component keeps the first one it was
-given while the id stays the same, and its `update` re-renders that component alone.
+given while the id stays the same, and its `update` re-renders that component alone. To start over on another new
+item, remount the component with a `key`.
 
 ## What does not exist in React
 
