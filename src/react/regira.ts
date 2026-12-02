@@ -12,8 +12,8 @@ import type { ITokenManager } from "../core/auth/token-manager"
 import type { IAuthData } from "../core/auth/AuthData"
 import { createAuthState, type AuthState } from "../core/auth/auth-state"
 import { installBearerHeader, autoLogoutOnFailedRequest, type AuthSession } from "../core/auth/auth-axios"
-import { createOnAuthenticated } from "../core/auth/on-authenticated"
-import { isAnonymous, pathByName, routeAllows, routeNames } from "./route"
+import { createOnAuthenticated, type AuthSignal } from "../core/auth/on-authenticated"
+import { hasLazyRoutes, isAnonymous, pathByName, routeAllows, routeNames } from "./route"
 
 /** the data router an app makes with `createBrowserRouter` (or `createMemoryRouter`, `createHashRouter`) */
 export type DataRouter = ReturnType<typeof createBrowserRouter>
@@ -36,7 +36,8 @@ export type RegiraAuthOptions = IAuthOptions & {
     enableRouteGuard?: boolean
     /**
      * the named route a signed-in user is sent to for a page they may not see, with `?url=` the page (default
-     * `"forbidden"`); with the route guard on, `start()` rejects when the router has no route of that name
+     * `"forbidden"`); with the route guard on, `start()` rejects when the router has no route of that name and no
+     * `lazy` route that could bring it
      */
     forbiddenRoute?: string
     /** runs whenever the user signs in or out */
@@ -96,6 +97,9 @@ export interface Regira {
 export type RegiraStores = { lang: BoxStore; auth: BoxStore; feedback: BoxStore }
 const STORES = Symbol("regira.stores")
 export const storesOf = (regira: Regira): RegiraStores => (regira as unknown as Record<symbol, RegiraStores>)[STORES]!
+/** what `onAuthenticated` watches: a hook compares it across a pause of its subscription to tell whether a token came */
+const AUTH_SIGNAL = Symbol("regira.authSignal")
+export const authSignalOf = (regira: Regira): (() => AuthSignal) => (regira as unknown as Record<symbol, () => AuthSignal>)[AUTH_SIGNAL]!
 
 // The live apps' error translators, newest last: the newest is the default, and when the last app goes, the default
 // it found is handed back. One app is the usual case; a test makes and disposes many.
@@ -147,13 +151,14 @@ export function createRegira({ router, lang: langOptions, auth: authOptions }: R
     // `isRequired` reads the route: a navigation re-renders what reads auth
     if (router) stops.push(router.subscribe(() => stores.auth.notify()))
 
+    const watched = {
+        // an app without auth, or with auth installed disabled, has no token to wait for: nothing is gated there
+        disabled: () => !auth || !enabled,
+        authData: () => authState.authData.value,
+    }
+    const authSignal = createOnAuthenticated({ ...watched, handler: () => {} }).signal
     function onAuthenticated(handler: () => unknown, { immediate = true }: OnAuthenticatedOptions = {}) {
-        const { signal, onSignal } = createOnAuthenticated({
-            // an app without auth, or with auth installed disabled, has no token to wait for: nothing is gated there
-            disabled: () => !auth || !enabled,
-            authData: () => authState.authData.value,
-            handler,
-        })
+        const { signal, onSignal } = createOnAuthenticated({ ...watched, handler })
         let last = signal()
         if (immediate) onSignal(last)
         return stores.auth.subscribe(() => {
@@ -205,7 +210,9 @@ export function createRegira({ router, lang: langOptions, auth: authOptions }: R
             ready.value = true
             return
         }
-        if (enableRouteGuard && router && !routeNames(router.routes).has(forbiddenRoute())) {
+        // a route whose `handle` comes from `lazy` has no name until it loads: with one in the tree, the guard's
+        // navigation reports a missing route instead
+        if (enableRouteGuard && router && !routeNames(router.routes).has(forbiddenRoute()) && !hasLazyRoutes(router.routes)) {
             throw new Error(
                 `The route guard sends a refused page to the route named "${forbiddenRoute()}", which the router lacks: ` +
                     `add one with \`handle: { name: "${forbiddenRoute()}", allowAnonymous: true }\`, or name another in \`auth.forbiddenRoute\``
@@ -285,6 +292,7 @@ export function createRegira({ router, lang: langOptions, auth: authOptions }: R
         pathByName: pathOf,
     }
     Object.defineProperty(regira, STORES, { value: stores })
+    Object.defineProperty(regira, AUTH_SIGNAL, { value: authSignal })
     return regira
 }
 

@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, afterEach } from "vitest"
-import { createElement as h, StrictMode, useEffect, useLayoutEffect } from "react"
+import { createElement as h, Activity, StrictMode, useEffect, useLayoutEffect } from "react"
 import { createRoot } from "react-dom/client"
 import { flushSync } from "react-dom"
 import { createMemoryRouter, matchRoutes, Outlet } from "react-router"
@@ -212,6 +212,32 @@ describe("pooled entities", () => {
         expect(store.cache.getAll("Product")).toHaveLength(2)
     })
 
+    test("a store made inline on every render keeps a new entity's edits, and an id that is NaN renders without a loop", async () => {
+        const cache = new PoolCache({ interval: 0 })
+        const renders = { draft: 0, odd: 0 }
+        let edit
+        function Draft() {
+            renders.draft++
+            const [item, update] = usePooledEntity(createStore({ toEntity: product }, "Product", cache), { id: 0, title: "" })
+            edit = update
+            return h("span", null, item.$title)
+        }
+        function Odd() {
+            renders.odd++
+            usePooledEntity(createStore({ toEntity: product }, "Product", cache), { id: NaN })
+            return null
+        }
+        const page = render([Draft, Odd], { strict: false })
+        await flush()
+        expect(renders.draft).toBe(1)
+
+        edit((item) => (item.title = "Lamp"))
+        await flush()
+
+        expect(page.text()).toBe("Lamp")
+        expect(renders.odd).toBeLessThan(5)
+    })
+
     test("unmounting ends every subscription to the pool", async () => {
         const store = pool()
         function Card() {
@@ -381,6 +407,22 @@ describe("start: auth", () => {
         expect(options.axios.onRequest).toBeUndefined()
     })
 
+    test("does not reject while a lazy route may bring the forbidden route, which the guard uses once it is loaded", async () => {
+        const routes = [
+            { path: "things", Component: Blank, handle: { name: "ThingOverview" } },
+            { path: "admin", Component: Blank, handle: { name: "Admin", permissions: ["admin"] } },
+            { path: "forbidden", lazy: async () => ({ Component: Blank, handle: { name: "forbidden", allowAnonymous: true } }) },
+        ]
+        const page = render([], { routes, regira: { auth: auth(jwt()) } })
+        await expect(page.regira.start()).resolves.toBeUndefined()
+
+        await page.router.navigate("/forbidden")
+        await page.router.navigate("/admin")
+        await flush()
+
+        expect(page.router.state.location.pathname).toBe("/forbidden")
+    })
+
     test("needs no forbidden route with the route guard off", async () => {
         const routes = [{ path: "things", Component: Blank, handle: { name: "ThingOverview" } }]
         const page = render([], { routes, regira: { auth: auth(jwt(), { enableRouteGuard: false }) } })
@@ -498,6 +540,33 @@ describe("start: auth", () => {
         cleanup.push(() => root.unmount())
 
         expect(handler).toHaveBeenCalledTimes(1)
+    })
+
+    test("useOnAuthenticated in a hidden Activity runs on showing again for a token that came while hidden, and only then", async () => {
+        const handler = vi.fn()
+        function Watcher() {
+            useOnAuthenticated(handler)
+            return null
+        }
+        const regira = createRegira({ auth: auth(jwt()) })
+        await regira.start()
+        cleanup.push(() => regira.dispose())
+        const root = createRoot(document.createElement("div"))
+        const show = (mode) => flushSync(() => root.render(h(RegiraProvider, { regira }, h(Activity, { mode }, h(Watcher)))))
+        cleanup.push(() => root.unmount())
+
+        show("visible")
+        expect(handler).toHaveBeenCalledTimes(1)
+
+        show("hidden")
+        show("visible")
+        expect(handler).toHaveBeenCalledTimes(1)
+
+        show("hidden")
+        regira.authState.authData.value = { ...regira.authState.authData.value, token: jwt({ sub: "2" }) }
+        expect(handler).toHaveBeenCalledTimes(1)
+        show("visible")
+        expect(handler).toHaveBeenCalledTimes(2)
     })
 })
 

@@ -56,11 +56,13 @@ export function usePooledEntity<T extends IEntity>(pool: IPoolHandler<T>, item: 
     // the entity made of `item`, kept while its id stays: a new entity lives here, outside the pool, and an item made
     // inline on every render still finds its edits
     const made = pool.toEntity(item)
-    const [kept, setKept] = useState(() => ({ pool, id: made?.$id, entity: made }))
+    // keyed on the id alone: a store made inline is a new object on every render, and a pooled entity is read from the
+    // pool this render is given anyway
+    const [kept, setKept] = useState(() => ({ id: made?.$id, entity: made }))
     let entity = kept.entity
-    if (kept.pool !== pool || kept.id !== made?.$id) {
-        // another pool or id: start from this render's item; the re-render this asks for finds it kept
-        setKept({ pool, id: made?.$id, entity: made })
+    if (!Object.is(kept.id, made?.$id)) {
+        // another id: start from this render's item; the re-render this asks for finds it kept
+        setKept({ id: made?.$id, entity: made })
         entity = made
     }
     const pooled = !isNewEntity(entity?.$id)

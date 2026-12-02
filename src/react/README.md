@@ -76,8 +76,10 @@ left out.
 The guard runs after each navigation, as React Router has no guard that runs before one. On a page not marked
 `allowAnonymous`, a signed-out visitor sets `authRequired` — what a sign-in prompt shows for — and a signed-in user the
 page's `policy` or `permissions` refuse is sent to the `forbidden` route (`forbiddenRoute` to name another) with
-`?url=` the page. With the guard on, `start()` rejects when the router has no route of that name. It checks the page on screen again when a new token arrives. `routeAllows(matches, auth)` is the same
-check, for hiding a link the guard would refuse.
+`?url=` the page. With the guard on, `start()` rejects when the router has no route of that name and no `lazy` route
+that could bring it; a name a `lazy` route brings resolves once that route has loaded. It checks the page on screen
+again when a new token arrives. `routeAllows(matches, auth)` is the same check, for hiding a link the guard would
+refuse.
 
 ## Hooks
 
@@ -142,7 +144,8 @@ function ProductOverview() {
 `useSearchView` and `useListView` fetch nothing on mount: `useRouteOverview` does, or the view's own
 `useOnAuthenticated(() => view.searchHandler())`. Under StrictMode a view that fetches in its own `useEffect` fetches
 twice in development; the newest search wins, so the rows are right. `useRouteOverview`, `useDetails` and
-`useOnAuthenticated` fetch once.
+`useOnAuthenticated` fetch once. A component an `<Activity>` hides and shows again runs its `useOnAuthenticated`
+handler on showing for a token that arrived while it was hidden.
 
 ### Pooled stores
 

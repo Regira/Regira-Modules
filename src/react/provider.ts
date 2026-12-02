@@ -5,7 +5,7 @@ import type { ITranslationMessage, ITranslationMessages } from "../core/lang/tra
 import type { IFormatInput } from "../core/lang/formatText"
 import { useBoxStore, useEvent } from "./box"
 import { feedbackView, type FeedbackView } from "./feedback"
-import { authView, storesOf, type AuthView, type OnAuthenticatedOptions, type Regira } from "./regira"
+import { authSignalOf, authView, storesOf, type AuthView, type OnAuthenticatedOptions, type Regira } from "./regira"
 import type { NamedRoute } from "./route"
 
 const RegiraContext = createContext<Regira | undefined>(undefined)
@@ -89,17 +89,25 @@ export function useAppFeedback(): FeedbackView {
  * With `immediate` (the default) it also runs on mount when a token is already there, so a view's first fetch can be
  * this call and nothing else. A page that signed-out visitors use too fetches on mount itself and passes
  * `{ immediate: false }` here, to fetch again after sign-in. The handler on the latest render is the one that runs.
- * The immediate run happens once per mount, StrictMode's second run of the effect included.
+ * The immediate run happens once per mount, StrictMode's second run of the effect included. A component hidden by an
+ * `<Activity>` runs it when it shows again if a token arrived in the meantime.
  */
 export function useOnAuthenticated(handler: () => unknown, { immediate = true }: OnAuthenticatedOptions = {}): void {
     const regira = useRegira()
     const run = useEvent(handler)
-    // the app this component last subscribed to: a ref survives StrictMode's second run of the effect
-    const subscribed = useRef<Regira>(undefined)
+    // what the subscription last saw before it stopped: a ref survives StrictMode's second run of the effect and a
+    // hidden <Activity>, which stop the effect and start it again
+    const paused = useRef<{ regira: Regira; signal: unknown }>(undefined)
     useEffect(() => {
-        const first = subscribed.current !== regira
-        subscribed.current = regira
-        return regira.onAuthenticated(run, { immediate: immediate && first })
+        const signal = authSignalOf(regira)
+        const before = paused.current
+        // the first run follows `immediate`; a later one runs for a token that came while the effect was stopped
+        const runNow = before?.regira === regira ? before.signal !== signal() : immediate
+        const stop = regira.onAuthenticated(run, { immediate: runNow })
+        return () => {
+            stop()
+            paused.current = { regira, signal: signal() }
+        }
     }, [regira, run, immediate])
 }
 

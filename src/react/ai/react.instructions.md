@@ -20,13 +20,15 @@ release. It has no UI kit, no scaffold and no ejectable skins: an app renders wh
 1. Make the router, then `const regira = createRegira({ router, lang, auth })`, once, outside React.
 2. `await regira.start()` — loads the messages; with `auth`, the bearer header, a check of the stored token, the token
    timer, the route guard and the 401 interceptor, in the Vue plugin's order. Rendering first is fine. With the guard
-   on, it rejects when the router has no route named `forbidden` (or `auth.forbiddenRoute`): add one,
-   `handle: { name: "forbidden", allowAnonymous: true }`.
+   on, it rejects when the router has no route named `forbidden` (or `auth.forbiddenRoute`) and no `lazy` route that
+   could bring it: add one, `handle: { name: "forbidden", allowAnonymous: true }`, on the route itself so its name
+   resolves before anything loads.
 3. Render `h(RegiraProvider, { regira })`: it renders the router. Every hook needs it above.
 
 Leave `auth` out in an app without sign-in. `regira.onAuthenticated(handler)` is the app-lifetime registration (Vue's
 `onAuthenticated` in `main.ts`); in a component use `useOnAuthenticated(handler, { immediate })` — its immediate run
-happens once per mount, under StrictMode too. `regira.dispose()` undoes `start()`, the axios interceptors included.
+happens once per mount, under StrictMode too, and a component an `<Activity>` hid runs it on showing for a token
+that arrived while hidden. `regira.dispose()` undoes `start()`, the axios interceptors included.
 
 ## Routes carry Vue's names in `handle`
 

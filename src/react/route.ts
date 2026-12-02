@@ -52,6 +52,11 @@ export function routeNames(routes: Array<RouteObject>, parent = ""): Map<string,
     return names
 }
 
+/** whether a route in `routes` loads part of itself with `lazy`, which may bring its `handle`, and so its name */
+export function hasLazyRoutes(routes: Array<RouteObject>): boolean {
+    return routes.some((route) => route.lazy != null || (route.children != null && hasLazyRoutes(route.children)))
+}
+
 export type NamedRoute = {
     name: string
     params?: Record<string, string | number | undefined>

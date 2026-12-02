@@ -28,7 +28,8 @@ export type RegiraAuthOptions = IAuthOptions & {
     enableRouteGuard?: boolean
     /**
      * the named route a signed-in user is sent to for a page they may not see, with `?url=` the page (default
-     * `"forbidden"`); with the route guard on, `start()` rejects when the router has no route of that name
+     * `"forbidden"`); with the route guard on, `start()` rejects when the router has no route of that name and no
+     * `lazy` route that could bring it
      */
     forbiddenRoute?: string
     /** runs whenever the user signs in or out */
@@ -154,7 +155,8 @@ export declare function useAppFeedback(): FeedbackView
  * With `immediate` (the default) it also runs on mount when a token is already there, so a view's first fetch can be
  * this call and nothing else. A page that signed-out visitors use too fetches on mount itself and passes
  * `{ immediate: false }` here, to fetch again after sign-in. The handler on the latest render is the one that runs.
- * The immediate run happens once per mount, StrictMode's second run of the effect included.
+ * The immediate run happens once per mount, StrictMode's second run of the effect included. A component hidden by an
+ * `<Activity>` runs it when it shows again if a token arrived in the meantime.
  */
 export declare function useOnAuthenticated(handler: () => unknown, { immediate }?: OnAuthenticatedOptions): void
 export type NavigateByName = (route: NamedRoute, options?: NavigateOptions) => void
