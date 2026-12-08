@@ -26,7 +26,6 @@ runOn(["core", "vue", "react"], "autocomplete", (driver) => {
     beforeEach(() => {
         // the debounce and the close after a click outside wait on these; the drivers wait on none
         vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
-        vi.spyOn(console, "debug").mockImplementation(() => {})
     })
     afterEach(() => {
         mounted.forEach((page) => page.unmount?.())

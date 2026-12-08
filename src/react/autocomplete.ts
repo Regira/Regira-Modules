@@ -93,10 +93,13 @@ const callbackOf = { "update:modelValue": "onChange", "update:idValue": "onIdCha
 
 const sameStyle = (a: ResultStyle, b: ResultStyle) => (Object.keys(a) as Array<keyof ResultStyle>).every((key) => a[key] === b[key])
 
-/** whether the component is mounted: a search that answers after it unmounted calls no callback, as Vue drops its emits */
+/**
+ * whether the component is mounted: a search that answers after it unmounted calls no callback, as Vue drops its emits.
+ * Set in a layout effect, so an owner's own layout effect on the first commit can already call an action.
+ */
 function useMounted(): { current: boolean } {
     const [mounted] = useState(() => ({ current: false }))
-    useEffect(() => {
+    useLayoutEffect(() => {
         mounted.current = true
         return () => void (mounted.current = false)
     }, [mounted])
@@ -119,7 +122,7 @@ export function useAutocomplete<T = any, TKey = IDefaultKey | T>(
     // useId, not the page-wide sequence the Vue layer numbers with: the server and the client give the same id, so a
     // server-rendered combobox hydrates with its aria-controls intact
     const id = useId()
-    const [dom] = useState(() => ({ input: null as HTMLElement | null, result: null as HTMLElement | null, resultHeight: 0 }))
+    const [dom] = useState(() => ({ input: null as HTMLElement | null, result: null as HTMLElement | null, resultHeight: 0, started: false }))
 
     const [{ ac, resultStyle, place, measure }, version] = useController((box) => {
         const resultStyle: Box<ResultStyle> = box(placeResult(null, { resultHeight: 0, isOpen: false }))
@@ -172,19 +175,24 @@ export function useAutocomplete<T = any, TKey = IDefaultKey | T>(
     const items = ac.items.value
     const q = ac.q.value
 
-    // the initial text, and the panel's first measurement, once the elements are there
+    // the initial text, once — an <Activity> showing its content again keeps what was typed — and the panel's
+    // measurement, once the elements are there
     useLayoutEffect(() => {
-        ac.mount()
+        if (!dom.started) {
+            dom.started = true
+            ac.mount()
+        }
         measure()
-    }, [ac, measure])
+    }, [ac, dom, measure])
     // a layout effect: the text follows the owner's new selection before the browser paints the old one
     useLayoutEffect(() => ac.syncModelValue(), [ac, props.value])
     // re-measured when results arrive: they rendered, and the loading row is gone
     useLayoutEffect(() => {
         if (items) measure()
     }, [items, measure])
-    // placed after every render, before it paints: the panel opened or closed, results arrived, the control moved
-    useLayoutEffect(place)
+    // placed before it paints when the panel opens or closes and when results arrive; while open, the frames follow
+    // the control
+    useLayoutEffect(place, [place, isOpen, items])
     useEffect(() => ac.syncQ(), [ac, q])
     // while open, the control is followed once per frame
     useEffect(

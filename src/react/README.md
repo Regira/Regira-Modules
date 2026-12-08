@@ -338,31 +338,33 @@ function BrandPicker({ brand, onBrand }: { brand?: Brand; onBrand(brand?: Brand)
                 else if (e.key === "Escape") ac.handleEscape(e)
             },
         }),
-        // on <body>, so a scrollable modal body or an overflow:hidden card cannot clip the results
-        createPortal(
-            h(
-                "div",
-                { ref: (el: HTMLDivElement | null) => (ac.resultRef(el), (panel.current = el)), style: ac.resultStyle },
+        // on <body>, so a scrollable modal body or an overflow:hidden card cannot clip the results; a server render has
+        // no document, so the panel mounts on the client
+        typeof document !== "undefined" &&
+            createPortal(
                 h(
                     "div",
-                    { role: "listbox", id: ac.listboxId, "aria-busy": ac.isLoading },
-                    (ac.items ?? []).map((item, i) =>
-                        h(
-                            "div",
-                            {
-                                key: item.id,
-                                id: ac.optionId(i),
-                                role: "option",
-                                "aria-selected": i == ac.selectedIndex,
-                                onClick: () => ac.handleSelect(item, i),
-                            },
-                            ac.displayItemFormatter(item)
+                    { ref: (el: HTMLDivElement | null) => (ac.resultRef(el), (panel.current = el)), style: ac.resultStyle },
+                    h(
+                        "div",
+                        { role: "listbox", id: ac.listboxId, "aria-busy": ac.isLoading },
+                        (ac.items ?? []).map((item, i) =>
+                            h(
+                                "div",
+                                {
+                                    key: item.id,
+                                    id: ac.optionId(i),
+                                    role: "option",
+                                    "aria-selected": i == ac.selectedIndex,
+                                    onClick: () => ac.handleSelect(item, i),
+                                },
+                                ac.displayItemFormatter(item)
+                            )
                         )
                     )
-                )
-            ),
-            document.body
-        )
+                ),
+                document.body
+            )
     )
 }
 ```

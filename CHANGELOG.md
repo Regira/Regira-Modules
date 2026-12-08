@@ -57,6 +57,9 @@ heading.
   so an image no longer stays in memory until the page unloads; the image still draws and converts, but its `src`
   loads nothing more.
 - `utilities`: Fix: `resize` draws the source image; it drew its empty helper canvas onto itself, so the result was blank.
+- `vue/ui`: `useAutocomplete` keeps its API and behaviour, with its logic now shared with the React hook; it no
+  longer logs each arrow key with `console.debug`, and unmounting drops a pending close after a click outside, so a
+  caller with its own `emit` no longer gets that close's delayed selection after the component is gone.
 - `vue/ui`: Fix: `DefaultModal` is a `role="dialog"` with `aria-modal="true"`, named by its title (`aria-labelledby`; a
   `title` slot gets the id as `titleId`). Tab and Shift+Tab stay inside it, and the page behind it no longer scrolls
   while a modal is open; nested modals give the scroll back once, when the last one closes. The ejectable copy in

@@ -858,7 +858,8 @@ export declare function useAutocomplete<T = any, TKey = IDefaultKey | T>(
 ): AutocompleteOut<T, TKey>
 ```
 
-`ResultStyle` is exported for typing a panel's style. `controller` is the core's autocomplete: the same actions over
+`ResultStyle` is exported for typing a panel's style. `controller` is the core's autocomplete, exported as the type
+`AutocompleteController`: the same actions over
 boxes (`q`, `items`, `selectedIndex`, `isOpen`, `isFocus`, `isLoading`), plus `selectedItem()`, `setSelectedItem(value)`,
 `setSelection(item?, index?)`, `syncQ()`, `syncModelValue()` and `dispose()`, which the hook calls itself.
 

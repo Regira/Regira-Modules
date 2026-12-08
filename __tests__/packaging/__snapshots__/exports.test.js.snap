@@ -348,6 +348,7 @@ exports[`package exports > ./react 1`] = `
       "AuthCheck",
       "AuthView",
       "AutocompleteCallbacks",
+      "AutocompleteController",
       "AutocompleteIn",
       "AutocompleteOut",
       "Box",

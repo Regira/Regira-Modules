@@ -223,7 +223,6 @@ export function createAutocomplete<T = any, TKey = IDefaultKey | T>({
         }
     }
     function moveSelection(step: number): void {
-        console.debug("moveSelection", { step, selectedIndex: selectedIndex.value, items: items.value })
         if (!isOpen.value && (props().confirmSelection || selectedItem() == null)) {
             // nothing to move through on a closed panel: the key would pick a row nobody can see
             handleSearch()

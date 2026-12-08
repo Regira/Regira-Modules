@@ -1,5 +1,5 @@
-import { describe, test, expect, vi, afterEach, beforeEach } from "vitest"
-import { createElement as h, StrictMode, useState } from "react"
+import { describe, test, expect, vi, afterEach } from "vitest"
+import { createElement as h, Activity, StrictMode, useLayoutEffect, useState } from "react"
 import { createRoot } from "react-dom/client"
 import { createPortal, flushSync } from "react-dom"
 import { useAutocomplete } from "../../src/react"
@@ -16,7 +16,6 @@ const flush = async () => {
 const rect = (left, width, top = 0) => ({ width, height: 38, top, left, right: left + width, bottom: top + 38, x: left, y: top, toJSON: () => ({}) })
 
 let cleanup = []
-beforeEach(() => vi.spyOn(console, "debug").mockImplementation(() => {}))
 afterEach(() => {
     cleanup.splice(0).forEach((stop) => stop())
     document.body.innerHTML = ""
@@ -286,5 +285,49 @@ describe("StrictMode", () => {
         ]) {
             expect(after[key], key).toBe(before[key])
         }
+    })
+})
+
+describe("the hook's lifetime", () => {
+    test("an owner's layout effect on the first commit can already select, and is called back", async () => {
+        const onSelect = vi.fn()
+        function Preset() {
+            const ac = useAutocomplete({ data: ["alpha"], debounceTime: 0 }, { onSelect })
+            useLayoutEffect(() => ac.handleSelect("alpha", 0), [ac.handleSelect])
+            return null
+        }
+        const root = createRoot(document.createElement("div"))
+        flushSync(() => root.render(h(StrictMode, null, h(Preset))))
+        cleanup.push(() => flushSync(() => root.unmount()))
+
+        expect(onSelect).toHaveBeenCalledWith("alpha")
+    })
+
+    test("an <Activity> that hides and shows the combobox again keeps what was typed", async () => {
+        const probe = {}
+        function Combobox() {
+            probe.state = useAutocomplete({ data: ["alpha"], value: "alpha", debounceTime: 0 })
+            return null
+        }
+        let show
+        function Host() {
+            const [visible, setVisible] = useState(true)
+            show = setVisible
+            return h(Activity, { mode: visible ? "visible" : "hidden" }, h(Combobox))
+        }
+        const root = createRoot(document.createElement("div"))
+        flushSync(() => root.render(h(Host)))
+        cleanup.push(() => flushSync(() => root.unmount()))
+        await flush()
+        expect(probe.state.q).toBe("alpha")
+
+        probe.state.setQ("typed")
+        await flush()
+        flushSync(() => show(false))
+        await flush()
+        flushSync(() => show(true))
+        await flush()
+
+        expect(probe.state.q).toBe("typed")
     })
 })
