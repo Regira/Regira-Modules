@@ -6,7 +6,7 @@ import { createSearchView } from "../../src/core/entities/overview/search-view"
 import { createListView } from "../../src/core/entities/overview/list-view"
 import { PoolCache as CorePoolCache } from "../../src/core/entities/pooling/PoolCache"
 import { createPoolHandler } from "../../src/core/entities/pooling/pool"
-import { createPreloader } from "../../src/core/entities/preloading/preloader"
+import { createPreloader, noServiceFor } from "../../src/core/entities/preloading/preloader"
 import { get } from "../../src/core/ioc/ServiceProvider"
 import { getEntityDescribers } from "../../src/core/entities/describers/functions"
 import { createLangState } from "../../src/core/lang/lang"
@@ -159,7 +159,11 @@ export const core = {
     preloader() {
         const cache = core.poolCache()
         const preloader = createPreloader({
-            poolFor: (type) => createPoolHandler({ service: get(type), type, cache, persistent: true }),
+            poolFor(type) {
+                const service = get(type)
+                if (!service) throw noServiceFor(type)
+                return createPoolHandler({ service, type, cache, persistent: true })
+            },
         })
         return { view: core.view(preloader), cache }
     },

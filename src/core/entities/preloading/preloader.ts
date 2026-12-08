@@ -3,51 +3,50 @@ export type PreloadPool = {
     list(so?: object): Promise<unknown>
 }
 export type PreloaderInput = {
-    /** the pool a type's rows are preloaded into, by the type's name; the framework layer makes it persistent */
+    /**
+     * the pool a type's rows are preloaded into, by the type's name; the framework layer makes it persistent. One that
+     * throws fails that type's entry with the error, as a failed `list` does.
+     */
     poolFor(typeName: string): PreloadPool
 }
 /** one settled `list` per preloaded type, in the order the types were given */
 export type PreloadResult = Array<PromiseSettledResult<unknown>>
 export type Preloader = {
     /**
-     * Drops the previous batch, then lists every row of each type (`{ pageSize: 0 }`) into its pool. Returns `ready()`.
+     * Drops the previous batch, then lists every row of each type (`{ pageSize: 0 }`) into its pool. A type whose pool
+     * cannot be made — no service is registered for it — fails its own entry; the others still preload. Returns
+     * `ready()`.
      */
     preload(types: Array<{ name: string }>): Promise<PreloadResult>
     /**
-     * Settles once every `list` of the current batch has settled, a failed one included. A batch that stopped part-way
-     * — a type whose pool could not be made — keeps it waiting until a later `preload` completes a batch. Called before
-     * any `preload`, it settles at once with no results.
+     * Settles once every `list` of the current batch has settled, a failed one included. Called before any `preload`,
+     * it settles at once with no results.
      */
     ready(): Promise<PreloadResult>
 }
 
+/** the error a type with no service registered under its name fails its preload entry with */
+export function noServiceFor(typeName: string): Error {
+    return new Error(`No service is registered for "${typeName}": add it to the service provider before preloading it`)
+}
+
 /** Preloads entity types into their pools, so the views that read them later find their rows there. */
 export function createPreloader({ poolFor }: PreloaderInput): Preloader {
-    const preloaderTypes: Array<string> = []
-    const promises: Array<Promise<unknown>> = []
+    let batch: Array<Promise<unknown>> = []
 
-    function preload(types: Array<{ name: string }>) {
-        // clear first
-        promises.length = 0
-        preloaderTypes.length = 0
-        for (const type of types) {
-            preloaderTypes.push(type.name)
-            promises.push(poolFor(type.name).list({ pageSize: 0 }))
+    function list(typeName: string): Promise<unknown> {
+        try {
+            return poolFor(typeName).list({ pageSize: 0 })
+        } catch (error) {
+            return Promise.reject(error)
         }
+    }
+    function preload(types: Array<{ name: string }>) {
+        batch = types.map((type) => list(type.name))
         return ready()
     }
-    async function ready(): Promise<PreloadResult> {
-        return await new Promise((resolve) => {
-            // a type is listed, but its list has not started: wait and try again
-            async function checkReady() {
-                if (preloaderTypes.length > promises.length) {
-                    setTimeout(checkReady, 50)
-                    return
-                }
-                resolve(await Promise.allSettled(promises))
-            }
-            checkReady()
-        })
+    function ready(): Promise<PreloadResult> {
+        return Promise.allSettled(batch)
     }
 
     return { preload, ready }

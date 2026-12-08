@@ -856,6 +856,9 @@ export function useDragDrop<T = any>({ emit }: { emit: any }): DragDropEngine
 import { usePreloader, preloaderPlugin } from "@regira/modules/vue/entities"
 export function usePreloader(): { preload: typeof preload; ready: typeof ready }
 export const plugin: { install(_: App): void; preload: typeof preload; ready: typeof ready } // exported as preloaderPlugin
+// preload(types: Array<EntityBase & { name: string }>): Promise<unknown> — lists every row of each type into the pool;
+// ready(): Promise<unknown>. Both settle with one PromiseSettledResult per type of the latest batch, a failed list
+// included. A type with no service registered under its name fails its own entry, with a message that names it.
 ```
 
 ```ts

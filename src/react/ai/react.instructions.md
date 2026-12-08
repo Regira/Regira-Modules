@@ -116,7 +116,8 @@ item, or to show the same id from another store, remount the component with a `k
 `preload([Country, Currency], { cache? })` lists every row of each type into the pool (`defaultPoolCache` unless
 `cache` says otherwise), with the container's service under the type's name, so `defineEntityStore(type)()` and
 `usePooledEntity` read them without a fetch; the types survive the pool's cleanup. `whenPreloaded()` settles with one
-`PromiseSettledResult` per type of the latest batch, a failed list included. One preloader per app; each `preload`
+`PromiseSettledResult` per type of the latest batch, a failed list included; a type with no service registered fails
+its own entry, with a message that names it. One preloader per app; each `preload`
 replaces the previous batch. Plain functions — call them from `regira.onAuthenticated`, an effect or a loader, never
 in a render. `createRegira` has no `preload` option and `regira.ready` does not wait for it.
 
