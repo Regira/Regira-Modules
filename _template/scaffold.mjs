@@ -868,12 +868,25 @@ const authLine = /onAuthenticated|no-auth app:/i
 const authMarker = /no-auth app:/i
 // Details.vue destructures `load` from useDetails only to feed that hook, so drop it too.
 const dropLoad = (line) => (line.includes("useDetails(") ? line.replace(/\bload\s*,\s*/, "").replace(/,\s*load\b/, "") : line)
+// The reload hook is a statement that spans several lines once formatted (`onAuthenticated(` … `)`), so a
+// matched code line also takes every following line up to the one that closes its parentheses. Counted on
+// the code before a trailing `//` comment; the hook's body holds no string with a parenthesis in it.
+const parenDepth = (line) => {
+    const code = line.replace(/\s\/\/.*$/, "")
+    return (code.match(/\(/g) ?? []).length - (code.match(/\)/g) ?? []).length
+}
 const stripAuth = (s) => {
     const lines = s.split("\n")
     const drop = new Set()
     lines.forEach((line, i) => {
         if (!authLine.test(line)) return
         drop.add(i)
+        if (!/^\s*\/\//.test(line)) {
+            for (let j = i + 1, depth = parenDepth(line); depth > 0 && j < lines.length; j++) {
+                drop.add(j)
+                depth += parenDepth(lines[j])
+            }
+        }
         if (!authMarker.test(line)) return
         for (let j = i - 1; j >= 0 && /^\s*\/\//.test(lines[j]); j--) drop.add(j)
     })

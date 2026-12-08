@@ -1110,8 +1110,7 @@ defineProps<{ url?: string }>()
     <section>
         <h1>403 — forbidden</h1>
         <p class="text-danger">
-            You are not authorized to view <router-link v-if="url" :to="url">{{ url }}</router-link
-            >.
+            You are not authorized to view <router-link v-if="url" :to="url">{{ url }}</router-link>.
         </p>
     </section>
 </template>
@@ -1127,8 +1126,7 @@ defineProps<{ url?: string }>()
     <section>
         <h1>401 — unauthorized</h1>
         <p>
-            Please sign in to view <router-link :to="url ?? '/'">{{ url }}</router-link
-            >.
+            Please sign in to view <router-link :to="url ?? '/'">{{ url }}</router-link>.
         </p>
     </section>
 </template>

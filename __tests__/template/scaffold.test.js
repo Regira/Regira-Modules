@@ -609,6 +609,8 @@ describe("scaffold.mjs --no-auth", () => {
             expect(src, `${file} mentions auth`).not.toMatch(/auth/i)
             expect(src, `${file} kept the marker comment`).not.toMatch(/no-auth app:/i)
             expect(src, `${file} kept the hook's comment block`).not.toMatch(/token arrives/i)
+            // the hook is a multi-line statement once formatted: its closing arguments go with it
+            expect(src, `${file} kept the tail of the hook's statement`).not.toMatch(/immediate:\s*false/)
         }
     })
 

@@ -143,7 +143,19 @@ const { updateOverviewRoute } = useRouteOverview({
 // No-auth app: delete these lines AND their import above (scaffold.mjs --no-auth strips them all; see entities.setup.md#running-without-authentication)
 let shownFor = useGlobalAuth()?.authData?.userId // the account whose rows are on screen, for onAuthenticated below
 const shownToken = useAuth()?.tokenManager?.token // the stored token the mount fetch sends before onAuthenticated validates it
-onAuthenticated(() => { const userId = useGlobalAuth()?.authData?.userId; if (useGlobalAuth()?.authData?.token === shownToken) shownFor = userId; if (userId !== shownFor) { shownFor = userId; items.value = undefined; itemsCount.value = undefined } searchHandler(false) }, { immediate: false })
+onAuthenticated(
+    () => {
+        const userId = useGlobalAuth()?.authData?.userId
+        if (useGlobalAuth()?.authData?.token === shownToken) shownFor = userId
+        if (userId !== shownFor) {
+            shownFor = userId
+            items.value = undefined
+            itemsCount.value = undefined
+        }
+        searchHandler(false)
+    },
+    { immediate: false }
+)
 
 async function handleRequestSave(item: Entity) {
     const result = await applySave(item)

@@ -27,6 +27,9 @@ heading.
 - Guides — `FormModalButton` re-reads its row with `details()` before the form opens, so a slim nested DTO opens it;
   a slim projection pooled first is replaced by the next full `details()` or `search()`.
 - Guides and scaffold — `baseQueryParams` is sent by list and search only; `details()` never sends it.
+- Scaffold — the `onAuthenticated` reload hook in the scaffolded `Overview.vue` and `Details.vue` is laid out as
+  Prettier formats it, over several lines; `--no-auth` removes the whole statement. The guides' code blocks the
+  templates are built from, `LoginForm` and its ejectable copy are Prettier-formatted, so `npm run format` leaves them as they are.
 - Guides — the shell guide says vue-router's active class ignores the query, so nav entries of one route that differ only
   in their `initialQuery` all show active.
 - Scaffold: Fix: the entity slice's `ListItem.vue` formats the created date in the app's `$culture`.
