@@ -199,6 +199,113 @@ runOn(["core", "vue", "react"], "autocomplete", (driver) => {
             expect(page.view.read("items")).toEqual(["ab"])
         })
 
+        /** a search whose answers the test gives, one per call, in any order */
+        function deferredSearch() {
+            const answers = {}
+            const search = vi.fn((term) => new Promise((resolve) => (answers[term] = resolve)))
+            return { search, answer: (term, result) => answers[term](result) }
+        }
+
+        test("only the newest search shows: an older one answering after it changes neither its results nor its spinner", async () => {
+            const { search, answer } = deferredSearch()
+            const page = await autocomplete({ data: [], search })
+
+            const older = page.view.call("handleSearch", "a")
+            await advance(0)
+            const newer = page.view.call("handleSearch", "ab")
+            await advance(0)
+            expect(search.mock.calls).toEqual([["a"], ["ab"]])
+
+            answer("a", ["a 1"])
+            await older
+            expect(page.view.read("isLoading")).toBe(true)
+            expect(page.view.read("items")).toBeUndefined()
+
+            answer("ab", ["ab 1"])
+            await newer
+            expect(page.view.read("isLoading")).toBe(false)
+            expect(page.view.read("items")).toEqual(["ab 1"])
+        })
+
+        test("an older search answering last leaves the newer one's results", async () => {
+            const { search, answer } = deferredSearch()
+            const page = await autocomplete({ data: [], search })
+
+            const older = page.view.call("handleSearch", "a")
+            await advance(0)
+            const newer = page.view.call("handleSearch", "ab")
+            await advance(0)
+
+            answer("ab", ["ab 1"])
+            await newer
+            answer("a", ["a 1"])
+            await older
+
+            expect(page.view.read("isLoading")).toBe(false)
+            expect(page.view.read("items")).toEqual(["ab 1"])
+        })
+
+        test("Escape drops the search in flight: its answer fills nothing and leaves no spinner", async () => {
+            const { search, answer } = deferredSearch()
+            const page = await autocomplete({ data: [], search })
+            const done = page.view.call("handleSearch", "a")
+            await advance(0)
+
+            page.view.call("handleEscape", escapeKey())
+            expect(page.view.read("isLoading")).toBe(false)
+
+            answer("a", ["a 1"])
+            await done
+            expect(page.view.read("isOpen")).toBe(false)
+            expect(page.view.read("isLoading")).toBe(false)
+            expect(page.view.read("items")).toBeUndefined()
+        })
+
+        test("a selection drops the search in flight", async () => {
+            const { search, answer } = deferredSearch()
+            const page = await autocomplete({ data: [], search })
+            const done = page.view.call("handleSearch", "a")
+            await advance(0)
+
+            page.view.call("handleSelect", "chosen", 0)
+
+            answer("a", ["a 1"])
+            await done
+            expect(page.view.read("isOpen")).toBe(false)
+            expect(page.view.read("isLoading")).toBe(false)
+            expect(page.view.read("items")).toBeUndefined()
+            expect(selects(page.events)).toEqual(["chosen"])
+        })
+
+        test("a click outside drops the search in flight once it closes", async () => {
+            const { search, answer } = deferredSearch()
+            const page = await autocomplete({ data: [], search })
+            const done = page.view.call("handleSearch", "a")
+            await advance(0)
+
+            page.view.call("closeGently")
+            await advance(250)
+
+            answer("a", ["a 1"])
+            await done
+            expect(page.view.read("isOpen")).toBe(false)
+            expect(page.view.read("isLoading")).toBe(false)
+            expect(page.view.read("items")).toBeUndefined()
+        })
+
+        test("unmounting drops the search in flight", async () => {
+            const { search, answer } = deferredSearch()
+            const page = await autocomplete({ data: [], search })
+            const done = page.view.call("handleSearch", "a")
+            await advance(0)
+
+            page.unmount()
+            answer("a", ["a 1"])
+            await done
+
+            expect(page.view.read("items")).toBeUndefined()
+        })
+
         test("the highlighted result is the owner's selection, by id", async () => {
             const page = await autocomplete({ data: ["alpha", "beta"], modelValue: "beta" })
 

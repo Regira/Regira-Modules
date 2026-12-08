@@ -67,10 +67,12 @@ export type Autocomplete<T = any, TKey = IDefaultKey | T> = {
     handleInput(): void
     handleChange(): void
     handleSelect(item: T, index: number): void
+    /** opens the panel and searches; only the newest search fills `items` and clears `isLoading` */
     handleSearch(term?: string): Promise<void>
     /** closes an open panel and clears text that selected nothing; an Escape on a closed panel is left alone */
     handleEscape(e: { stopPropagation(): void; preventDefault(): void }): void
     openResults(): void
+    /** closes the panel; a search still in flight fills nothing */
     closeResults(): void
     /** closes the panel after 250 ms, selecting an exact match (or the first result with `autoSelect`) first */
     closeGently(): void
@@ -85,7 +87,7 @@ export type Autocomplete<T = any, TKey = IDefaultKey | T> = {
     syncQ(): void
     /** follows the owner's `modelValue` when it changed since the last call: a framework layer calls it when it sees it change */
     syncModelValue(): void
-    /** clears the pending close */
+    /** clears the pending close and drops the searches in flight */
     dispose(): void
 }
 
@@ -141,19 +143,38 @@ export function createAutocomplete<T = any, TKey = IDefaultKey | T>({
         term: string
     ) => Promise<Array<T>>
 
+    // Only the newest search may write — the entity overview's "newest wins" counter. Two searches are in flight
+    // whenever a second one starts after the debounce dispatched the first, and their answers can arrive in either
+    // order: the older one's results would replace the newer's, and its `isLoading = false` clear the spinner the
+    // newer one still owns. Closing the panel (Escape, a selection, a click outside, a reset) and disposing claim the
+    // counter too, so a search answering after them fills nothing: a closed panel shows no spinner, and an unmounted
+    // one gets no writes.
+    let latestSearchId = 0
+    function claimSearch(): () => boolean {
+        const searchId = ++latestSearchId
+        return () => searchId === latestSearchId
+    }
+    function dropSearches(): void {
+        claimSearch()
+        isLoading.value = false
+    }
+
     async function handleSearch(term = q.value): Promise<void> {
+        const isLatest = claimSearch()
         openResults()
         isLoading.value = true
         items.value = undefined
         try {
             const searchResult = await debouncedSearch(term)
-            // Every answer lands here, in the order the answers arrive: an older search that answers after a newer
-            // one replaces its results. A "newest search wins" guard belongs here, before `items` is assigned.
+            if (!isLatest()) {
+                return
+            }
             const pageSize = props().maxResults || searchResult.length
             items.value = searchResult.slice(0, pageSize)
             selectedIndex.value = (items.value as Array<T>)?.findIndex((x) => idSelector(x) == idSelector(selectedItem()))
         } finally {
-            isLoading.value = false
+            // a superseded search leaves the spinner to the one that replaced it
+            if (isLatest()) isLoading.value = false
         }
     }
     function findMatch(): T | undefined {
@@ -253,6 +274,7 @@ export function createAutocomplete<T = any, TKey = IDefaultKey | T>({
         isOpen.value = true
     }
     function closeResults(): void {
+        dropSearches()
         isOpen.value = false
     }
     let closing: ReturnType<typeof setTimeout> | undefined
@@ -338,7 +360,10 @@ export function createAutocomplete<T = any, TKey = IDefaultKey | T>({
         mount: () => void (q.value = displayItemFormatter(selectedItem())),
         syncQ,
         syncModelValue,
-        dispose: () => clearTimeout(closing),
+        dispose: () => {
+            clearTimeout(closing)
+            claimSearch()
+        },
     }
 }
 

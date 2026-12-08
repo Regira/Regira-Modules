@@ -242,6 +242,10 @@ it before writing a new component.
 - **Escape closes `Autocomplete`'s result panel** and clears text that selected nothing, without selecting. A modal
   around the control stays open until the next Escape. With nothing selected, an arrow key then searches and opens it
   again.
+- **`Autocomplete` shows the newest search only.** `debounceTime` collapses the keystrokes inside it into one
+  search; a search that answers after a newer one has started changes neither `items` nor `isLoading`, whichever
+  answers first. Closing the panel (Escape, a selection, a click outside) and unmounting drop the search in flight
+  the same way. A custom skin over `useAutocomplete` gets this without code of its own.
 - **`Autocomplete` needs the click-outside directive installed.** Its dropdown uses `v-click-outside`
   internally, so the app must install the plugin from `@regira/modules/vue/directives`
   (`import { clickOutside } from "@regira/modules/vue/directives"; app.use(clickOutside)`); without it Vue warns

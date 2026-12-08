@@ -935,10 +935,12 @@ export type AutocompleteOut<T = any, TKey = IDefaultKey | T> = {
     handleChange(): void
     /** a click on a result, or Enter (`handleSelect(selectedItem, selectedIndex)`) */
     handleSelect(item: T | undefined, index: number): void
+    /** opens the panel and searches; only the newest search fills `items` and clears `isLoading` */
     handleSearch(term?: string): Promise<void>
     /** the input's Escape: closes an open panel and clears text that selected nothing */
     handleEscape(e: { stopPropagation(): void; preventDefault(): void }): void
     openResults(): void
+    /** closes the panel; a search still in flight fills nothing */
     closeResults(): void
     /** a click outside: closes after 250 ms, selecting an exact match first */
     closeGently(): void
