@@ -65,7 +65,7 @@ export {
     type RouteOverviewIn,
     type RouteOverviewOut,
 } from "./overview"
-export { useDetails, type DetailsOut } from "./details"
+export { useDetails, useDetailsRoute, type DetailsOut, type DetailsRouteOut } from "./details"
 export { useForm, type FormIn, type FormOut } from "./form"
 export { FormStates, type FormFailure } from "../core/entities/form/form"
 export { useFilter, type FilterIn, type FilterOut } from "./filter"
@@ -91,6 +91,9 @@ export type { IPoolCache, PoolCacheOptions } from "../core/entities/pooling/Pool
 export { useScreen, type ScreenOut } from "./screen"
 export { SCREEN_SIZES, type IScreen, type IScreenSize } from "../core/screen/screen"
 export { usePaging, type PagingIn, type PagingOut } from "./paging"
+
+// online
+export { useOnline, type OnlineOut } from "./online"
 
 // auth forms
 export {

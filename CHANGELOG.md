@@ -17,7 +17,9 @@ heading.
   `SCREEN_SIZES` overrides the breakpoints for both layers), `usePaging` (the page buttons, a budget that halves below
   the sm breakpoint, `pagedHref` on the current location), `useFeedback`, `useLang`, `useAuth`,
   `useOnAuthenticated`, the four auth forms, and a headless `useAutocomplete` — the Vue `Autocomplete`'s combobox
-  logic and the placement of its result panel, which the app renders. `createRegira({ router, lang, auth })` holds the app-wide
+  logic and the placement of its result panel, which the app renders; `useDetailsRoute` (a details page's `isForm`,
+  `isFiche`, `hasFiche` and `overviewPath`, back to the overview the app came from) and `useOnline`, the same online
+  state the Vue `useOnlineChecker` reads. `createRegira({ router, lang, auth })` holds the app-wide
   state, `start()` installs auth in the Vue plugin's order, and `RegiraProvider` hands it down. Routes carry Vue's
   route names in their `handle` (`entityRoutes`, `useNavigateByName`), and a guard checks `allowAnonymous`,
   `permissions` and `policy` after each navigation; `start()` rejects when the router has no `forbidden` route for it,

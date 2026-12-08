@@ -97,6 +97,7 @@ callbacks and the props a hook reads later (`value`, `readonly`) are read from t
 | `useRouteOverview`                                                                          | `useRouteOverview`                                     |
 | `useFilter({ searchObject, Constructor?, onChange, onFilter, onToggleAdv })`                | `useFilter`                                            |
 | `useDetails(service, feedback?)`                                                            | `useDetails`                                           |
+| `useDetailsRoute()`                                                                         | `useDetails`'s `hasFiche`, `overviewUrl`, …            |
 | `useForm({ service, value, readonly, isPopup, on… })`                                       | `useForm` / `FormContainer`                            |
 | `useModalForm({ service, value, itemDefaults, closeOn…, on… })`                             | `useModal` / a slice's `FormModalButton`               |
 | `useOwnedModal(Entity, { value, itemDefaults, on… })`                                       | `useOwnedModal`                                        |
@@ -111,6 +112,7 @@ callbacks and the props a hook reads later (`value`, `readonly`) are read from t
 | `useLoginForm`, `useChangePasswordForm`, `useForgotPasswordForm`, `useResetPasswordForm`    | the same                                               |
 | `useNavigateByName`                                                                         | `router.push({ name })`                                |
 | `useAutocomplete({ value, data, search, … }, { onChange, onIdChange, onSelect, onQInput })` | `useAutocomplete` / `Autocomplete`                     |
+| `useOnline()`                                                                               | `useOnlineChecker`, `$isOnline`                        |
 
 ### Events are callback props
 
@@ -266,6 +268,35 @@ function ProductFilter({
 twice in development; the newest search wins, so the rows are right. `useRouteOverview`, `useDetails` and
 `useOnAuthenticated` fetch once. A component an `<Activity>` hides and shows again runs its `useOnAuthenticated`
 handler on showing for a token that arrived while it was hidden.
+
+### A details page's route
+
+`useDetailsRoute()` reads the page's route by its name (`handle.name`, as `entityRoutes` gives it): `isForm` and
+`isFiche` (the name contains "Form" / "Fiche"), `hasFiche` (the router has a route named like the page with "Form"
+made "Fiche"), and `overviewPath`, where a "back to the list" link goes. That is the entry the app came from when it
+is an overview page — its query string kept, so the list shows as it was left — and else the overview route named
+like the page with "Form" / "Fiche" made "Overview", its params filled from the page's; `undefined` when the router
+has no such route, and on a page that is neither a form nor a fiche. It needs the regira's router, for the route names.
+
+React Router keeps no "previous entry", so the regira keeps one: from `createRegira({ router })` on it follows the
+router's navigations — a push adds an entry, a replace swaps the current one, Back and Forward move to one it has
+seen. It knows only what happened since the regira was made: after a reload, or on a Back to an entry from before,
+there is no entry before, and `overviewPath` is the overview route. The hook reads the entry on mount and keeps it,
+so moving to another item on the same page keeps the way back, as Vue's `useDetails` does.
+
+```ts
+function ProductDetails() {
+    const { isForm, hasFiche, overviewPath } = useDetailsRoute()
+    return h("nav", null, overviewPath && h(Link, { to: overviewPath }, "Back"), isForm && hasFiche && h(Link, { to: "details" }, "View"))
+}
+```
+
+### Online
+
+`useOnline()` hands back `{ isOnline, setOnline }`: the app's one online state, which follows the browser's online
+and offline events and re-renders every component that uses it. An app may set it from what its requests answer
+(`setOnline(false)` after a request got no answer). It needs no `RegiraProvider`, and is the same state the Vue
+`useOnlineChecker()` reads; on a server, and while hydrating, it is online.
 
 ### Pooled stores
 
@@ -454,5 +485,4 @@ props.
 The UI kit (the components, the modal dialog, the paging components, the `Autocomplete` component, tabs), the screen
 plugin's `$screen`, the tree, the lean views, the scaffold and the ejectable skins are Vue-only; `useModalForm`,
 `usePaging` and `useAutocomplete` hold the logic of the modal, the paging and the autocomplete, and the app renders
-them. So are the details page's `overviewUrl` and `hasFiche`, which read
-vue-router's history and route table.
+them.

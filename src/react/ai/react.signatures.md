@@ -358,6 +358,31 @@ export declare function useDetails<T extends IEntity, F extends FeedbackSink = F
     service: IEntityService<T>,
     feedback?: F
 ): DetailsOut<T, F>
+export type DetailsRouteOut = {
+    /** the page's route name: `${key}Form`, `${key}Fiche` */
+    page: string | undefined
+    /** the page is a form: its route name contains "Form" */
+    isForm: boolean
+    /** the page is a fiche: its route name contains "Fiche" */
+    isFiche: boolean
+    /** the router has a fiche for this entity: a route named like the page with "Form" made "Fiche" */
+    hasFiche: boolean
+    /**
+     * Where a "back to the list" link goes: the entry the app came from when that is an overview page — its query
+     * string kept, so the list shows as it was left — and else the overview route named like the page with
+     * "Form" / "Fiche" made "Overview", its params filled from the page's. `undefined` when the router has no such route,
+     * and on a page that is neither a form nor a fiche.
+     */
+    overviewPath: string | undefined
+}
+/**
+ * What a details page reads of its route: whether it is the form or the fiche, whether a fiche exists, and the way
+ * back to the overview. The names are the routes' `handle.name`s, as `entityRoutes` gives them; needs a
+ * `RegiraProvider` whose regira has the router. The entry the app came from is the one before the current entry when
+ * the page mounted, as far as the regira's router has seen; after a reload it does not know it, and the overview
+ * route is the way back.
+ */
+export declare function useDetailsRoute(): DetailsRouteOut
 ```
 
 ## Form
@@ -776,6 +801,22 @@ export declare function feedbackView(state: FeedbackState): FeedbackView
  * it; the methods keep one identity across renders.
  */
 export declare function useFeedback(input?: FeedbackIn): FeedbackView
+```
+
+## Online
+
+```ts
+export type OnlineOut = {
+    /** the browser's online state, or what the app last set */
+    isOnline: boolean
+    /** sets the app's one online state — from what a request answered, say — and re-renders every `useOnline` user */
+    setOnline(value: boolean): void
+}
+/**
+ * The app's one online state, which follows the browser's online and offline events: every component that uses it
+ * re-renders on a change. Needs no `RegiraProvider`; on a server it is online.
+ */
+export declare function useOnline(): OnlineOut
 ```
 
 ## Auth forms

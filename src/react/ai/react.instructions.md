@@ -94,6 +94,17 @@ URL) or `useOnAuthenticated(() => view.searchHandler())` — not both, and not a
 `useDetails` loads on mount and when `:id` moves on the same page. Under StrictMode a hand-written `useEffect` fetch
 runs twice in development; "newest wins" keeps the result right.
 
+## A details page's route and the online state
+
+`useDetailsRoute()` → `{ page, isForm, isFiche, hasFiche, overviewPath }`, from the route's `handle.name` and the
+regira's router (it needs `createRegira({ router })`). `overviewPath` is the entry the app came from when that is an
+overview page (query string kept), else the overview route named like the page (`Form`/`Fiche` → `Overview`), its
+params filled from the page's; `undefined` when there is none, or the page is neither a form nor a fiche. The regira knows the entry before only from the
+navigations since it was made: after a reload `overviewPath` is the overview route. The entry is read on mount.
+
+`useOnline()` → `{ isOnline, setOnline }`: the app's one online state (browser events; an app may set it), shared with
+the Vue `useOnlineChecker()`; no provider needed.
+
 ## Pool
 
 `defineEntityStore<T>(type)` returns a function that makes the type's pooled store on first use from the service the
@@ -136,4 +147,4 @@ flipped to the side with room, and follows the control while open. There is no `
 The UI kit — the modal dialog (`useModalForm` holds its logic; the app renders the dialog), the paging components
 (`usePaging` holds their logic; the app renders the buttons), the `Autocomplete` component (`useAutocomplete` holds
 its logic; the app renders it), tabs, the screen plugin's `$screen` —
-the tree, lean views, the scaffold and the skins; `overviewUrl` and `hasFiche` on details. Say so rather than inventing a React equivalent.
+the tree, lean views, the scaffold and the skins. Say so rather than inventing a React equivalent.

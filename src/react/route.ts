@@ -110,3 +110,37 @@ export function entityRoutes(
         { path: `/${routePrefix}/:id`, element: createElement(Details ?? Outlet), handle: { ...access, name: `${key}Details` }, children },
     ]
 }
+
+/** the router's history as far as the app has seen it: the entry before the current one, which React Router keeps nowhere */
+export type BackTrail = { back(): string | undefined; stop(): void }
+
+type TrailRouter = {
+    state: { location: { pathname: string; search: string; hash: string; key: string }; historyAction: string }
+    subscribe(listener: (state: TrailRouter["state"]) => void): () => void
+}
+
+/**
+ * Follows `router`'s navigations to know the entry before the current one, as Vue Router's `history.state.back`
+ * holds it: a push adds an entry, a replace swaps the current one, and a pop (back, forward) moves to an entry
+ * already seen. A pop to an entry it never saw — after a reload, say — starts the trail over, with no back entry: a
+ * pop does not say how far it went, so where that entry sits among the known ones cannot be told.
+ */
+export function trackBack(router: TrailRouter): BackTrail {
+    const entryOf = ({ pathname, search, hash, key }: TrailRouter["state"]["location"]) => ({ key, url: pathname + search + hash })
+    let entries = [entryOf(router.state.location)]
+    let index = 0
+    const stop = router.subscribe(({ location, historyAction }) => {
+        if (location.key === entries[index]!.key) return
+        const entry = entryOf(location)
+        if (historyAction === "PUSH") {
+            entries = [...entries.slice(0, index + 1), entry]
+            index = entries.length - 1
+        } else if (historyAction === "REPLACE") {
+            entries = entries.map((e, i) => (i === index ? entry : e))
+        } else {
+            index = entries.findIndex((e) => e.key === entry.key)
+            if (index === -1) [entries, index] = [[entry], 0]
+        }
+    })
+    return { back: () => entries[index - 1]?.url, stop }
+}
