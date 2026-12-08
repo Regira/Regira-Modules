@@ -1,7 +1,7 @@
 import type { IEntity, IEntityService } from "../core/entities/abstractions"
 import type { IPoolCache } from "../core/entities/pooling/PoolCache"
 import { get } from "../core/ioc/ServiceProvider"
-import { createPreloader, type PreloadResult } from "../core/entities/preloading/preloader"
+import { createPreloader, noServiceFor, type PreloadResult } from "../core/entities/preloading/preloader"
 import { createStore, defaultPoolCache } from "./pooling"
 
 export type PreloadOptions = {
@@ -14,11 +14,7 @@ let batchCache: IPoolCache = defaultPoolCache
 const preloader = createPreloader({
     poolFor(type) {
         const service = get<IEntityService<IEntity>>(type)
-        if (!service) {
-            // a failed list, as a failing service's is: the batch completes, and `whenPreloaded` reports it
-            const error = new Error(`No service is registered for "${type}": add it to the service provider before preloading it`)
-            return { list: () => Promise.reject(error) }
-        }
+        if (!service) throw noServiceFor(type)
         return createStore(service, type, batchCache, true)
     },
 })
@@ -26,7 +22,8 @@ const preloader = createPreloader({
 /**
  * Lists every row of each entity type (`{ pageSize: 0 }`) into the pool, with the service the IoC container holds
  * under the type's name, as `defineEntityStore` finds it: `preload([Country, Currency])`. The types are kept through
- * the pool's cleanup. Each call replaces the batch the one before started. Returns `whenPreloaded()`. One preloader
+ * the pool's cleanup. A type with no service registered fails its own entry, with a message that names it; the others
+ * still preload. Each call replaces the batch the one before started. Returns `whenPreloaded()`. One preloader
  * serves the app; call it outside a render — from `regira.onAuthenticated`, an effect or a route loader.
  */
 export function preload(types: Array<{ name: string }>, { cache = defaultPoolCache }: PreloadOptions = {}): Promise<PreloadResult> {

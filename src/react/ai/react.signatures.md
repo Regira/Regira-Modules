@@ -682,7 +682,8 @@ export type PreloadOptions = {
 /**
  * Lists every row of each entity type (`{ pageSize: 0 }`) into the pool, with the service the IoC container holds
  * under the type's name, as `defineEntityStore` finds it: `preload([Country, Currency])`. The types are kept through
- * the pool's cleanup. Each call replaces the batch the one before started. Returns `whenPreloaded()`. One preloader
+ * the pool's cleanup. A type with no service registered fails its own entry, with a message that names it; the others
+ * still preload. Each call replaces the batch the one before started. Returns `whenPreloaded()`. One preloader
  * serves the app; call it outside a render — from `regira.onAuthenticated`, an effect or a route loader.
  */
 export declare function preload(

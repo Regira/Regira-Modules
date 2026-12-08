@@ -321,7 +321,8 @@ await whenPreloaded() // one PromiseSettledResult per type, a failed list includ
 the type's name — the store `defineEntityStore(type)` makes reads them, and `usePooledEntity` shows them without a
 fetch. The types are kept through the pool's cleanup; `{ cache }` lands them in another pool than `defaultPoolCache`.
 One preloader serves the app: each `preload` replaces the batch the one before started, and `whenPreloaded()` settles
-once every list of the current batch has, or at once with no results before the first `preload`. Both are plain
+once every list of the current batch has, or at once with no results before the first `preload`. A type with no service
+registered fails its own entry, with a message that names it; the other types still preload. Both are plain
 functions: call them from `regira.onAuthenticated`, an effect or a route loader, not in a render. `createRegira` does
 not preload, and `regira.ready` does not wait for it: what to preload, and when, depends on who signed in.
 

@@ -10,6 +10,9 @@ heading.
 - `_template`: the scaffolded `Overview.vue` / `Details.vue`, the ejectable `LoginForm` and the app shell's
   `Forbidden.vue` / `Unauthorized.vue` come out Prettier-formatted; the `onAuthenticated` reload hook spans several
   lines, and `scaffold.mjs --no-auth` strips the whole call. The entities guides show the same code.
+- `vue/entities`: A service factory that throws no longer makes `preload` throw and `ready()` wait for a later batch:
+  it fails its own entry, and the other types still preload. A type with no service registered fails with
+  `No service is registered for "Country"…`, where it failed with a `TypeError`.
 - `vue/ui`, `react`: `Autocomplete` / `useAutocomplete` show the newest search only. A slower, older search that
   answered after a newer one replaced its results, and cleared the loading row while the newer one was still pending;
   it is now ignored. Closing the panel drops the search in flight too, and clears the loading row at once: Escape, a
