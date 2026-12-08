@@ -205,7 +205,7 @@ page?)` (from `@regira/modules/vue/entities`) is positional, and is for the over
   search object from the URL on every search: values come back as strings (`"true"`, `"5"`), a repeated key as
   `string[]` (one value: a plain string), so compare loosely or normalise (`entities.signatures` §5). A filter the
   view sets in code (a "mine" view's `userId`) is replaced by the URL's copy as well: set it in a handler of your own,
-  pass it as `useRouteOverview({ handler })` and call that same handler from the scaffold's `onAuthenticated` line (it
+  pass it as `useRouteOverview({ handler })` and call that same handler from the scaffold's `onAuthenticated` hook (it
   calls `searchHandler(false)` directly), or use `useSearchView` without `useRouteOverview`.
   `pageSize: 0` returns all rows capped by the server's `MaxPageSize`. A list that grows on scroll ("Show more", infinite
   scroll) is `useSearchView({ append: true })` + `loadMore()`/`hasMore`, with `<LoadMore :has-more="hasMore" :load="loadMore" />`
