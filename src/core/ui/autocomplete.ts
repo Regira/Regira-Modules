@@ -322,11 +322,8 @@ export function createAutocomplete<T = any, TKey = IDefaultKey | T>({
             return
         }
         lastModelValue = newVal
-        if (newVal != oldVal && newVal != selectedItem()) {
-            setSelection(newVal)
-        }
         if (newVal) {
-            q.value = displayItemFormatter(selectedItem())
+            q.value = displayItemFormatter(newVal)
         }
     }
 
