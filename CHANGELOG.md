@@ -8,8 +8,9 @@ heading.
 ## Unreleased
 
 - `vue/entities`: `useFilter`'s `handleUpdate` and `handleReset` emit `filter` with the object they just emitted as
-  `update:modelValue`. The `filter` payload was the model as the owner held it before the update, so after a reset it
-  still held the old values. `handleFilter` still emits the model as it is.
+  `update:modelValue`. After a reset, the `filter` payload was the model as the owner held it before the reset, with
+  the old values; after an update, it was that model rather than the copy just emitted. `handleFilter` still emits the
+  model as it is. The scaffold's `Filter.vue` relays `FilterInline`'s `filter` payload as it arrives.
 - `vue/ui`, `react`: `Autocomplete` / `useAutocomplete` show the newest search only. A slower, older search that
   answered after a newer one replaced its results, and cleared the loading row while the newer one was still
   pending; it is now ignored. Closing the panel drops the search in flight too, and clears the loading row at once:
