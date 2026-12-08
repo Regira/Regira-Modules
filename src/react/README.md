@@ -228,11 +228,11 @@ the view a new one: `handleUpdate` a shallow copy, `handleReset` one with every 
 `onFilter`. `handleFilter` calls `onFilter` alone, and `handleToggle` calls `onToggleAdv`, for an advanced filter.
 
 The handlers read the search object of the last render. An edit and an update in one event hand the edited object
-to `handleUpdate(next)`: `onChange` gets a copy of it, and `onFilter` gets `next` itself. Without `next`,
-`handleUpdate` re-sends what the last render held, which does not have the edit yet; as an event handler, bind it as
-`() => filter.handleUpdate()`. After `handleReset`, `onFilter`'s argument is the search object before the reset.
-`onChange` → `setSearchObject` assigns the view's box at once, so `onFilter` runs the search from the view, not
-from the argument it is handed:
+to `handleUpdate(next)`: `onChange` gets a copy of it. Without `next`, `handleUpdate` re-sends what the last render
+held, which does not have the edit yet; as an event handler, bind it as `() => filter.handleUpdate()`. After
+`handleUpdate` and `handleReset`, `onFilter` gets the same object `onChange` was handed; after `handleFilter`, the
+last render's. `onChange` → `setSearchObject` assigns the view's box at once, so `onFilter` runs the search from the
+view:
 
 ```ts
 function ProductFilter({

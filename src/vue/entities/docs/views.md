@@ -139,7 +139,9 @@ slice's search-object class as `Constructor` — the scaffold's filter component
 `useFilter({ searchObject, emit, Constructor: SearchObject })` — because `filterIsActive` compares the
 model's keys that hold a value (neither null nor an empty array) against a `new Constructor()`'s own keys; without it the fallback
 `DefaultSearchObject` has no own runtime keys, so `filterIsActive` is always `false`. Emit
-`filter` to trigger a search; the overview calls `updateOverviewRoute(true)` in response.
+`filter` to trigger a search; the overview calls `updateOverviewRoute(true)` in response. `handleUpdate` and
+`handleReset` emit `filter` with the object they just emitted as `update:modelValue` (a shallow copy, or every key
+`undefined`), which the owner's `v-model` holds from its next render on; `handleFilter` emits the model as it is.
 
 ## Selector
 

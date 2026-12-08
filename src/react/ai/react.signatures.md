@@ -451,8 +451,8 @@ export type FilterIn<SO extends ISearchObject = ISearchObject> = {
     /** a shallow copy of the search object (`handleUpdate`), or one with every key `undefined` (`handleReset`): the owner's new `searchObject` */
     onChange?(searchObject: SO): void
     /**
-     * after `onChange`, or on its own from `handleFilter`: run the search. Its argument is the value `handleUpdate(next)`
-     * was given, else the search object of the last render — after `handleReset` not yet cleared: search from the view.
+     * after `onChange`, with the same object `onChange` was handed; or on its own from `handleFilter`, with the search
+     * object of the last render: run the search
      */
     onFilter?(searchObject: SO): void
     /** `handleToggle`: show or hide the advanced filter */
@@ -464,8 +464,9 @@ export type FilterOut<SO extends ISearchObject = ISearchObject> = {
     handleToggle(): void
     handleFilter(): void
     /**
-     * calls `onChange` with a shallow copy of `next`, or of the last render's search object, then `onFilter`. Hand it the
-     * edited search object when the edit and the update happen in one event: the last render has not seen the edit yet.
+     * calls `onChange` with a shallow copy of `next`, or of the last render's search object, then `onFilter` with that same
+     * copy. Hand it the edited search object when the edit and the update happen in one event: the last render has not
+     * seen the edit yet.
      * As an event handler, bind it as `() => filter.handleUpdate()`, so it is not handed the event.
      */
     handleUpdate(next?: SO): void

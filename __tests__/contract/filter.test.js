@@ -83,7 +83,7 @@ runOn(["core", "vue", "react"], "filter", (driver) => {
             const [, copy] = events[0]
             expect(copy).toEqual({ q: "x", brandId: [1] })
             expect(copy).not.toBe(searchObject)
-            expect(events[1][1]).toEqual({ q: "x", brandId: [1] })
+            expect(events[1][1]).toBe(copy)
         })
 
         test("handleReset sets every key of the search object to undefined, then filters", async () => {
@@ -95,6 +95,16 @@ runOn(["core", "vue", "react"], "filter", (driver) => {
             const [, cleared] = events[0]
             expect(Object.keys(cleared).sort()).toEqual(["brandId", "other", "q"])
             expect(Object.values(cleared).every((value) => value === undefined)).toBe(true)
+        })
+
+        test("after handleReset, filter carries the cleared search object, though the owner has not taken it yet", async () => {
+            const { view, events } = await driver.filter({ searchObject: { q: "x", brandId: [1] }, Constructor: SearchObject })
+
+            view.call("handleReset")
+
+            const [, cleared] = events[0]
+            expect(events[1][1]).toBe(cleared)
+            expect(events[1][1]).toEqual({ q: undefined, brandId: undefined })
         })
 
         test("handleFilter filters with the owner's search object as it is now", async () => {

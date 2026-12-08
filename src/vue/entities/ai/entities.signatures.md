@@ -592,6 +592,8 @@ export interface FilterOut {
 }
 export function useFilter<SO extends ISearchObject = DefaultSearchObject>({ searchObject, emit, Constructor }: FilterIn<SO>): FilterOut
 // handleUpdate = emit update:modelValue + filter (the one to bind on inputs); handleFilter = filter only.
+// handleUpdate / handleReset emit filter with the object they just emitted as update:modelValue (a shallow copy /
+// every key undefined); handleFilter emits the model as it is.
 ```
 
 ⚠️ **`useFilter` refreshes nothing on its own — bind `handleUpdate` on every filter input.** A native
