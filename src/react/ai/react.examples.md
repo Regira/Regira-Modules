@@ -87,6 +87,11 @@ export function ProductFilter({
         "form",
         { onSubmit: (e) => (e.preventDefault(), filter.handleFilter()) },
         h("input", { value: view.searchObject.q ?? "", onChange: (e) => view.setSearchObject({ ...view.searchObject, q: e.target.value }) }),
+        h("select", {
+            value: view.searchObject.categoryId?.[0] ?? "",
+            // an edit that searches at once hands the edited object to handleUpdate: the last render has not seen it
+            onChange: (e) => filter.handleUpdate({ ...view.searchObject, categoryId: e.target.value ? [Number(e.target.value)] : undefined }),
+        }),
         h("button", { type: "submit" }, "Search"),
         filter.filterIsActive && h("button", { type: "button", onClick: filter.handleReset }, "Clear")
     )

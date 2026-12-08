@@ -164,6 +164,31 @@ describe("a filter over a route overview", () => {
         expect(service.calls.search[1].so.q).toBeUndefined()
         expect(page.text()).toBe("all")
     })
+
+    test("an edit and an update in one event hand on the edited search object, which the last render has not seen", async () => {
+        const events = []
+        let filter
+        function Filter() {
+            filter = useFilter({
+                searchObject: { q: "old" },
+                onChange: (so) => events.push(["change", so.q]),
+                onFilter: (so) => events.push(["filter", so.q]),
+            })
+            return null
+        }
+        render([Filter])
+        await flush()
+
+        filter.handleUpdate({ q: "new" })
+        filter.handleUpdate()
+
+        expect(events).toEqual([
+            ["change", "new"],
+            ["filter", "new"],
+            ["change", "old"],
+            ["filter", "old"],
+        ])
+    })
 })
 
 describe("pooled entities", () => {

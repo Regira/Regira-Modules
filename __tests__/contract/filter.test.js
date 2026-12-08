@@ -33,8 +33,8 @@ describe("isFilterActive", () => {
     })
 
     test("without a class, the keys of a new DefaultSearchObject count", () => {
-        const keys = Object.keys(new DefaultSearchObject())
-        expect(isFilterActive({ q: "x" })).toBe(keys.includes("q"))
+        expect(Object.keys(new DefaultSearchObject())).toContain("q")
+        expect(isFilterActive({ q: "x" })).toBe(true)
         expect(isFilterActive({ other: "x" })).toBe(false)
     })
 })
@@ -53,6 +53,9 @@ runOn(["core", "vue", "react"], "filter", (driver) => {
 
             await page.setSearchObject({ brandId: [3] })
             expect(page.view.read("filterIsActive")).toBe(true)
+
+            await page.setSearchObject({ brandId: 0 })
+            expect(page.view.read("filterIsActive")).toBe(true)
         })
 
         test("null, undefined, an empty array and a key the class does not declare are no filter", async () => {
@@ -60,9 +63,12 @@ runOn(["core", "vue", "react"], "filter", (driver) => {
             expect(page.view.read("filterIsActive")).toBe(false)
         })
 
-        test("without a class, a key a new DefaultSearchObject does not have is no filter", async () => {
+        test("without a class, the keys of a new DefaultSearchObject count", async () => {
             const page = await driver.filter({ searchObject: { other: "x" } })
             expect(page.view.read("filterIsActive")).toBe(false)
+
+            await page.setSearchObject({ q: "x" })
+            expect(page.view.read("filterIsActive")).toBe(true)
         })
     })
 

@@ -224,6 +224,11 @@ A filter edits the view's search object. `useFilter` tells whether it filters (`
 `Constructor`, or of `DefaultSearchObject`, holds a value other than `null`, `undefined` or an empty array) and hands
 the view a new one: `handleUpdate` a shallow copy, `handleReset` one with every key `undefined`, each followed by
 `onFilter`. `handleFilter` calls `onFilter` alone, and `handleToggle` calls `onToggleAdv`, for an advanced filter.
+
+The handlers read the search object of the last render. An edit and an update in one event hand the edited object
+to `handleUpdate(next)`: `onChange` gets a copy of it, and `onFilter` gets `next` itself. Without `next`,
+`handleUpdate` re-sends what the last render held, which does not have the edit yet; as an event handler, bind it as
+`() => filter.handleUpdate()`. After `handleReset`, `onFilter`'s argument is the search object before the reset.
 `onChange` → `setSearchObject` assigns the view's box at once, so `onFilter` runs the search from the view, not
 from the argument it is handed:
 
@@ -245,6 +250,11 @@ function ProductFilter({
         "form",
         { onSubmit: (e) => (e.preventDefault(), filter.handleFilter()) },
         h("input", { value: view.searchObject.q ?? "", onChange: (e) => view.setSearchObject({ ...view.searchObject, q: e.target.value }) }),
+        h("select", {
+            value: view.searchObject.categoryId?.[0] ?? "",
+            // an edit that searches at once: the edited object goes to handleUpdate
+            onChange: (e) => filter.handleUpdate({ ...view.searchObject, categoryId: e.target.value ? [Number(e.target.value)] : undefined }),
+        }),
         h("button", { type: "submit" }, "Search"),
         filter.filterIsActive && h("button", { type: "button", onClick: filter.handleReset }, "Clear")
     )
