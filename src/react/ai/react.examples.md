@@ -91,39 +91,57 @@ sends it elsewhere.
 ## A form in a modal
 
 ```ts
-import { useModalForm } from "@regira/modules/react"
+import { useForm, useModalForm, type SaveResult } from "@regira/modules/react"
 
-function ProductModalButton({ product, onSaved }: { product?: Product; onSaved(p?: Product): void }) {
+type EditorProps = {
+    product: Product
+    onSave(result: SaveResult<Product>): void
+    onRemove(item: Product): void
+    onCancel(arg: { canceled: Product; original?: Product }): void
+}
+// `isPopup`: an insert stays where it is — the modal closes, the route does not move to the new item
+function ProductEditor({ product, onSave, onRemove, onCancel }: EditorProps) {
+    const form = useForm({ service, value: product, isPopup: true, onSave, onRemove, onCancel })
+    return h(
+        "form",
+        { onSubmit: (e) => (e.preventDefault(), void form.handleSubmit()) },
+        h("input", { value: form.item.title, onChange: (e) => form.update((item) => (item.title = e.target.value)) }),
+        h("button", { disabled: form.feedback.isPending }, "Save"),
+        h("button", { type: "button", onClick: () => void form.handleRemove() }, "Delete"),
+        h("button", { type: "button", onClick: form.handleCancel }, "Cancel"),
+        form.feedback.message
+    )
+}
+
+function ProductList({ rows, reload }: { rows: Array<Product>; reload(): void }) {
     const modal = useModalForm({
         service,
-        value: product, // none: `open` makes a new Product from `itemDefaults`
-        itemDefaults: { isActive: true },
+        itemDefaults: { isActive: true }, // what `open()` without an item starts a new Product with
         closeOnSave: true,
         closeOnCancel: true,
-        onChange: onSaved,
+        closeOnDelete: true,
+        onSave: reload,
+        onRemove: reload,
     })
     return h(
-        "span",
+        "div",
         null,
-        h("button", { onClick: () => void modal.open() }, product ? "Edit" : "New"),
+        // the row goes to `open` itself: a `value` set in this same handler would only arrive on the next render
+        rows.map((row) => h("button", { key: row.id, onClick: () => void modal.open(row) }, row.$title)),
+        h("button", { onClick: () => void modal.open() }, "New"),
         modal.isOpen &&
             h(
                 "dialog",
                 { open: true },
-                // the hosted form answers into the modal, which passes it on and closes as the flags say
-                h(ProductForm, {
-                    product: modal.item,
-                    isPopup: true,
-                    onSave: modal.handleSave,
-                    onRemove: modal.handleRemove,
-                    onCancel: modal.handleCancel,
-                })
+                // the form answers into the modal, which passes it on and closes as the flags say
+                h(ProductEditor, { product: modal.item, onSave: modal.handleSave, onRemove: modal.handleRemove, onCancel: modal.handleCancel })
             )
     )
 }
 ```
 
-A failed fetch on `open` shows on the app's feedback (`useAppFeedback()`), or on `feedback` when one is passed.
+A failed fetch on `open` shows on the app's feedback (`useAppFeedback()`), or on `feedback` when one is passed. A
+modal over one fixed item passes it as `value` and calls `modal.open()`.
 
 ## Reload after sign-in
 

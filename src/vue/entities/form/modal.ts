@@ -1,6 +1,7 @@
 import { unref, type Ref, getCurrentInstance } from "vue"
 import { type FeedbackOut } from "../../ui"
 import type { IEntity, IEntityService, SaveResult } from "../../../core/entities/abstractions"
+import type { FeedbackSink } from "../../../core/feedback/feedback"
 import { createModalForm, type ModalFormEvent, type ModalItemDefaults } from "../../../core/entities/form/modal"
 import { vueBox } from "../../box"
 import type { FormEmits, FormProps } from "./form"
@@ -51,8 +52,16 @@ export function useModalForm<T extends IEntity>({
     emit,
     feedback,
 }: FormModalIn<T>): FormModalOut<T> {
-    // the app's `$feedback` when none is passed, resolved here: only a component's setup reaches its app
-    const sink = feedback ?? (getCurrentInstance()?.appContext.config.globalProperties.$feedback as FeedbackOut)
+    // only a component's setup reaches its app; its `$feedback` is read when a failure is reported, so one installed or
+    // replaced after setup is the one used
+    const app = getCurrentInstance()
+    const target = () => feedback ?? (app?.appContext.config.globalProperties.$feedback as FeedbackOut)
+    const sink: FeedbackSink = {
+        pending: (msg) => target().pending(msg),
+        success: (msg) => target().success(msg),
+        fail: (msg, errors) => target().fail(msg, errors),
+        reset: () => target().reset(),
+    }
 
     const modal = createModalForm<T>({
         box: vueBox,
@@ -74,7 +83,8 @@ export function useModalForm<T extends IEntity>({
         feedback,
 
         close: modal.close,
-        open: modal.open,
+        // never hands an argument on: `@click="open"` passes the click event
+        open: () => modal.open(),
 
         handleSave: modal.handleSave,
         handleRemove: modal.handleRemove,

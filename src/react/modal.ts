@@ -1,4 +1,4 @@
-import { useMemo } from "react"
+import { useEffect, useMemo, useState } from "react"
 import type { FeedbackError } from "../core/feedback/errors"
 import type { FeedbackSink } from "../core/feedback/feedback"
 import type { IEntity } from "../core/entities/abstractions/IEntity"
@@ -16,9 +16,27 @@ import { useController, useLatest } from "./box"
 import { toEmit } from "./events"
 import { useRegira } from "./provider"
 
+/** whether the component is mounted: an answer that settles after it unmounted calls no callback, as Vue drops its emits */
+function useMounted(): { current: boolean } {
+    const [mounted] = useState(() => ({ current: false }))
+    useEffect(() => {
+        mounted.current = true
+        return () => void (mounted.current = false)
+    }, [mounted])
+    return mounted
+}
+/** `toEmit`, dropping what arrives once the component unmounted */
+function mountedEmit(latest: { current: object }, mounted: { current: boolean }) {
+    const emit = toEmit(latest)
+    return (event: string, ...args: Array<unknown>) => void (mounted.current && emit(event, ...args))
+}
+
 export type ModalFormIn<T extends IEntity> = {
     service: IEntityService<T>
-    /** the item `open` opens, read when it runs; none opens a new one */
+    /**
+     * the item `open` opens, read when it runs from the latest committed render; none opens a new one. A handler that
+     * picks the item and opens it in one go passes it to `open(item)` instead.
+     */
     value?: T
     /** values a new item starts with, or a function that finishes the item `open` fetched */
     itemDefaults?: ModalItemDefaults<T>
@@ -41,9 +59,16 @@ export type ModalFormOut<T extends IEntity> = {
     item: T
     isOpen: boolean
     setItem(newItem: T): void
-    /** edits the item in place — `update((item) => (item.title = value))` — and re-renders; never copy it with a spread */
+    /**
+     * edits the item in place — `update((item) => (item.title = value))` — and re-renders; never copy it with a spread.
+     * Does nothing before the first open, when there is no item.
+     */
     update(change: (item: T) => void): void
-    open(): Promise<void>
+    /**
+     * opens `item`, or `value` when none is given. Call it from a handler (`() => modal.open(row)`), not as one:
+     * `onClick={modal.open}` would open the click event.
+     */
+    open: (item?: T) => Promise<void>
     close(): void
     handleSave(result: SaveResult<T>): void
     handleRemove(): void
@@ -59,6 +84,7 @@ export type ModalFormOut<T extends IEntity> = {
 export function useModalForm<T extends IEntity>(input: ModalFormIn<T>): ModalFormOut<T> {
     const regira = useRegira()
     const latest = useLatest(input)
+    const mounted = useMounted()
 
     const [modal, version] = useController((box) => {
         // the feedback of the latest render, else the app's: the controller keeps this one sink
@@ -71,7 +97,7 @@ export function useModalForm<T extends IEntity>(input: ModalFormIn<T>): ModalFor
             closeOnSave: () => latest.current.closeOnSave,
             closeOnCancel: () => latest.current.closeOnCancel,
             closeOnDelete: () => latest.current.closeOnDelete,
-            emit: toEmit(latest) as (...event: ModalFormEvent<T>) => void,
+            emit: mountedEmit(latest, mounted) as (...event: ModalFormEvent<T>) => void,
             feedback: {
                 pending: (msg: string) => sink().pending(msg),
                 success: (msg: string) => sink().success(msg),
@@ -80,6 +106,8 @@ export function useModalForm<T extends IEntity>(input: ModalFormIn<T>): ModalFor
             },
         })
     })
+    // one identity across renders, as every action has
+    const [open] = useState(() => (item?: T) => modal.open(item))
 
     return useMemo(
         () => ({
@@ -87,17 +115,18 @@ export function useModalForm<T extends IEntity>(input: ModalFormIn<T>): ModalFor
             isOpen: modal.isOpen.value,
             setItem: modal.setItem,
             update(change: (item: T) => void) {
+                if (modal.item.value == null) return
                 change(modal.item.value)
                 modal.item.value = modal.item.value
             },
-            open: modal.open,
+            open,
             close: modal.close,
             handleSave: modal.handleSave,
             handleRemove: modal.handleRemove,
             handleCancel: modal.handleCancel,
             controller: modal,
         }),
-        [modal, version]
+        [modal, version, open]
     )
 }
 
@@ -129,6 +158,7 @@ export type OwnedModalOut<T extends IEntity & { id: number }> = {
  */
 export function useOwnedModal<T extends IEntity & { id: number }>(Entity: { new (): T }, input: OwnedModalIn<T>): OwnedModalOut<T> {
     const latest = useLatest(input)
+    const mounted = useMounted()
 
     const [modal, version] = useController((box) =>
         createOwnedModal<T>({
@@ -136,7 +166,7 @@ export function useOwnedModal<T extends IEntity & { id: number }>(Entity: { new 
             Entity,
             modelValue: () => latest.current.value,
             itemDefaults: () => latest.current.itemDefaults,
-            emit: toEmit(latest) as (...event: OwnedModalEvent<T>) => void,
+            emit: mountedEmit(latest, mounted) as (...event: OwnedModalEvent<T>) => void,
         })
     )
 

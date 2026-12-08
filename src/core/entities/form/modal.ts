@@ -35,8 +35,11 @@ export type ModalFormInput<T extends IEntity> = {
 export type ModalForm<T extends IEntity> = {
     item: Box<T>
     isOpen: Box<boolean>
-    /** a new item with the defaults when there is no model; a saved one fetched again, archived included */
-    open(): Promise<void>
+    /**
+     * a new item with the defaults when there is no model; a saved one fetched again, archived included. `model` opens
+     * that item in place of the owner's.
+     */
+    open(model?: T): Promise<void>
     close(): void
     setItem(newItem: T): void
     handleSave(result: SaveResult<T>): void
@@ -65,8 +68,8 @@ export function createModalForm<T extends IEntity>({
         emit("close", item.value)
         isOpen.value = false
     }
-    async function open() {
-        let itemValue = model()
+    async function open(given?: T) {
+        let itemValue = given ?? model()
         try {
             const defaults = itemDefaults()
             const defaultValues = typeof defaults !== "function" ? deepCopy(defaults || {}) : {}

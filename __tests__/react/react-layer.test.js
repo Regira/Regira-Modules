@@ -16,6 +16,7 @@ import {
     useRouteOverview,
     useDetails,
     useListItemInput,
+    useModalForm,
     usePooledEntity,
     createStore,
     PoolCache,
@@ -662,5 +663,61 @@ describe("routing", () => {
         expect(routeAllows(matchRoutes(routes, "/admin/reports"), auth([]))).toBe(false)
         expect(routeAllows(matchRoutes(routes, "/admin/reports"), auth(["admin"]))).toBe(true)
         expect(routeAllows(matchRoutes(routes, "/admin/open"), auth([]))).toBe(true)
+    })
+})
+
+describe("useModalForm", () => {
+    function modalOn(input, options) {
+        const probe = { state: undefined }
+        function Modal() {
+            probe.state = useModalForm(input)
+            return h("span", null, probe.state.item?.$title ?? "")
+        }
+        const page = render([Modal], options)
+        return { ...page, probe }
+    }
+
+    test("under StrictMode it calls back while mounted, and an answer after unmount calls nothing", async () => {
+        const service = heldService()
+        const onOpen = vi.fn()
+        const page = modalOn({ service, value: product({ id: 7 }), onOpen })
+
+        void page.probe.state.open()
+        service.calls.details[0].resolve(product({ id: 7, title: "seven" }))
+        await flush()
+        expect(onOpen).toHaveBeenCalledTimes(1)
+
+        void page.probe.state.open()
+        page.root.unmount()
+        service.calls.details[1].resolve(product({ id: 7, title: "late" }))
+        await flush()
+        expect(onOpen).toHaveBeenCalledTimes(1)
+    })
+
+    test("`update` edits the opened item in place and re-renders; before the first open it does nothing", async () => {
+        const service = heldService()
+        const page = modalOn({ service }, { strict: false })
+        const change = vi.fn()
+
+        page.probe.state.update(change)
+        expect(change).not.toHaveBeenCalled()
+
+        await page.probe.state.open()
+        const opened = page.probe.state.item
+        page.probe.state.update((item) => (item.title = "edited"))
+
+        expect(page.text()).toBe("edited")
+        expect(page.probe.state.item).toBe(opened)
+    })
+
+    test("`setItem` replaces the item, and `open` keeps one identity across renders", async () => {
+        const page = modalOn({ service: heldService() }, { strict: false })
+        const open = page.probe.state.open
+        await open()
+
+        page.probe.state.setItem(product({ id: 3, title: "three" }))
+
+        expect(page.text()).toBe("three")
+        expect(page.probe.state.open).toBe(open)
     })
 })

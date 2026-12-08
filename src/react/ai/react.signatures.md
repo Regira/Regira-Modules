@@ -422,7 +422,10 @@ export declare function useForm<T extends IEntity, F extends FeedbackSink = Feed
 export type ModalItemDefaults<T extends IEntity> = Record<string, unknown> | object | ((item: T) => Promise<T>)
 export type ModalFormIn<T extends IEntity> = {
     service: IEntityService<T>
-    /** the item `open` opens, read when it runs; none opens a new one */
+    /**
+     * the item `open` opens, read when it runs from the latest committed render; none opens a new one. A handler that
+     * picks the item and opens it in one go passes it to `open(item)` instead.
+     */
     value?: T
     /** values a new item starts with, or a function that finishes the item `open` fetched */
     itemDefaults?: ModalItemDefaults<T>
@@ -445,9 +448,16 @@ export type ModalFormOut<T extends IEntity> = {
     item: T
     isOpen: boolean
     setItem(newItem: T): void
-    /** edits the item in place — `update((item) => (item.title = value))` — and re-renders; never copy it with a spread */
+    /**
+     * edits the item in place — `update((item) => (item.title = value))` — and re-renders; never copy it with a spread.
+     * Does nothing before the first open, when there is no item.
+     */
     update(change: (item: T) => void): void
-    open(): Promise<void>
+    /**
+     * opens `item`, or `value` when none is given. Call it from a handler (`() => modal.open(row)`), not as one:
+     * `onClick={modal.open}` would open the click event.
+     */
+    open: (item?: T) => Promise<void>
     close(): void
     handleSave(result: SaveResult<T>): void
     handleRemove(): void

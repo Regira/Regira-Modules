@@ -1,4 +1,5 @@
 import { describe, test, expect, vi, afterEach } from "vitest"
+import { ref } from "vue"
 import { ArchivedFilter } from "../../src/core/entities/abstractions/ISearchObject"
 import { runOn } from "./drivers"
 
@@ -248,6 +249,67 @@ runOn(["core", "vue", "react"], "modal form", (driver) => {
             expect(events[0][1].$title).toBe("fetched 7")
             expect(view.read("isOpen")).toBe(false)
         })
+    })
+})
+
+// `open(item)` is the core's and React's: a React handler that picks a row cannot hand it over as `value` in time
+runOn(["core", "react"], "modal form opened with an item", (driver) => {
+    test("`open(item)` opens that item in place of the owner's", async () => {
+        const service = modelService()
+        const page = await driver.modalForm({ service, props: { model: new Model(7) }, feedback: recording() })
+        mounted.push(page)
+
+        await page.view.call("open", new Model(9))
+
+        expect(service.calls.details.map(([id]) => id)).toEqual([9])
+        expect(page.view.read("item").title).toBe("fetched 9")
+    })
+})
+
+runOn(["vue"], "modal form, Vue's inputs", (driver) => {
+    async function modal(props) {
+        const service = modelService()
+        const page = await driver.modalForm({ service, props: { model: undefined, ...props }, feedback: recording() })
+        mounted.push(page)
+        return { ...page, service }
+    }
+
+    test("`open` bound as a click handler ignores the event", async () => {
+        const { view, service } = await modal({ model: new Model(7) })
+
+        await view.call("open", new MouseEvent("click"))
+
+        expect(service.calls.details.map(([id]) => id)).toEqual([7])
+    })
+
+    test("the app's `$feedback` is read when a fetch fails, so one replaced after setup is used", async () => {
+        vi.spyOn(console, "error").mockImplementation(() => {})
+        const service = {
+            ...modelService(),
+            details: async () => {
+                throw failing(403)
+            },
+        }
+        const page = await driver.modalForm({ service, props: { model: new Model(7) } })
+        mounted.push(page)
+        const replaced = recording()
+
+        page.setAppFeedback(replaced)
+        await page.view.call("open")
+
+        expect(page.appFailures).toEqual([])
+        expect(replaced.failures).toEqual([["Fetching row failed", "Not allowed"]])
+    })
+
+    test("a Ref `itemDefaults` is read when `open` runs", async () => {
+        const itemDefaults = ref({ title: "first" })
+        const { view, service } = await modal({ itemDefaults })
+
+        itemDefaults.value = { title: "second" }
+        await view.call("open")
+
+        expect(service.calls.newEntity).toEqual([{ title: "second" }])
+        expect(view.read("item").title).toBe("second")
     })
 })
 

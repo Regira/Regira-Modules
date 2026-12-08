@@ -272,7 +272,8 @@ export function mountsFor(view) {
                 useModalForm({
                     entityService: service,
                     model: toRef(reactiveProps, "model"),
-                    itemDefaults: reactiveProps.itemDefaults,
+                    // as given: a Ref stays a Ref, which reactive() would unwrap
+                    itemDefaults: props.itemDefaults,
                     closeOnSave: reactiveProps.closeOnSave,
                     closeOnCancel: reactiveProps.closeOnCancel,
                     closeOnDelete: reactiveProps.closeOnDelete,
@@ -280,13 +281,16 @@ export function mountsFor(view) {
                     feedback,
                 })
             )
-            const plugin = { install: (app) => void (app.config.globalProperties.$feedback = $feedback) }
+            let installed
+            const plugin = { install: (app) => void ((installed = app), (app.config.globalProperties.$feedback = $feedback)) }
             const mounted = await mount([probe.component], { plugins: [plugin] })
             return {
                 ...mounted,
                 view: view(probe.state),
                 events,
                 appFailures,
+                /** replaces the app's `$feedback` after the component's setup */
+                setAppFeedback: (sink) => void (installed.config.globalProperties.$feedback = sink),
                 setModel: async (model) => ((reactiveProps.model = model), await nextTick()),
             }
         },

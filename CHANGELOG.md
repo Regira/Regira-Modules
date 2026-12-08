@@ -8,18 +8,15 @@ heading.
 ## Unreleased
 
 - `react`: New, experimental: `@regira/modules/react`, React 19 hooks over the same controllers the Vue composables
-  wrap — `useSearchView`, `useListView`, `useOverviewCore`, `useRouteOverview`, `useDetails`, `useForm`, the
-  owned-collection editors, `usePooledEntity` with `createStore` / `defineEntityStore`, `useFeedback`, `useLang`,
-  `useAuth`, `useOnAuthenticated` and the four auth forms. `createRegira({ router, lang, auth })` holds the app-wide
+  wrap — `useSearchView`, `useListView`, `useOverviewCore`, `useRouteOverview`, `useDetails`, `useForm`, the modal
+  forms `useModalForm` (with `open(item)` for a row a handler picks) and `useOwnedModal`, the owned-collection
+  editors, `usePooledEntity` with `createStore` / `defineEntityStore`, `useFeedback`, `useLang`, `useAuth`,
+  `useOnAuthenticated` and the four auth forms. `createRegira({ router, lang, auth })` holds the app-wide
   state, `start()` installs auth in the Vue plugin's order, and `RegiraProvider` hands it down. Routes carry Vue's
   route names in their `handle` (`entityRoutes`, `useNavigateByName`), and a guard checks `allowAnonymous`,
   `permissions` and `policy` after each navigation; `start()` rejects when the router has no `forbidden` route for it,
   and `dispose()` undoes `start()`, the axios interceptors included. Needs React Router 8 with a data router. `react`, `react-dom` and
   `react-router` are optional peers, so a Vue app installs none of them. No UI kit.
-- `react`: `useModalForm` and `useOwnedModal`, the counterparts of Vue's `useModal` and `useOwnedModal`: open a new
-  item with its defaults or fetch a saved one (archived included), report a failed fetch to the app's feedback, and
-  close on save, cancel or delete as the flags say. The Vue composables now wrap the same core controllers; their API
-  and behaviour are unchanged.
 - Guides — **security:** the sign-up section says a taken name answers `200`, as a new one does: the API's anonymous
   `POST users` override and its `users/sign-up` action both map `DuplicateUserName` to `200`, so a stranger cannot
   learn which addresses are registered. It said a taken name answers `400`, which the page could show as "name taken".

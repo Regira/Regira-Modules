@@ -54,11 +54,14 @@ keeps `handle` on the route and lazy-loads its `Component`.
 
 `useModalForm({ service, value, itemDefaults, closeOnSave, closeOnCancel, closeOnDelete, feedback?, on… })` is Vue's
 `useModal`: `open()` makes a new item from `itemDefaults` when `value` is empty, or fetches the saved one again
-(archived included); a function `itemDefaults` finishes the item after the fetch instead. A failed fetch goes to
+(archived included). `open(item)` opens that item instead — use it when a handler picks the row and opens it in one go,
+because `value` is read from the latest committed render; call it as `() => modal.open(row)`, never `onClick:
+modal.open` (it would open the click event); a function `itemDefaults` finishes the item after the fetch instead. A failed fetch goes to
 `feedback` (the app's by default) and leaves the modal shut. Wire the hosted form's `onSave` / `onRemove` / `onCancel`
 to `modal.handleSave` / `handleRemove` / `handleCancel`; they call `onSave` + `onChange`, `onRemove`, `onCancel` and
 close per the `closeOn…` flags (a cancel without `closeOnCancel` calls nothing). `onOpen(item, setItem)` runs after
-each open. Render the dialog yourself from `modal.isOpen` and `modal.item` — there is no modal component.
+each open. Render the dialog yourself from `modal.isOpen` and `modal.item` — there is no modal component — and give the hosted
+`useForm` `isPopup: true`, or saving a new item navigates the page to it.
 
 `useOwnedModal(Entity, { value, itemDefaults, onChange, onSave, onCancel })` edits a copy of an item its owner keeps
 (no server call): `handleOpen`, `handleCancel`, `handleSubmit` (`isNew` when `id == 0`).
