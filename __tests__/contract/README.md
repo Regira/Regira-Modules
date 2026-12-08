@@ -27,6 +27,8 @@ controller, so the layers cannot drift apart.
 | `describers.test.js`         | the registry of entity types, and the default namespace both layers share                                                             |
 | `lang.test.js`               | `createLangState` / `useLang`                                                                                                         |
 | `auth.test.js`               | `createAuthState`, `createOnAuthenticated`, `routeAllows`, the login and password forms / the auth store and their `use…` composables |
+| `details-route.test.js`      | the details page's route-naming rules (`isFormName`, `overviewNameOf`, `isOverviewPath`, …) / `useDetails` (Vue) and `useDetailsRoute` (React) |
+| `online.test.js`             | the shared online source (`sharedOnline`) / `useOnlineChecker` (Vue) and `useOnline` (React)                                          |
 | `lifecycle.test.js`          | what a mounted view does over its life, on the framework drivers                                                                      |
 | `drivers.test.js`            | the core driver's own guard                                                                                                           |
 
@@ -72,7 +74,7 @@ A driver reads values; it cannot see whether a view would update. That is the fr
 wiring `createRegira` and `start` do. Vue's stays under `__tests__/vue`: `box.test.js` holds `vueBox` to what `ref()` does, `entities/overview-reactivity.test.js` checks
 that the overview's state, its `hasMore` and its feedback react, and `lang/lang-reactivity.test.js` that a language
 switch re-renders, and `auth/store-reactivity.test.js` that what reads the auth store updates, and what pinia makes of
-its members. The lifecycle scenarios render what the details page, the route overview and a collection editor
+its members, and `online/online-checker.test.js` that the online ref is reactive. The lifecycle scenarios render what the details page, the route overview and a collection editor
 show, so a wrapper that stopped reacting there fails them too.
 
 ## Where every existing test belongs
@@ -115,6 +117,7 @@ about Vue itself (rendering, SSR, plugins, `globalProperties`, `_template` compo
 | `vue/auth/validate-token.test.js`               | 3     | logic     |                   | stays                                                                                                                            |
 | `vue/box.test.js`                               | 12    | vue-only  |                   | stays                                                                                                                            |
 | `vue/entities/archived-query.test.js`           | 8     | logic     |                   | stays                                                                                                                            |
+| `vue/entities/details-route.test.js`            | 2     | vue-only  | details route     | stays: the way back through vue-router's `history.state.back`; the naming rules are `details-route.test.js`                       |
 | `vue/entities/details-feedback.test.js`         | 7     | scenario  | details           | ported to `details.test.js`                                                                                                      |
 | `vue/entities/form-failures.test.js`            | 42    | mixed     | form              | 19 scenario ported to `form.test.js`; the 23 `toFeedbackError` logic tests are `vue/ui/feedback-errors.test.js`                  |
 | `vue/entities/form-insert-route.test.js`        | 3     | mixed     | form              | a popup or an update staying put ported to `form.test.js`; 2 vue-only (the route vue-router builds) stay                         |
@@ -137,6 +140,7 @@ about Vue itself (rendering, SSR, plugins, `globalProperties`, `_template` compo
 | `vue/http/query-date.test.js`                   | 7     | logic     |                   | stays                                                                                                                            |
 | `vue/lang/format-text.test.js`                  | 4     | logic     |                   | stays; the lang scenarios are `lang.test.js`                                                                                     |
 | `vue/lang/lang-reactivity.test.js`              | 2     | vue-only  | lang              | stays: what the drivers cannot see                                                                                               |
+| `vue/online/online-checker.test.js`             | 4     | mixed     | online            | the browser's events and a navigator without `onLine` ported to `online.test.js`; 4 vue-only stay (lazy wiring, one ref, the plugin, the ref following the core source) |
 | `vue/ui/app-feedback.test.js`                   | 3     | vue-only  |                   | stays                                                                                                                            |
 | `vue/ui/autocomplete.test.js`                   | 27    | vue-only  |                   | stays                                                                                                                            |
 | `vue/ui/confirm-button.test.js`                 | 6     | vue-only  |                   | stays                                                                                                                            |

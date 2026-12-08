@@ -1,12 +1,15 @@
-import { useEffect, useMemo, useRef } from "react"
-import { useMatches } from "react-router"
+import { useEffect, useMemo, useRef, useState } from "react"
+import { matchPath, useMatches } from "react-router"
 import type { FeedbackSink, FeedbackState } from "../core/feedback/feedback"
 import type { IEntity } from "../core/entities/abstractions/IEntity"
 import type { IEntityService } from "../core/entities/abstractions/IEntityService"
 import { createDetails, isOtherItem, type Details, type DetailsRoute } from "../core/entities/details/details"
 import { useController, useLatest } from "./box"
 import { feedbackView, type FeedbackView } from "./feedback"
-import { pageOf } from "./route"
+import { ficheNameOf, isFicheName, isFormName, isOverviewPath, overviewNameOf } from "../core/entities/details/route-names"
+import { pageOf, pathByName, routeNames } from "./route"
+import { useRegira } from "./provider"
+import { backOf } from "./regira"
 
 export type DetailsOut<T extends IEntity, F extends FeedbackSink = FeedbackView> = {
     item: T | undefined
@@ -63,8 +66,8 @@ export function useDetails<T extends IEntity, F extends FeedbackSink = FeedbackV
             // what `isNew()` reads, as this render has it
             isNew: routeId === "new",
             page,
-            isForm: !!page?.includes("Form"),
-            isFiche: !!page?.includes("Fiche"),
+            isForm: isFormName(page),
+            isFiche: isFicheName(page),
             isLoading: details.isLoading.value,
             feedback: (feedback ?? feedbackView(details.feedback as FeedbackState)) as F,
             load: details.load,
@@ -72,4 +75,65 @@ export function useDetails<T extends IEntity, F extends FeedbackSink = FeedbackV
         }),
         [details, version, routeId, page, feedback]
     )
+}
+
+export type DetailsRouteOut = {
+    /** the page's route name: `${key}Form`, `${key}Fiche` */
+    page: string | undefined
+    /** the page is a form: its route name contains "Form" */
+    isForm: boolean
+    /** the page is a fiche: its route name contains "Fiche" */
+    isFiche: boolean
+    /** the router has a fiche for this entity: a route named like the page with "Form" made "Fiche" */
+    hasFiche: boolean
+    /**
+     * Where a "back to the list" link goes: the entry the app came from when that is an overview page — its query
+     * string kept, so the list shows as it was left — and else the overview route named like the page with
+     * "Form" / "Fiche" made "Overview", its params filled from the page's. `undefined` when the router has no such route.
+     */
+    overviewPath: string | undefined
+}
+
+/**
+ * What a details page reads of its route: whether it is the form or the fiche, whether a fiche exists, and the way
+ * back to the overview. The names are the routes' `handle.name`s, as `entityRoutes` gives them; needs a
+ * `RegiraProvider` whose regira has the router. The entry the app came from is the one before the current entry when
+ * the page mounted, as far as the regira's router has seen; after a reload it does not know it, and the overview
+ * route is the way back.
+ */
+export function useDetailsRoute(): DetailsRouteOut {
+    const regira = useRegira()
+    const { router } = regira
+    if (!router) throw new Error("useDetailsRoute reads the routes of the regira's router: createRegira({ router }) was given none")
+    const matches = useMatches()
+    const page = pageOf(matches)
+    const params = matches[matches.length - 1]?.params ?? {}
+    // read once, on mount, as Vue's useDetails reads the back entry in setup: moving to another item keeps the way back
+    const [back] = useState(() => backOf(regira)?.back())
+    const paramsKey = JSON.stringify(params)
+
+    return useMemo(() => {
+        const names = routeNames(router.routes)
+        const ficheName = ficheNameOf(page)
+        const routes = [...names].map(([name, path]) => ({ name, path }))
+        const isOverview = isOverviewPath(back, routes, (pattern, path) => matchPath(pattern, path) != null)
+        return {
+            page,
+            isForm: isFormName(page),
+            isFiche: isFicheName(page),
+            hasFiche: ficheName != null && names.has(ficheName),
+            overviewPath: isOverview ? back : defaultOverview(),
+        }
+        function defaultOverview() {
+            const name = overviewNameOf(page)
+            if (name == null || !names.has(name)) return undefined
+            try {
+                return pathByName(router!.routes, { name, params })
+            } catch {
+                // a param the overview needs that the page lacks
+                return undefined
+            }
+        }
+        // the params by value: the matches are new objects on every navigation
+    }, [router, page, back, paramsKey])
 }

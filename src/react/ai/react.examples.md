@@ -123,6 +123,31 @@ function ProductForm({ service, product, onSaved }: { service: ProductService; p
 After an insert the form replaces `/products/new/edit` with the saved item's URL; `afterInsertRoute: (saved) => …`
 sends it elsewhere.
 
+The page around the form and the fiche links back to the list the user came from, filters and page kept:
+
+```ts
+import { Link, Outlet } from "react-router"
+import { useDetailsRoute, useOnline } from "@regira/modules/react"
+
+export function ProductDetails() {
+    const { isForm, hasFiche, overviewPath } = useDetailsRoute()
+    const { isOnline } = useOnline()
+    return h(
+        "section",
+        null,
+        h(
+            "nav",
+            null,
+            overviewPath && h(Link, { to: overviewPath }, "Back to the list"),
+            isForm && hasFiche && h(Link, { to: "../details" }, "View")
+        ),
+        !isOnline && h("p", null, "Offline: changes cannot be saved"),
+        h(Outlet)
+    )
+}
+// entityRoutes(config, { Overview: ProductOverview, Details: ProductDetails, Fiche: ProductFiche, Form: ProductPage })
+```
+
 ## A form in a modal
 
 ```ts

@@ -4,6 +4,7 @@ import { useFeedback, type FeedbackOut } from "../../ui/feedback"
 import type { IEntity } from "../../../core/entities/abstractions/IEntity"
 import type { IEntityService } from "../../../core/entities/abstractions/IEntityService"
 import { createDetails, isOtherItem } from "../../../core/entities/details/details"
+import { ficheNameOf, isFicheName, isFormName, isOverviewPath, overviewNameOf } from "../../../core/entities/details/route-names"
 import { vueBox } from "../../box"
 
 export type DetailsOut<T extends IEntity> = {
@@ -32,37 +33,22 @@ export function useDetails<T extends IEntity>(entityService: IEntityService<T>, 
     const isLoading = details.isLoading as Ref<boolean>
 
     function getOverviewUrl() {
-        function isOverviewUrl(url?: string) {
-            if (!url) {
-                return false
-            }
-
-            // remove queryString
-            const queryStartLocation = url.indexOf("?")
-            if (queryStartLocation > -1) {
-                url = url.substring(0, queryStartLocation)
-            }
-            return router.options.routes.some((r) => r.path == url && r.name?.toString().includes("Overview"))
-        }
-        function getDefaultOverviewRoute() {
-            const currentRoute = router.currentRoute.value
-            return router.options.routes.find((r) => r.name == currentRoute.name?.toString().replace(/Form|Fiche/, "Overview"))
-        }
-
         const prevUrl = router.options.history.state.back?.toString()
-        const isPrevUrlOverview = isOverviewUrl(prevUrl)
-
-        return isPrevUrlOverview ? prevUrl : getDefaultOverviewRoute()
+        if (isOverviewPath(prevUrl, router.options.routes)) {
+            return prevUrl
+        }
+        // the default overview route
+        const overviewName = overviewNameOf(router.currentRoute.value.name?.toString())
+        return router.options.routes.find((r) => r.name == overviewName)
     }
 
     const overviewUrl = getOverviewUrl()
-    const isForm = computed(() => !!router.currentRoute.value.name?.toString().includes("Form"))
-    const isFiche = computed(() => !!router.currentRoute.value.name?.toString().includes("Fiche"))
-    const hasFiche = computed(() =>
-        router.options.routes
-            .flatMap((r) => [r, ...(r.children || [])])
-            .some((r) => r.name == router.currentRoute.value.name?.toString().replace("Form", "Fiche"))
-    )
+    const isForm = computed(() => isFormName(router.currentRoute.value.name?.toString()))
+    const isFiche = computed(() => isFicheName(router.currentRoute.value.name?.toString()))
+    const hasFiche = computed(() => {
+        const ficheName = ficheNameOf(router.currentRoute.value.name?.toString())
+        return router.options.routes.flatMap((r) => [r, ...(r.children || [])]).some((r) => r.name == ficheName)
+    })
 
     watch(router.currentRoute, async (newRoute, oldRoute) => {
         if (isOtherItem({ name: newRoute.name, id: newRoute.params.id }, { name: oldRoute.name, id: oldRoute.params.id })) {

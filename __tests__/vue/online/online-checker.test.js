@@ -1,8 +1,9 @@
 import { test, expect, vi, beforeEach, afterEach } from "vitest"
-import { createApp, defineComponent, h } from "vue"
+import { computed, createApp, defineComponent, h } from "vue"
 
-// One ref for the whole app: the plugin's, a component's and a service's outside setup are the same, it follows the
-// browser's online and offline events, and an app may set it itself. Each test imports the module afresh.
+// One ref for the whole app: the plugin's, a component's and a service's outside setup are the same, and it is the
+// core's shared online source seen as a ref. What the state does — the browser's events, a navigator without onLine,
+// an app setting it — is the shared scenario `__tests__/contract/online.test.js`. Each test imports the module afresh.
 let online
 beforeEach(async () => {
     vi.resetModules()
@@ -33,10 +34,18 @@ test("outside setup every call returns the same ref, which follows the browser",
     expect(isOnline.value).toBe(false)
 })
 
-test("a navigator without onLine, as on a server, counts as online", () => {
-    vi.spyOn(navigator, "onLine", "get").mockReturnValue(undefined)
+test("the ref and the core's shared source follow each other, and the ref is reactive", async () => {
+    const { sharedOnline } = await import("../../../src/core/online/online")
+    const { isOnline } = online.useOnlineChecker()
+    const seen = computed(() => isOnline.value)
 
-    expect(online.useOnlineChecker().isOnline.value).toBe(true)
+    isOnline.value = false
+    expect(sharedOnline().get()).toBe(false)
+    expect(seen.value).toBe(false)
+
+    sharedOnline().set(true)
+    expect(isOnline.value).toBe(true)
+    expect(seen.value).toBe(true)
 })
 
 test("the plugin provides that same ref, and an app may set it", () => {

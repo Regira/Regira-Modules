@@ -13,7 +13,7 @@ import type { IAuthData } from "../core/auth/AuthData"
 import { createAuthState, type AuthState } from "../core/auth/auth-state"
 import { installBearerHeader, autoLogoutOnFailedRequest, type AuthSession } from "../core/auth/auth-axios"
 import { createOnAuthenticated, type AuthSignal } from "../core/auth/on-authenticated"
-import { isAnonymous, pathByName, routeAllows, routeNames } from "./route"
+import { isAnonymous, pathByName, routeAllows, routeNames, trackBack, type BackTrail } from "./route"
 
 /** the data router an app makes with `createBrowserRouter` (or `createMemoryRouter`, `createHashRouter`) */
 export type DataRouter = ReturnType<typeof createBrowserRouter>
@@ -100,6 +100,9 @@ export const storesOf = (regira: Regira): RegiraStores => (regira as unknown as 
 /** what `onAuthenticated` watches: a hook compares it across a pause of its subscription to tell whether a token came */
 const AUTH_SIGNAL = Symbol("regira.authSignal")
 export const authSignalOf = (regira: Regira): (() => AuthSignal) => (regira as unknown as Record<symbol, () => AuthSignal>)[AUTH_SIGNAL]!
+/** the router's entry before the current one, for a details page's way back to the overview it came from */
+const BACK = Symbol("regira.back")
+export const backOf = (regira: Regira): BackTrail | undefined => (regira as unknown as Record<symbol, BackTrail | undefined>)[BACK]
 
 // The live apps' error translators, newest last: the newest is the default, and when the last app goes, the default
 // it found is handed back. One app is the usual case; a test makes and disposes many.
@@ -150,6 +153,9 @@ export function createRegira({ router, lang: langOptions, auth: authOptions }: R
     let disposed = false
     // `isRequired` reads the route: a navigation re-renders what reads auth
     if (router) stops.push(router.subscribe(() => stores.auth.notify()))
+    // made with the regira, before a RouterProvider renders the router, so it has seen every navigation a page shows
+    const trail = router ? trackBack(router) : undefined
+    if (trail) stops.push(trail.stop)
 
     const watched = {
         // an app without auth, or with auth installed disabled, has no token to wait for: nothing is gated there
@@ -292,6 +298,7 @@ export function createRegira({ router, lang: langOptions, auth: authOptions }: R
     }
     Object.defineProperty(regira, STORES, { value: stores })
     Object.defineProperty(regira, AUTH_SIGNAL, { value: authSignal })
+    Object.defineProperty(regira, BACK, { value: trail })
     return regira
 }
 

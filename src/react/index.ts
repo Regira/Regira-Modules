@@ -65,7 +65,7 @@ export {
     type RouteOverviewIn,
     type RouteOverviewOut,
 } from "./overview"
-export { useDetails, type DetailsOut } from "./details"
+export { useDetails, useDetailsRoute, type DetailsOut, type DetailsRouteOut } from "./details"
 export { useForm, type FormIn, type FormOut } from "./form"
 export { FormStates, type FormFailure } from "../core/entities/form/form"
 export { useFilter, type FilterIn, type FilterOut } from "./filter"
@@ -84,6 +84,9 @@ export {
 export { PoolCache, defaultPoolCache, createStore, defineEntityStore, usePooledEntity } from "./pooling"
 export type { IPoolHandler } from "../core/entities/pooling/pool"
 export type { IPoolCache, PoolCacheOptions } from "../core/entities/pooling/PoolCache"
+
+// online
+export { useOnline, type OnlineOut } from "./online"
 
 // auth forms
 export {
