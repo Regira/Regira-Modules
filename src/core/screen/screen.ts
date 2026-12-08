@@ -80,7 +80,10 @@ export function screenOf(
 
 /** the window's size, shared by everything that shows it */
 export type WindowSizeSource = {
-    /** the current size: the same array until the size is assigned again */
+    /**
+     * the current size: the same array until the size is assigned again. While nothing subscribes it reads the window
+     * again, so a size assigned then gives way to the window's.
+     */
     get(): IScreenSize
     /** assigns the size and tells every listener */
     set(size: IScreenSize): void
@@ -105,15 +108,18 @@ function debounce(fn: () => void, wait: number): { (): void; cancel(): void } {
 
 function createWindowSizeSource(): WindowSizeSource {
     let current = getWindowSize()
-    const listeners = new Set<(size: IScreenSize) => void>()
+    // one entry per subscription, so the same function subscribed twice is two subscribers
+    const listeners = new Set<{ listener: (size: IScreenSize) => void }>()
     let detach: (() => void) | undefined
 
     const set = (size: IScreenSize) => {
         current = size
-        listeners.forEach((listener) => listener(size))
+        // a copy: a listener subscribed during this notification hears the next one
+        ;[...listeners].forEach(({ listener }) => listener(size))
     }
-    // without the window subscription nothing keeps `current` up to date: read the window again, keeping the array
-    // while the size is the same, so a reader comparing snapshots sees no change
+    // with nobody subscribed nothing keeps `current` up to date: read the window again, keeping the array while the
+    // size is the same, so a reader comparing snapshots sees no change. Without a window there is nothing to read, and
+    // an assigned size stays.
     const refresh = () => {
         const size = getWindowSize()
         if (size[0] !== current[0] || size[1] !== current[1]) current = size
@@ -133,7 +139,7 @@ function createWindowSizeSource(): WindowSizeSource {
 
     return {
         get() {
-            if (!detach) refresh()
+            if (!listeners.size && typeof window !== "undefined") refresh()
             return current
         },
         set,
@@ -142,9 +148,10 @@ function createWindowSizeSource(): WindowSizeSource {
                 refresh()
                 detach = attach()
             }
-            listeners.add(listener)
+            const entry = { listener }
+            listeners.add(entry)
             return () => {
-                if (!listeners.delete(listener) || listeners.size) return
+                if (!listeners.delete(entry) || listeners.size) return
                 detach?.()
                 detach = undefined
             }

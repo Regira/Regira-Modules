@@ -108,6 +108,32 @@ describe("windowSizeSource", () => {
         expect(source.get()).toEqual([500, 400])
     })
 
+    test("one function subscribed twice is two subscribers: leaving once keeps the window listener", () => {
+        const remove = vi.spyOn(window, "removeEventListener")
+        const source = windowSizeSource()
+        const listener = vi.fn()
+        const first = source.subscribe(listener)
+        source.subscribe(listener)
+
+        first()
+        source.set([500, 400])
+
+        expect(remove).not.toHaveBeenCalled()
+        expect(listener).toHaveBeenCalledTimes(1)
+    })
+
+    test("a listener subscribed during a notification hears the next one, not this one", () => {
+        const source = windowSizeSource()
+        const late = vi.fn()
+        source.subscribe(() => source.subscribe(late))
+
+        source.set([500, 400])
+        expect(late).not.toHaveBeenCalled()
+
+        source.set([600, 400])
+        expect(late).toHaveBeenCalledWith([600, 400])
+    })
+
     test("without a window it reports [0, 0] and subscribes without throwing", async () => {
         vi.stubGlobal("window", undefined)
         vi.resetModules()
@@ -118,5 +144,18 @@ describe("windowSizeSource", () => {
         expect(source.get()).toBe(source.get())
         const leave = source.subscribe(() => {})
         leave()
+    })
+
+    test("without a window, a size assigned while subscribed stays", async () => {
+        vi.stubGlobal("window", undefined)
+        vi.resetModules()
+        const { windowSizeSource } = await import("../../src/core/screen/screen")
+        const source = windowSizeSource()
+        source.subscribe(() => {})
+
+        source.set([800, 600])
+
+        expect(source.get()).toEqual([800, 600])
+        expect(source.get()).toBe(source.get())
     })
 })

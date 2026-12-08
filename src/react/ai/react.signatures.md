@@ -702,7 +702,11 @@ export type PagingOut = {
     pages: Array<number>
     /** the effective button budget — half of `maxPages` below the sm breakpoint */
     visibleMaxPages: number
-    /** the current location's href on page `p`: the rest of the query stays, and page 1 drops `page` */
+    /**
+     * the current location's href on page `p`: the rest of the query stays, page 1 drops `page`, and the hash goes, as
+     * vue-router's `pagedRoute` does. The query is written as `URLSearchParams` writes it: a bare `?flag` comes back as
+     * `flag=`, and `/` as `%2F`, which decode to the same query.
+     */
     pagedHref(p: number): string
     /** hands the owner `pagingInfo` with page `p` through `onChange` */
     handleChangePage(p: number): void

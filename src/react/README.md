@@ -284,7 +284,9 @@ the Vue screen plugin's `sizes` option does.
 `usePaging` holds what the Vue `Paging` component does, and renders nothing. It hands back the page buttons around
 the current page — `pages`, `page`, `totalPages`, `firstPage`, `lastPage` — within `maxPages` buttons (9 by default),
 half of them below the sm breakpoint (`visibleMaxPages`), following the viewport. `pagedHref(p)` is the current
-location on page `p`: the rest of the query stays, and page 1 drops `page`. `handleChangePage(p)` calls `onChange` with
+location on page `p`: the rest of the query stays, page 1 drops `page`, and the hash goes, as with `pagedRoute`. It
+writes the query as `URLSearchParams` does, so a bare `?flag` comes back as `flag=` and `/` as `%2F`, where vue-router
+keeps them as they were; both decode to the same query. `handleChangePage(p)` calls `onChange` with
 `pagingInfo` and the new page; it reads the latest committed render's `pagingInfo` and `onChange`, and calls nothing
 once the component has unmounted. A `pageSize` that is not a number counts as `defaultPageSize` — give it the one the search view
 has — or `DEFAULT_PAGESIZE` (10) when left out. It reads React

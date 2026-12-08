@@ -29,7 +29,11 @@ export type PagingOut = {
     pages: Array<number>
     /** the effective button budget — half of `maxPages` below the sm breakpoint */
     visibleMaxPages: number
-    /** the current location's href on page `p`: the rest of the query stays, and page 1 drops `page` */
+    /**
+     * the current location's href on page `p`: the rest of the query stays, page 1 drops `page`, and the hash goes, as
+     * vue-router's `pagedRoute` does. The query is written as `URLSearchParams` writes it: a bare `?flag` comes back as
+     * `flag=`, and `/` as `%2F`, which decode to the same query.
+     */
     pagedHref(p: number): string
     /** hands the owner `pagingInfo` with page `p` through `onChange` */
     handleChangePage(p: number): void
@@ -65,14 +69,15 @@ export function usePaging({ pagingInfo, count, maxPages = 9, defaultPageSize, on
         [path, search]
     )
 
-    // one identity; a click after unmount hands nothing on, as Vue drops a detached component's emits
-    const [mounted] = useState(() => ({ current: false }))
+    // one identity; a click after unmount hands nothing on, as Vue drops a detached component's emits. It tracks the
+    // unmount rather than the mount, so a call from a child's effect, which runs before this one, is passed on
+    const [unmounted] = useState(() => ({ current: false }))
     useEffect(() => {
-        mounted.current = true
-        return () => void (mounted.current = false)
-    }, [mounted])
+        unmounted.current = false
+        return () => void (unmounted.current = true)
+    }, [unmounted])
     const [handleChangePage] = useState(() => (p: number) => {
-        if (!mounted.current) return
+        if (unmounted.current) return
         const { pagingInfo, onChange } = latest.current
         onChange?.({ ...pagingInfo, page: p })
     })

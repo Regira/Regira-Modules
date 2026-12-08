@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, afterEach } from "vitest"
-import { createElement as h, StrictMode, useState } from "react"
+import { createElement as h, StrictMode, useLayoutEffect, useState } from "react"
 import { createRoot } from "react-dom/client"
 import { flushSync } from "react-dom"
 import { createMemoryRouter } from "react-router"
@@ -158,6 +158,24 @@ describe("usePaging", () => {
         expect(p.state.pagedHref(2)).toBe("/things?page=2&q=lamp")
     })
 
+    test("pagedHref drops the hash, as pagedRoute does", async () => {
+        const p = paging()
+        render([h(p.Component, { key: 1 })], { path: "/things?q=lamp#details" })
+        await flush()
+
+        expect(p.state.pagedHref(2)).toBe("/things?q=lamp&page=2")
+    })
+
+    test("pagedHref writes the query as URLSearchParams does: a bare key gets an =, reserved characters are encoded", async () => {
+        const p = paging()
+        render([h(p.Component, { key: 1 })], { path: "/things?flag&q=a%26b+c%2F%C3%A9&page=3" })
+        await flush()
+
+        // vue-router's pagedRoute gives /things?flag&q=a%26b+c/%C3%A9: the same query, decoded
+        expect(p.state.pagedHref(1)).toBe("/things?flag=&q=a%26b+c%2F%C3%A9")
+        expect(p.state.pagedHref(2)).toBe("/things?flag=&q=a%26b+c%2F%C3%A9&page=2")
+    })
+
     test("pagedHref carries the router's basename", async () => {
         const p = paging()
         render([h(p.Component, { key: 1 })], { path: "/app/things?q=lamp", basename: "/app" })
@@ -195,6 +213,22 @@ describe("usePaging", () => {
 
         expect(p.state.handleChangePage).toBe(first)
         expect(calls).toEqual([["second", { page: 3, pageSize: 25 }]])
+    })
+
+    test("handleChangePage passes on a call from a child's effect, which runs before the owner's", async () => {
+        const onChange = vi.fn()
+        function Child({ change }) {
+            useLayoutEffect(() => change(4), [change])
+            return null
+        }
+        function Owner() {
+            const paging = usePaging({ pagingInfo: { page: 1, pageSize: 10 }, count: 200, onChange })
+            return h(Child, { change: paging.handleChangePage })
+        }
+        render([h(Owner, { key: 1 })])
+        await flush()
+
+        expect(onChange).toHaveBeenCalledExactlyOnceWith({ page: 4, pageSize: 10 })
     })
 
     test("handleChangePage calls nothing once the component unmounted", async () => {
