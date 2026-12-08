@@ -5,7 +5,7 @@ guess — look up here first. The core types they name (`IEntity`, `IEntityServi
 `IAuthData`, …) are in [core.signatures.md](../../core/ai/core.signatures.md).
 
 The entry also re-exports, unchanged from the core: `FeedbackStatus`, `FormStates`, and the types `Box`,
-`BoxFactory`, `FormFailure`, `ModalItemDefaults`, `IPoolHandler`, `IPoolCache`, `PoolCacheOptions`, `PreloadResult`, `ForgotPasswordOptions` and
+`BoxFactory`, `FormFailure`, `ModalItemDefaults`, `IPoolHandler`, `IPoolCache`, `PoolCacheOptions`, `ForgotPasswordOptions` and
 `RouteAccess`.
 
 ## The app: `createRegira`, the state it holds, and `AuthView`

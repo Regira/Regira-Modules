@@ -1,7 +1,8 @@
-import { test, expect, afterEach } from "vitest"
+import { test, expect, afterEach, vi } from "vitest"
 import serviceProvider from "../../src/core/ioc/ServiceProvider"
 import { defaultPoolCache, defineEntityStore } from "../../src/react/pooling"
 import { preload } from "../../src/react/preloading"
+import { usePreloader, plugin as preloaderPlugin } from "../../src/vue/entities/preloading/preloader"
 import { runOn } from "./drivers"
 
 // The preloader lists every row of each type into its pool, with the service the container holds under the type's
@@ -146,19 +147,26 @@ runOn(["core", "vue", "react"], "preload", (driver) => {
     })
 
     test("a batch that stopped part-way keeps ready waiting until a later preload completes one", async () => {
-        serviceProvider.add(Country.name, () => {
-            throw new Error("no axios")
-        })
-        register(Currency, rowService(Currency, [{ id: 1, title: "Euro" }]))
-        const { view } = driver.preloader()
+        vi.useFakeTimers()
+        try {
+            serviceProvider.add(Country.name, () => {
+                throw new Error("no axios")
+            })
+            register(Currency, rowService(Currency, [{ id: 1, title: "Euro" }]))
+            const { view } = driver.preloader()
+            let results
+            expect(() => view.call("preload", [Currency, Country])).toThrow("no axios")
+            view.call("ready").then((value) => (results = value))
 
-        expect(() => view.call("preload", [Currency, Country])).toThrow("no axios")
-        const ready = view.call("ready")
-        expect(await settled(ready)).toBe(false)
-        view.call("preload", [Currency])
+            await vi.advanceTimersByTimeAsync(500)
+            expect(results).toBeUndefined()
+            view.call("preload", [Currency])
+            await vi.advanceTimersByTimeAsync(50)
 
-        const results = await ready
-        expect(results.map((x) => x.status)).toEqual(["fulfilled"])
+            expect(results.map((x) => x.status)).toEqual(["fulfilled"])
+        } finally {
+            vi.useRealTimers()
+        }
     })
 })
 
@@ -170,8 +178,25 @@ runOn(["core"], "preload", (driver) => {
     })
 })
 
+runOn(["vue"], "preload", () => {
+    test("every handle shares the app's one batch", async () => {
+        register(Country, rowService(Country, [{ id: 1, title: "Belgium" }]))
+
+        usePreloader().preload([Country])
+        const results = await preloaderPlugin.ready()
+
+        expect(results.map((x) => x.value.map((row) => row.title))).toEqual([["Belgium"]])
+    })
+})
+
 runOn(["react"], "preload", (driver) => {
     afterEach(() => defaultPoolCache.clear())
+
+    test("a type with no service fails with a message that names it", async () => {
+        const results = await preload([Country])
+
+        expect(results[0].reason.message).toContain(`"${Country.name}"`)
+    })
 
     test("what preload lists is what a defined store and usePooledEntity read, without a fetch", async () => {
         const service = rowService(Country, [{ id: 1, title: "Belgium" }])
