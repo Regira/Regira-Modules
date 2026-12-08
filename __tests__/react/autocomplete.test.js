@@ -330,4 +330,39 @@ describe("the hook's lifetime", () => {
 
         expect(probe.state.q).toBe("typed")
     })
+
+    test("an <Activity> that hides the combobox mid-search shows it again closed, not loading, without the answer", async () => {
+        const probe = {}
+        let answer
+        const search = () => new Promise((resolve) => (answer = resolve))
+        function Combobox() {
+            probe.state = useAutocomplete({ search, debounceTime: 0 })
+            return null
+        }
+        let show
+        function Host() {
+            const [visible, setVisible] = useState(true)
+            show = setVisible
+            return h(Activity, { mode: visible ? "visible" : "hidden" }, h(Combobox))
+        }
+        const root = createRoot(document.createElement("div"))
+        flushSync(() => root.render(h(Host)))
+        cleanup.push(() => flushSync(() => root.unmount()))
+        await flush()
+
+        const done = probe.state.handleSearch("a")
+        await flush()
+        expect(probe.state.isLoading).toBe(true)
+
+        flushSync(() => show(false))
+        await flush()
+        answer(["a 1"])
+        await done
+        flushSync(() => show(true))
+        await flush()
+
+        expect(probe.state.isOpen).toBe(false)
+        expect(probe.state.isLoading).toBe(false)
+        expect(probe.state.items).toBeUndefined()
+    })
 })

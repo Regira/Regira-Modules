@@ -9,7 +9,9 @@ heading.
 
 - `vue/ui`, `react`: `Autocomplete` / `useAutocomplete` show the newest search only. A slower, older search that
   answered after a newer one replaced its results, and cleared the loading row while the newer one was still
-  pending; it is now ignored. Escape, a selection, a click outside and unmounting drop the search in flight too.
+  pending; it is now ignored. Closing the panel drops the search in flight too, and clears the loading row at once:
+  Escape, a selection, a click outside, `reset()`, and an empty-text `setSelection()` with nothing to select.
+  Unmounting, or a React `<Activity>` hiding the control, closes the panel and drops the search the same way.
 - `vue/entities` docs: the plugin table in `entities.setup.md` describes `preloaderPlugin` as what it does — it lists
   lookup entity types into the pool (`preload` / `ready`), and its `install` does nothing.
 - `react`: New, experimental: `@regira/modules/react`, React 19 hooks over the same controllers the Vue composables

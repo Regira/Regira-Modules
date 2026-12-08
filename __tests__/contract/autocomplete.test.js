@@ -14,6 +14,12 @@ const notQInput = (events) => events.filter(([name]) => name != "qInput")
 /** what an Escape key gives the handler: it records whether the key was stopped */
 const escapeKey = () => ({ stopPropagation: vi.fn(), preventDefault: vi.fn() })
 const advance = (ms = 0) => vi.advanceTimersByTimeAsync(ms)
+/** a search whose answers the test gives, one per call, in any order */
+function deferredSearch() {
+    const answers = {}
+    const search = vi.fn((term) => new Promise((resolve) => (answers[term] = resolve)))
+    return { search, answer: (term, result) => answers[term](result) }
+}
 
 describe("createAutocomplete", () => {
     test("needs a search or data", () => {
@@ -199,13 +205,6 @@ runOn(["core", "vue", "react"], "autocomplete", (driver) => {
             expect(page.view.read("items")).toEqual(["ab"])
         })
 
-        /** a search whose answers the test gives, one per call, in any order */
-        function deferredSearch() {
-            const answers = {}
-            const search = vi.fn((term) => new Promise((resolve) => (answers[term] = resolve)))
-            return { search, answer: (term, result) => answers[term](result) }
-        }
-
         test("only the newest search shows: an older one answering after it changes neither its results nor its spinner", async () => {
             const { search, answer } = deferredSearch()
             const page = await autocomplete({ data: [], search })
@@ -290,19 +289,6 @@ runOn(["core", "vue", "react"], "autocomplete", (driver) => {
             await done
             expect(page.view.read("isOpen")).toBe(false)
             expect(page.view.read("isLoading")).toBe(false)
-            expect(page.view.read("items")).toBeUndefined()
-        })
-
-        test("unmounting drops the search in flight", async () => {
-            const { search, answer } = deferredSearch()
-            const page = await autocomplete({ data: [], search })
-            const done = page.view.call("handleSearch", "a")
-            await advance(0)
-
-            page.unmount()
-            answer("a", ["a 1"])
-            await done
-
             expect(page.view.read("items")).toBeUndefined()
         })
 
@@ -664,5 +650,27 @@ runOn(["core", "vue", "react"], "autocomplete", (driver) => {
 
             expect(selects(page.events)).toEqual(["item 2"])
         })
+    })
+})
+
+// Not on React: its driver reads the last render, and an unmounted component renders no more, so the read could not
+// tell. React's own tests (`__tests__/react/autocomplete.test.js`) cover it through an <Activity> that hides the control.
+runOn(["core", "vue"], "autocomplete, unmounted", (driver) => {
+    beforeEach(() => vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] }))
+    afterEach(() => vi.useRealTimers())
+
+    test("unmounting drops the search in flight: its answer fills nothing and leaves no spinner", async () => {
+        const { search, answer } = deferredSearch()
+        const page = await driver.autocomplete({ props: { debounceTime: 0, data: [], search } })
+        const done = page.view.call("handleSearch", "a")
+        await advance(0)
+
+        page.unmount()
+        answer("a", ["a 1"])
+        await done
+
+        expect(page.view.read("items")).toBeUndefined()
+        expect(page.view.read("isLoading")).toBe(false)
+        expect(page.view.read("isOpen")).toBe(false)
     })
 })

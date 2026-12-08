@@ -87,7 +87,7 @@ export type Autocomplete<T = any, TKey = IDefaultKey | T> = {
     syncQ(): void
     /** follows the owner's `modelValue` when it changed since the last call: a framework layer calls it when it sees it change */
     syncModelValue(): void
-    /** clears the pending close and drops the searches in flight */
+    /** clears the pending close and closes the panel, dropping the search in flight */
     dispose(): void
 }
 
@@ -146,9 +146,9 @@ export function createAutocomplete<T = any, TKey = IDefaultKey | T>({
     // Only the newest search may write — the entity overview's "newest wins" counter. Two searches are in flight
     // whenever a second one starts after the debounce dispatched the first, and their answers can arrive in either
     // order: the older one's results would replace the newer's, and its `isLoading = false` clear the spinner the
-    // newer one still owns. Closing the panel (Escape, a selection, a click outside, a reset) and disposing claim the
-    // counter too, so a search answering after them fills nothing: a closed panel shows no spinner, and an unmounted
-    // one gets no writes.
+    // newer one still owns. Closing the panel (Escape, a selection, a click outside, a reset) claims the counter too, so
+    // a search answering after it fills nothing, and the closed panel shows no spinner. Disposing closes the panel: a
+    // React <Activity> that hides the control runs it and keeps the state, which shows again closed, not loading.
     let latestSearchId = 0
     function claimSearch(): () => boolean {
         const searchId = ++latestSearchId
@@ -362,7 +362,7 @@ export function createAutocomplete<T = any, TKey = IDefaultKey | T>({
         syncModelValue,
         dispose: () => {
             clearTimeout(closing)
-            claimSearch()
+            closeResults()
         },
     }
 }
