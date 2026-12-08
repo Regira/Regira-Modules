@@ -5,7 +5,7 @@ guess — look up here first. The core types they name (`IEntity`, `IEntityServi
 `IAuthData`, …) are in [core.signatures.md](../../core/ai/core.signatures.md).
 
 The entry also re-exports, unchanged from the core: `FeedbackStatus`, `FormStates`, and the types `Box`,
-`BoxFactory`, `FormFailure`, `ModalItemDefaults`, `IPoolHandler`, `IPoolCache`, `PoolCacheOptions`, `ForgotPasswordOptions` and
+`FormFailure`, `ModalItemDefaults`, `IPoolHandler`, `IPoolCache`, `PoolCacheOptions`, `ForgotPasswordOptions` and
 `RouteAccess`.
 
 ## The app: `createRegira`, the state it holds, and `AuthView`
@@ -109,7 +109,6 @@ export interface AuthView {
     refresh(o?: Record<string, unknown>): Promise<boolean>
     logout(): void
 }
-export declare function authView(state: AuthState): AuthView
 ```
 
 ## The provider and the app-wide hooks
@@ -187,16 +186,12 @@ export type Match = {
         handle?: unknown
     }
 }
-/** the page a set of matches shows: the deepest one's name, else its route id */
-export declare function pageOf(matches: Array<Match>): string | undefined
 /**
  * Whether `auth` passes every `policy` and `permissions` on the matched routes, root first — the check the route guard
  * runs for a signed-in user. A page marked `allowAnonymous` always passes. Use it to hide what the guard would refuse,
  * such as a navigation entry: `routeAllows(matchRoutes(routes, "/approvals") ?? [], auth)`.
  */
 export declare function routeAllows<S extends AuthCheck>(matches: Array<Match>, auth: S): boolean
-/** every named route in `routes` with its full path pattern, `/things/:id/edit` */
-export declare function routeNames(routes: Array<RouteObject>, parent?: string): Map<string, string>
 export type NamedRoute = {
     name: string
     params?: Record<string, string | number | undefined>
@@ -313,10 +308,6 @@ export type RouteOverviewOut = {
     updateOverviewRoute(resetPaging?: boolean): void
     routeSearchHandler(): Promise<void>
 }
-/** the query string of `search` as a router's query: a repeated key as an array of its values */
-export declare function toQuery(search: string): RouteQuery
-/** a router's query as a query string, `?`-prefixed when it has any parameter */
-export declare function toSearch(query: RouteQuery): string
 /**
  * The search in the URL: the first search reads the query on mount, `updateOverviewRoute` writes the search object
  * and paging into it, and a navigation to another query on the same page (Back included) searches again. A hash-only
@@ -734,9 +725,9 @@ export type ScreenOut = {
     screen: IScreen
 }
 /**
- * The viewport and its breakpoints. Every component reads the one window-size source the Vue `useScreen` reads too:
- * the first mounted reader starts its debounced (250 ms) resize and orientationchange subscription, and the last one
- * to unmount stops it. A resize re-renders the components that read it.
+ * The viewport and its breakpoints. Every component reads the one window-size source the Vue `useScreen` reads too,
+ * kept by a single debounced (250 ms) resize and orientationchange listener. A resize re-renders the components that
+ * read it.
  */
 export declare function useScreen(): ScreenOut
 
@@ -765,8 +756,7 @@ export type PagingOut = {
     visibleMaxPages: number
     /**
      * the current location's href on page `p`: the rest of the query stays, page 1 drops `page`, and the hash goes, as
-     * vue-router's `pagedRoute` does. The query is written as `URLSearchParams` writes it: a bare `?flag` comes back as
-     * `flag=`, and `/` as `%2F`, which decode to the same query.
+     * vue-router's `pagedRoute` does, the query encoded as `URLSearchParams` encodes it
      */
     pagedHref(p: number): string
     /** hands the owner `pagingInfo` with page `p` through `onChange` */
@@ -794,8 +784,6 @@ export interface FeedbackView extends FeedbackSink {
     /** busy flag — `status === FeedbackStatus.pending`, so a view can disable its buttons without re-deriving it */
     isPending: boolean
 }
-/** the state's values as they are now, with its methods */
-export declare function feedbackView(state: FeedbackState): FeedbackView
 /**
  * A feedback of the component's own. Pass it to another hook (`useSearchView({ …, feedback })`) and both report to
  * it; the methods keep one identity across renders.
@@ -1017,48 +1005,3 @@ export declare function useAutocomplete<T = any, TKey = IDefaultKey | T>(
 `AutocompleteController`: the same actions over
 boxes (`q`, `items`, `selectedIndex`, `isOpen`, `isFocus`, `isLoading`), plus `selectedItem()`, `setSelectedItem(value)`,
 `setSelection(item?, index?)`, `syncQ()`, `syncModelValue()` and `dispose()`, which the hook calls itself.
-
-## Boxes
-
-```ts
-/**
- * A version and its listeners. Every box the store makes bumps the version when it is assigned, so a component that
- * reads the store with {@link useBoxStore} re-renders after any of its boxes changed. A controller only ever assigns
- * a box (the core's rule 3), so noticing assignments is all a box has to do.
- */
-export interface BoxStore {
-    box: BoxFactory
-    subscribe(listener: () => void): () => void
-    getSnapshot(): number
-    /** bumps the version without an assignment, for state the store's boxes do not hold */
-    notify(): void
-}
-export declare function createBoxStore(): BoxStore
-/** a box with a store of its own, so a change re-renders only the components that read this box — the pool's */
-export declare const reactBox: BoxFactory
-/** the store a box was made by, if a {@link BoxStore} made it */
-export declare const storeOf: (box: Box<unknown> | undefined) => BoxStore | undefined
-/** re-renders the component whenever a box of `store` is assigned; returns the store's version */
-export declare function useBoxStore(store: Pick<BoxStore, "subscribe" | "getSnapshot"> | undefined): number
-/** a box's value, re-rendering the component when the box is assigned */
-export declare function useBox<T>(box: Box<T>): T
-/**
- * A controller, created once on the first render with a store of its own, and the store's version, which changes
- * whenever one of its boxes is assigned. What the controller is given on the first render is what it keeps, as a
- * Vue composable's setup does.
- */
-export declare function useController<C>(create: (box: BoxFactory, store: BoxStore) => C): [C, number, BoxStore]
-/**
- * A callback that always calls what `fn` is on the latest committed render, under one identity. It is for events and
- * effects: called during a render, it calls the previous render's `fn`.
- */
-export declare function useEvent<A extends Array<unknown>, R>(fn: (...args: A) => R): (...args: A) => R
-/**
- * An object whose `current` is what `value` was on the latest committed render: read by the callbacks and effects a
- * controller keeps, not by a render, which reads its own `value`. It is set before any layout effect runs, so a
- * child's layout effect calling up into it sees this render's value; a render React discards never sets it.
- */
-export declare function useLatest<T>(value: T): {
-    current: T
-}
-```

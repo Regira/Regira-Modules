@@ -1,8 +1,9 @@
 # Regira React — AI Agent Instructions
 
 `@regira/modules/react` is the React layer over the controllers the Vue composables wrap: the same overview, filter,
-details, form, modal form, collection, pool, screen, paging, language and auth logic, and the autocomplete's combobox logic, as hooks. **Experimental** — its API may change in a minor
-release. It has no UI kit, no scaffold and no ejectable skins: an app renders what the hooks hand back itself.
+details and details route, form, modal form, collection, pool and preloader, screen, paging, language, auth and online
+logic, and the autocomplete's combobox logic, as hooks. **Experimental** — its API may change in a minor release. It
+has no UI kit, no scaffold and no ejectable skins: an app renders what the hooks hand back itself.
 
 > **Never guess** a signature — verify in [react.signatures.md](react.signatures.md). Examples:
 > [react.examples.md](react.examples.md). The entity model, services, HTTP and formatters are
@@ -12,7 +13,8 @@ release. It has no UI kit, no scaffold and no ejectable skins: an app renders wh
 
 - React 19 (`react`, `react-dom`) and React Router 8 with a **data router** — `createBrowserRouter`,
   `createMemoryRouter` or `createHashRouter`, rendered by `RouterProvider`. `<BrowserRouter>` is not enough:
-  `useDetails`, `useForm`, `useRouteOverview` and the guard read `useMatches()`, which only a data router has.
+  `useDetails`, `useDetailsRoute`, `useForm`, `useRouteOverview` and the guard read `useMatches()`, which only a data
+  router has; `usePaging` reads `useLocation` / `useHref`, so it renders inside a router.
 - Import from `@regira/modules/react` and `@regira/modules/core` only — never a `vue/*` entry.
 
 ## The app
@@ -22,7 +24,8 @@ release. It has no UI kit, no scaffold and no ejectable skins: an app renders wh
    timer, the route guard and the 401 interceptor, in the Vue plugin's order. Rendering first is fine. With the guard
    on, it rejects when the router has no route named `forbidden` (or `auth.forbiddenRoute`): add one,
    `handle: { name: "forbidden", allowAnonymous: true }`.
-3. Render `h(RegiraProvider, { regira })`: it renders the router. Every hook needs it above.
+3. Render `h(RegiraProvider, { regira })`: it renders the router. Every hook needs it above; `useRegira()` hands a
+   component the regira.
 
 Leave `auth` out in an app without sign-in. `regira.onAuthenticated(handler)` is the app-lifetime registration (Vue's
 `onAuthenticated` in `main.ts`); in a component use `useOnAuthenticated(handler, { immediate })` — its immediate run
@@ -58,25 +61,24 @@ is a boolean: a key a new `Constructor` (default `DefaultSearchObject`) has hold
 `undefined` or `[]`. `handleUpdate(next?)` calls `onChange` with a shallow copy, `handleReset` with every key
 `undefined`, each then `onFilter`; `handleFilter` calls `onFilter` alone; `handleToggle` calls `onToggleAdv`.
 
-- The handlers read the **last render's** `searchObject`. An edit that searches in the same event passes the edited
-  object: `filter.handleUpdate({ ...view.searchObject, q })` — never `setSearchObject(next); handleUpdate()`, which
-  re-sends the old value. As an event handler, bind `() => filter.handleUpdate()`, so it is not handed the event.
-- `onFilter`'s argument is `next`, else the last render's object — after `handleReset` the one before the reset. Run
-  the search from the view (`updateOverviewRoute(true)`, `view.searchHandler(true)`), not from that argument:
-  `setSearchObject` has already assigned the view's box.
+The handlers read the **last render's** `searchObject`: an edit that searches in the same event passes the edited
+object, `filter.handleUpdate({ ...view.searchObject, q })`; as an event handler, bind `() => filter.handleUpdate()`.
+Run the search from the view in `onFilter` (`updateOverviewRoute(true)`, `view.searchHandler(true)`), not from its
+argument: `setSearchObject` has already assigned the view's box.
 
 ## Screen and paging
 
 `useScreen()` returns `{ size, screen }` for this render: `screen.isSmall` … `isExtraExtraLarge`, `layout` (`"xs"` …
-`"xxl"`), `isSize(name)`. Every component shares one window size with a single debounced (250 ms) resize listener, which
-the last reader to unmount removes. Override a breakpoint by assigning `SCREEN_SIZES.sm = 600` before the first render
-(Vue's screen plugin `sizes` option does the same to the same object).
+`"xxl"`), `isSize(name)`. Every component shares one window size with a single debounced (250 ms) resize listener.
+Override a breakpoint by assigning `SCREEN_SIZES.sm = 600` before the first render (Vue's screen plugin `sizes` option
+does the same to the same object).
 
-`usePaging({ pagingInfo: view.pagingInfo, count: view.itemsCount ?? 0, maxPages?, defaultPageSize?, onChange })` returns the page
-buttons (`pages`, `page`, `totalPages`, `firstPage`, `lastPage`), `visibleMaxPages` (`maxPages`, default 9, halved below
-the sm breakpoint and following the viewport), `pagedHref(p)` — the current location with `page=p` (page 1 drops it,
-the rest of the query stays, the hash goes; a bare `?flag` is written `flag=`) — and `handleChangePage(p)`, which calls `onChange` once with `{ ...pagingInfo, page: p }`.
-A `pageSize` that is not a number counts as `defaultPageSize` — pass the one the search view uses — or 10 when left out.
+`usePaging({ pagingInfo: view.pagingInfo, count: view.itemsCount ?? 0, maxPages?, defaultPageSize?, onChange })`
+returns the page buttons (`pages`, `page`, `totalPages`, `firstPage`, `lastPage`), `visibleMaxPages` (`maxPages`,
+default 9, halved below the sm breakpoint and following the viewport), `pagedHref(p)` — the current location with
+`page=p` (page 1 drops it, the rest of the query stays, the hash goes) — and `handleChangePage(p)`, which calls
+`onChange` once with `{ ...pagingInfo, page: p }`. A `pageSize` that is not a number counts as `defaultPageSize` —
+pass the one the search view uses — or 10 when left out.
 Wire `onChange` to `view.setPagingInfo` and then search: `updateOverviewRoute()` on a page with its search in the URL,
 or `view.searchHandler()`. It needs a router above it (it reads `useLocation`), and renders no buttons: the app does.
 
@@ -99,8 +101,9 @@ runs twice in development; "newest wins" keeps the result right.
 `useDetailsRoute()` → `{ page, isForm, isFiche, hasFiche, overviewPath }`, from the route's `handle.name` and the
 regira's router (it needs `createRegira({ router })`). `overviewPath` is the entry the app came from when that is an
 overview page (query string kept), else the overview route named like the page (`Form`/`Fiche` → `Overview`), its
-params filled from the page's; `undefined` when there is none, or the page is neither a form nor a fiche. The regira knows the entry before only from the
-navigations since it was made: after a reload `overviewPath` is the overview route. The entry is read on mount.
+params filled from the page's; `undefined` when there is none, or the page is neither a form nor a fiche. The regira
+knows the entry before only from the navigations since it was made: after a reload `overviewPath` is the overview
+route. The entry is read on mount.
 
 `useOnline()` → `{ isOnline, setOnline }`: the app's one online state (browser events; an app may set it), shared with
 the Vue `useOnlineChecker()`; no provider needed.
@@ -141,7 +144,8 @@ component. Vue's events map explicitly: `update:modelValue` → `onChange`, `upd
 Only the newest search shows: `debounceTime` collapses the keystrokes inside it into one search, a search that answers
 after a newer one has started changes neither `items` nor `isLoading`, and closing the panel (Escape, a selection, a
 click outside) drops the search in flight the same way — don't add a guard of your own. Unmounting, or an
-`<Activity>` hiding the control, closes the panel and drops the search; shown again, it keeps what was typed.
+`<Activity>` hiding the control, closes the panel and drops the search; shown again, its text is the owner's `value`
+(unselected typing is gone).
 
 Never position the panel yourself: `resultStyle` keeps it beside the control (its `.input-group`), inside the viewport,
 flipped to the side with room, and follows the control while open. There is no `Autocomplete` component, skin or

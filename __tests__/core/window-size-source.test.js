@@ -1,7 +1,7 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from "vitest"
 
-// The window-size source is the app's one subscription to the window: shared by every reader of either layer, started
-// by the first subscriber and stopped by the last. A module-wide singleton, so each test imports a fresh module.
+// The window-size source is the app's one subscription to the window: shared by every reader of either layer, and
+// started by the first subscriber. A module-wide singleton, so each test imports a fresh module.
 
 let windowSizeSource
 beforeEach(async () => {
@@ -32,26 +32,16 @@ describe("windowSizeSource", () => {
         expect(add).not.toHaveBeenCalled()
     })
 
-    test("the first subscriber starts one resize and one orientationchange listener; the last one to leave stops them", () => {
+    test("the first subscriber starts one resize and one orientationchange listener, which the others share", () => {
         const add = vi.spyOn(window, "addEventListener")
-        const remove = vi.spyOn(window, "removeEventListener")
         const source = windowSizeSource()
 
         const first = source.subscribe(() => {})
-        const second = source.subscribe(() => {})
+        first()
+        source.subscribe(() => {})
+
         expect(listenersOf(add, "resize")).toBe(1)
         expect(listenersOf(add, "orientationchange")).toBe(1)
-
-        first()
-        first() // leaving twice counts once
-        expect(remove).not.toHaveBeenCalled()
-
-        second()
-        expect(listenersOf(remove, "resize")).toBe(1)
-        expect(listenersOf(remove, "orientationchange")).toBe(1)
-
-        source.subscribe(() => {})
-        expect(listenersOf(add, "resize")).toBe(2)
     })
 
     test("a burst of resizes assigns the size once, 250 ms after the last", () => {
@@ -72,7 +62,7 @@ describe("windowSizeSource", () => {
         expect(source.get()[0]).toBe(600)
     })
 
-    test("a resize pending when the last subscriber leaves assigns nothing", () => {
+    test("a subscriber that left hears no pending resize", () => {
         vi.useFakeTimers()
         const source = windowSizeSource()
         const heard = vi.fn()
@@ -83,15 +73,6 @@ describe("windowSizeSource", () => {
         vi.advanceTimersByTime(300)
 
         expect(heard).not.toHaveBeenCalled()
-    })
-
-    test("unsubscribed, it reads the window again, keeping the same array while the size is the same", () => {
-        const source = windowSizeSource()
-        const before = source.get()
-        expect(source.get()).toBe(before)
-
-        window.innerWidth = 700
-        expect(source.get()[0]).toBe(700)
     })
 
     test("set hands every subscriber the size", () => {
@@ -106,20 +87,6 @@ describe("windowSizeSource", () => {
         expect(one).toHaveBeenCalledWith([500, 400])
         expect(other).toHaveBeenCalledWith([500, 400])
         expect(source.get()).toEqual([500, 400])
-    })
-
-    test("one function subscribed twice is two subscribers: leaving once keeps the window listener", () => {
-        const remove = vi.spyOn(window, "removeEventListener")
-        const source = windowSizeSource()
-        const listener = vi.fn()
-        const first = source.subscribe(listener)
-        source.subscribe(listener)
-
-        first()
-        source.set([500, 400])
-
-        expect(remove).not.toHaveBeenCalled()
-        expect(listener).toHaveBeenCalledTimes(1)
     })
 
     test("a listener subscribed during a notification hears the next one, not this one", () => {

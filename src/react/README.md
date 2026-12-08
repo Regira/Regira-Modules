@@ -1,10 +1,11 @@
 # Regira React (experimental)
 
 `@regira/modules/react` — React hooks over the same controllers the Vue composables wrap: the overview, the filter,
-details, the form, the modal forms, the owned collections, the pool and its preloader, the screen, the paging numbers, the language, auth and its forms, the feedback, and the autocomplete's combobox logic. A React app gets the
-behaviour the Vue modules have — "newest request wins", the mapping of a 400, 404 or 409 to feedback, the order in
-which a stored token is restored — from one implementation, which `src/core` holds. There is no React UI kit: the
-hooks hand back state and actions, and the app renders them.
+details and the details route, the form, the modal forms, the owned collections, the pool and its preloader, the
+screen, the paging numbers, the language, auth and its forms, the feedback, the online state, and the autocomplete's
+combobox logic. A React app gets the behaviour the Vue modules have — "newest request wins", the mapping of a 400,
+404 or 409 to feedback, the order in which a stored token is restored — from one implementation, which `src/core`
+holds. There is no React UI kit: the hooks hand back state and actions, and the app renders them.
 
 > **Experimental.** The API may change in a minor release.
 
@@ -41,7 +42,8 @@ await regira.start()
 createRoot(document.getElementById("app")!).render(h(RegiraProvider, { regira }))
 ```
 
-`RegiraProvider` renders the regira's router unless it is given children. `start()` loads the messages and starts
+`RegiraProvider` renders the regira's router unless it is given children, and `useRegira()` hands a component below it
+the regira. `start()` loads the messages and starts
 auth in the order the Vue auth plugin installs it: the bearer header, a check of the stored token, a timer that checks
 it again before it expires, the route guard, and the interceptor that asks for a sign-in after a `401`. Rendering
 before `start()` settles is fine: a page is not guarded until the stored token has been checked (`regira.ready`).
@@ -80,9 +82,9 @@ left out.
 The guard runs after each navigation, as React Router has no guard that runs before one. On a page not marked
 `allowAnonymous`, a signed-out visitor sets `authRequired` — what a sign-in prompt shows for — and a signed-in user the
 page's `policy` or `permissions` refuse is sent to the `forbidden` route (`forbiddenRoute` to name another) with
-`?url=` the page. With the guard on, `start()` rejects when the router has no route of that name. It checks the page on screen
-again when a new token arrives. `routeAllows(matches, auth)` is the same check, for hiding a link the guard would
-refuse.
+`?url=` the page. With the guard on, `start()` rejects when the router has no route of that name. It checks the page
+on screen again when a new token arrives. `routeAllows(matches, auth)` is the same check, for hiding a link the guard
+would refuse.
 
 ## Hooks
 
@@ -130,6 +132,87 @@ function ProductForm({ product, onSaved }: { product: Product; onSaved(item?: Pr
         h("button", { disabled: form.feedback.isPending }, "Save"),
         form.feedback.message
     )
+}
+```
+
+### An overview in the URL
+
+`useRouteOverview` binds a search view's boxes to the query string: the first search reads it on mount, and a
+navigation to another query on the same page (Back included) searches again.
+
+```ts
+function ProductOverview() {
+    const view = useSearchView<Product>({ service, searchObject: {}, defaultPageSize: 20 })
+    const { updateOverviewRoute } = useRouteOverview({ ...view.controller, handler: () => view.searchHandler() })
+    // a filter: view.setSearchObject({ ...view.searchObject, q }), then updateOverviewRoute(true)
+}
+```
+
+`useSearchView` and `useListView` fetch nothing on mount: `useRouteOverview` does, or the view's own
+`useOnAuthenticated(() => view.searchHandler())`. Under StrictMode a view that fetches in its own `useEffect` fetches
+twice in development; the newest search wins, so the rows are right. `useRouteOverview`, `useDetails` and
+`useOnAuthenticated` fetch once. A component an `<Activity>` hides and shows again runs its `useOnAuthenticated`
+handler on showing for a token that arrived while it was hidden.
+
+### A filter
+
+A filter edits the view's search object. `useFilter` tells whether it filters (`filterIsActive`: a key of
+`Constructor`, or of `DefaultSearchObject`, holds a value other than `null`, `undefined` or an empty array) and hands
+the view a new one: `handleUpdate` a shallow copy, `handleReset` one with every key `undefined`, each followed by
+`onFilter`. `handleFilter` calls `onFilter` alone, and `handleToggle` calls `onToggleAdv`, for an advanced filter.
+
+The handlers read the last render's search object, so an edit that searches in the same event hands the edited
+object to `handleUpdate(next)`; as an event handler, bind it as `() => filter.handleUpdate()`. `onChange` →
+`setSearchObject` assigns the view's box at once, so `onFilter` runs the search from the view, not from its argument:
+
+```ts
+function ProductFilter({
+    view,
+    updateOverviewRoute,
+}: {
+    view: SearchViewOut<Product, ProductSearchObject>
+    updateOverviewRoute(resetPaging?: boolean): void
+}) {
+    const filter = useFilter({
+        searchObject: view.searchObject,
+        Constructor: ProductSearchObject,
+        onChange: view.setSearchObject,
+        onFilter: () => updateOverviewRoute(true), // or view.searchHandler(true) for a view without the URL
+    })
+    return h(
+        "form",
+        { onSubmit: (e) => (e.preventDefault(), filter.handleFilter()) },
+        h("input", { value: view.searchObject.q ?? "", onChange: (e) => view.setSearchObject({ ...view.searchObject, q: e.target.value }) }),
+        h("select", {
+            value: view.searchObject.categoryId?.[0] ?? "",
+            // an edit that searches at once: the edited object goes to handleUpdate
+            onChange: (e) => filter.handleUpdate({ ...view.searchObject, categoryId: e.target.value ? [Number(e.target.value)] : undefined }),
+        }),
+        h("button", { type: "submit" }, "Search"),
+        filter.filterIsActive && h("button", { type: "button", onClick: filter.handleReset }, "Clear")
+    )
+}
+```
+
+### A details page's route
+
+`useDetailsRoute()` reads the page's route by its name (`handle.name`, as `entityRoutes` gives it): `isForm` and
+`isFiche` (the name contains "Form" / "Fiche"), `hasFiche` (the router has a route named like the page with "Form"
+made "Fiche"), and `overviewPath`, where a "back to the list" link goes. That is the entry the app came from when it
+is an overview page — its query string kept, so the list shows as it was left — and else the overview route named
+like the page with "Form" / "Fiche" made "Overview", its params filled from the page's; `undefined` when the router
+has no such route, and on a page that is neither a form nor a fiche. It needs the regira's router, for the route names.
+
+React Router keeps no "previous entry", so the regira keeps one: from `createRegira({ router })` on it follows the
+router's navigations — a push adds an entry, a replace swaps the current one, Back and Forward move to one it has
+seen. It knows only what happened since the regira was made: after a reload, or on a Back to an entry from before,
+there is no entry before, and `overviewPath` is the overview route. The hook reads the entry on mount and keeps it,
+so moving to another item on the same page keeps the way back, as Vue's `useDetails` does.
+
+```ts
+function ProductDetails() {
+    const { isForm, hasFiche, overviewPath } = useDetailsRoute()
+    return h("nav", null, overviewPath && h(Link, { to: overviewPath }, "Back"), isForm && hasFiche && h(Link, { to: "details" }, "View"))
 }
 ```
 
@@ -209,95 +292,6 @@ An entity is edited **in place**, through `update(change)`, never copied with a 
 re-renders what shows it — the form, or with `usePooledEntity` every component showing that entity, and only those.
 Copying an entity into `useState` drops it out of the pool without an error.
 
-### An overview in the URL
-
-`useRouteOverview` binds a search view's boxes to the query string: the first search reads it on mount, and a
-navigation to another query on the same page (Back included) searches again.
-
-```ts
-function ProductOverview() {
-    const view = useSearchView<Product>({ service, searchObject: {}, defaultPageSize: 20 })
-    const { updateOverviewRoute } = useRouteOverview({ ...view.controller, handler: () => view.searchHandler() })
-    // a filter: view.setSearchObject({ ...view.searchObject, q }), then updateOverviewRoute(true)
-}
-```
-
-A filter edits the view's search object. `useFilter` tells whether it filters (`filterIsActive`: a key of
-`Constructor`, or of `DefaultSearchObject`, holds a value other than `null`, `undefined` or an empty array) and hands
-the view a new one: `handleUpdate` a shallow copy, `handleReset` one with every key `undefined`, each followed by
-`onFilter`. `handleFilter` calls `onFilter` alone, and `handleToggle` calls `onToggleAdv`, for an advanced filter.
-
-The handlers read the search object of the last render. An edit and an update in one event hand the edited object
-to `handleUpdate(next)`: `onChange` gets a copy of it, and `onFilter` gets `next` itself. Without `next`,
-`handleUpdate` re-sends what the last render held, which does not have the edit yet; as an event handler, bind it as
-`() => filter.handleUpdate()`. After `handleReset`, `onFilter`'s argument is the search object before the reset.
-`onChange` → `setSearchObject` assigns the view's box at once, so `onFilter` runs the search from the view, not
-from the argument it is handed:
-
-```ts
-function ProductFilter({
-    view,
-    updateOverviewRoute,
-}: {
-    view: SearchViewOut<Product, ProductSearchObject>
-    updateOverviewRoute(resetPaging?: boolean): void
-}) {
-    const filter = useFilter({
-        searchObject: view.searchObject,
-        Constructor: ProductSearchObject,
-        onChange: view.setSearchObject,
-        onFilter: () => updateOverviewRoute(true), // or view.searchHandler(true) for a view without the URL
-    })
-    return h(
-        "form",
-        { onSubmit: (e) => (e.preventDefault(), filter.handleFilter()) },
-        h("input", { value: view.searchObject.q ?? "", onChange: (e) => view.setSearchObject({ ...view.searchObject, q: e.target.value }) }),
-        h("select", {
-            value: view.searchObject.categoryId?.[0] ?? "",
-            // an edit that searches at once: the edited object goes to handleUpdate
-            onChange: (e) => filter.handleUpdate({ ...view.searchObject, categoryId: e.target.value ? [Number(e.target.value)] : undefined }),
-        }),
-        h("button", { type: "submit" }, "Search"),
-        filter.filterIsActive && h("button", { type: "button", onClick: filter.handleReset }, "Clear")
-    )
-}
-```
-
-`useSearchView` and `useListView` fetch nothing on mount: `useRouteOverview` does, or the view's own
-`useOnAuthenticated(() => view.searchHandler())`. Under StrictMode a view that fetches in its own `useEffect` fetches
-twice in development; the newest search wins, so the rows are right. `useRouteOverview`, `useDetails` and
-`useOnAuthenticated` fetch once. A component an `<Activity>` hides and shows again runs its `useOnAuthenticated`
-handler on showing for a token that arrived while it was hidden.
-
-### A details page's route
-
-`useDetailsRoute()` reads the page's route by its name (`handle.name`, as `entityRoutes` gives it): `isForm` and
-`isFiche` (the name contains "Form" / "Fiche"), `hasFiche` (the router has a route named like the page with "Form"
-made "Fiche"), and `overviewPath`, where a "back to the list" link goes. That is the entry the app came from when it
-is an overview page — its query string kept, so the list shows as it was left — and else the overview route named
-like the page with "Form" / "Fiche" made "Overview", its params filled from the page's; `undefined` when the router
-has no such route, and on a page that is neither a form nor a fiche. It needs the regira's router, for the route names.
-
-React Router keeps no "previous entry", so the regira keeps one: from `createRegira({ router })` on it follows the
-router's navigations — a push adds an entry, a replace swaps the current one, Back and Forward move to one it has
-seen. It knows only what happened since the regira was made: after a reload, or on a Back to an entry from before,
-there is no entry before, and `overviewPath` is the overview route. The hook reads the entry on mount and keeps it,
-so moving to another item on the same page keeps the way back, as Vue's `useDetails` does.
-
-```ts
-function ProductDetails() {
-    const { isForm, hasFiche, overviewPath } = useDetailsRoute()
-    return h("nav", null, overviewPath && h(Link, { to: overviewPath }, "Back"), isForm && hasFiche && h(Link, { to: "details" }, "View"))
-}
-```
-
-### Online
-
-`useOnline()` hands back `{ isOnline, setOnline }`: the app's one online state, which follows the browser's online
-and offline events and re-renders every component that uses it. An app may set it from what its requests answer
-(`setOnline(false)` after a request got no answer). It needs no `RegiraProvider`, and is the same state the Vue
-`useOnlineChecker()` reads; on a server, and while hydrating, it is online.
-
 ### Pooled stores
 
 ```ts
@@ -335,21 +329,18 @@ not preload, and `regira.ready` does not wait for it: what to preload, and when,
 
 `useScreen()` hands back the viewport as `size` (`[width, height]`) and its breakpoints as `screen`: `isSmall` …
 `isExtraExtraLarge`, `layout` (`"xs"` … `"xxl"`) and `isSize(name)`. Every component reads one window size, kept by a
-single resize and orientationchange listener, debounced by 250 ms, which the first component to read it starts and the
-last to unmount removes; a resize re-renders the components that read it. The breakpoints are `SCREEN_SIZES`, one
-object both layers read: an app overrides one by assigning it before the first render (`SCREEN_SIZES.sm = 600`), as
-the Vue screen plugin's `sizes` option does.
+single resize and orientationchange listener, debounced by 250 ms; a resize re-renders the components that read it.
+The breakpoints are `SCREEN_SIZES`, one object both layers read: an app overrides one by assigning it before the first
+render (`SCREEN_SIZES.sm = 600`), as the Vue screen plugin's `sizes` option does.
 
 `usePaging` holds what the Vue `Paging` component does, and renders nothing. It hands back the page buttons around
 the current page — `pages`, `page`, `totalPages`, `firstPage`, `lastPage` — within `maxPages` buttons (9 by default),
 half of them below the sm breakpoint (`visibleMaxPages`), following the viewport. `pagedHref(p)` is the current
-location on page `p`: the rest of the query stays, page 1 drops `page`, and the hash goes, as with `pagedRoute`. It
-writes the query as `URLSearchParams` does, so a bare `?flag` comes back as `flag=` and `/` as `%2F`, where vue-router
-keeps them as they were; both decode to the same query. `handleChangePage(p)` calls `onChange` with
-`pagingInfo` and the new page; it reads the latest committed render's `pagingInfo` and `onChange`, and calls nothing
-once the component has unmounted. A `pageSize` that is not a number counts as `defaultPageSize` — give it the one the search view
-has — or `DEFAULT_PAGESIZE` (10) when left out. It reads React
-Router's location, so it renders inside a router.
+location on page `p`: the rest of the query stays, page 1 drops `page`, and the hash goes, as with `pagedRoute`.
+`handleChangePage(p)` calls `onChange` with `pagingInfo` and the new page; it reads the latest committed render's
+`pagingInfo` and `onChange`, and calls nothing once the component has unmounted. A `pageSize` that is not a number
+counts as `defaultPageSize` — give it the one the search view has — or `DEFAULT_PAGESIZE` (10) when left out. It reads
+React Router's location, so it renders inside a router.
 
 ```ts
 function ProductPaging({ view, updateOverviewRoute }: { view: SearchViewOut<Product>; updateOverviewRoute(): void }) {
@@ -380,8 +371,9 @@ term is the result; `maxResults` (10) cuts it and `debounceTime` (250 ms) collap
 search. Only the newest search shows: one that answers after a newer one has started changes neither `items` nor
 `isLoading`, and closing the panel (Escape, a selection, a click outside) drops the search in flight the same way.
 Unmounting closes the panel and drops it too, and so does an `<Activity>` that hides the control: it shows again
-closed, with what was typed. `confirmSelection` makes the arrow keys only highlight, for a selection that acts on every change; `autoSelect`
-makes a click outside with no exact match take the first result.
+closed, its text the owner's `value`, so what was typed and not selected is gone. `confirmSelection` makes the arrow
+keys only highlight, for a selection that acts on every change; `autoSelect` makes a click outside with no exact match
+take the first result.
 
 The app renders the input and the panel. It binds `inputRef` and `resultRef`, styles the panel with `resultStyle`, and
 portals the panel to `document.body`: `resultStyle` is `position: fixed` against the viewport, beside the control (its
@@ -473,15 +465,12 @@ function BrandPicker({ brand, onBrand }: { brand?: Brand; onBrand(brand?: Brand)
 The listbox id comes from React's `useId`, so a server-rendered combobox hydrates with the same `aria-controls`; two
 React roots on one page keep their ids apart with `createRoot`'s `identifierPrefix`.
 
-## The box
+### Online
 
-A controller keeps its state in boxes (`{ value }`) and only ever assigns them. The React layer's box bumps a version
-on each assignment, which `useSyncExternalStore` reads: `createBoxStore()` makes a store whose boxes share one version,
-which a hook's controller uses, and `reactBox` a box with a store of its own, which the pool uses for each entity.
-`useController`, `useBox` and `useBoxStore` are what the hooks are built from, for an app that wraps a controller of
-its own. `useLatest` and `useEvent` hand a controller's callbacks the latest committed render's props: they are set
-after a render commits, before any layout effect, so they serve callbacks and effects, and a render reads its own
-props.
+`useOnline()` hands back `{ isOnline, setOnline }`: the app's one online state, which follows the browser's online
+and offline events and re-renders every component that uses it. An app may set it from what its requests answer
+(`setOnline(false)` after a request got no answer). It needs no `RegiraProvider`, and is the same state the Vue
+`useOnlineChecker()` reads; on a server, and while hydrating, it is online.
 
 ## What only the Vue modules have
 

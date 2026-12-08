@@ -13,9 +13,9 @@ const serverSize: IScreenSize = [0, 0]
 const serverSnapshot = () => serverSize
 
 /**
- * The viewport and its breakpoints. Every component reads the one window-size source the Vue `useScreen` reads too:
- * the first mounted reader starts its debounced (250 ms) resize and orientationchange subscription, and the last one
- * to unmount stops it. A resize re-renders the components that read it.
+ * The viewport and its breakpoints. Every component reads the one window-size source the Vue `useScreen` reads too,
+ * kept by a single debounced (250 ms) resize and orientationchange listener. A resize re-renders the components that
+ * read it.
  */
 export function useScreen(): ScreenOut {
     const source = windowSizeSource()

@@ -124,7 +124,7 @@ export function useAutocomplete<T = any, TKey = IDefaultKey | T>(
     // useId, not the page-wide sequence the Vue layer numbers with: the server and the client give the same id, so a
     // server-rendered combobox hydrates with its aria-controls intact
     const id = useId()
-    const [dom] = useState(() => ({ input: null as HTMLElement | null, result: null as HTMLElement | null, resultHeight: 0, started: false }))
+    const [dom] = useState(() => ({ input: null as HTMLElement | null, result: null as HTMLElement | null, resultHeight: 0 }))
 
     const [{ ac, resultStyle, place, measure }, version] = useController((box) => {
         const resultStyle: Box<ResultStyle> = box(placeResult(null, { resultHeight: 0, isOpen: false }))
@@ -177,15 +177,12 @@ export function useAutocomplete<T = any, TKey = IDefaultKey | T>(
     const items = ac.items.value
     const q = ac.q.value
 
-    // the initial text, once — an <Activity> showing its content again keeps what was typed — and the panel's
+    // the text from the owner's value — on mount, and when an <Activity> shows the control again — and the panel's
     // measurement, once the elements are there
     useLayoutEffect(() => {
-        if (!dom.started) {
-            dom.started = true
-            ac.mount()
-        }
+        ac.mount()
         measure()
-    }, [ac, dom, measure])
+    }, [ac, measure])
     // a layout effect: the text follows the owner's new selection before the browser paints the old one
     useLayoutEffect(() => ac.syncModelValue(), [ac, props.value])
     // re-measured when results arrive: they rendered, and the loading row is gone

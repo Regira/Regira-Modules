@@ -5,9 +5,10 @@ import { flushSync } from "react-dom"
 import { createMemoryRouter } from "react-router"
 import { RouterProvider } from "react-router/dom"
 import { useScreen, usePaging } from "../../src/react"
+import { windowSizeSource } from "../../src/core/screen/screen"
 
-// What only React shows of the screen and paging: which components a resize re-renders, that every reader shares one
-// window listener and the last to unmount removes it, StrictMode's double mount, and the hrefs React Router builds.
+// What only React shows of the screen and paging: which components a resize re-renders, that every reader, under StrictMode
+// too, shares one window listener, and the hrefs React Router builds.
 // The numbers themselves are the shared scenarios' (`__tests__/contract/paging.test.js`, `screen.test.js`).
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = false
@@ -21,6 +22,7 @@ afterEach(() => {
     cleanup.splice(0).forEach((stop) => stop())
     vi.restoreAllMocks()
     Object.defineProperty(window, "innerWidth", { value: 1024, configurable: true, writable: true })
+    windowSizeSource().set([1024, window.innerHeight])
 })
 
 /** a component that calls `use()`, counting its renders and keeping what it returned */
@@ -89,33 +91,17 @@ describe("useScreen", () => {
         expect(reader.state.out).toBe(out)
     })
 
-    test("every reader shares one window listener, and the last to unmount removes it", async () => {
+    test("every reader shares one window listener, which outlives an unmounted reader", async () => {
         const add = vi.spyOn(window, "addEventListener")
-        const remove = vi.spyOn(window, "removeEventListener")
-        const one = render([h(probe(useScreen).Component, { key: 1 }), h(probe(useScreen).Component, { key: 2 })])
-        const other = render([h(probe(useScreen).Component, { key: 1 })])
-        await flush()
-        expect(count(add, "resize")).toBe(1)
-        expect(count(add, "orientationchange")).toBe(1)
-
-        one.unmount()
-        expect(count(remove, "resize")).toBe(0)
-
-        other.unmount()
-        expect(count(remove, "resize")).toBe(1)
-        expect(count(remove, "orientationchange")).toBe(1)
-    })
-
-    test("StrictMode's double mount leaves one listener", async () => {
-        const add = vi.spyOn(window, "addEventListener")
-        const remove = vi.spyOn(window, "removeEventListener")
         const reader = probe(useScreen)
+        const one = render([h(probe(useScreen).Component, { key: 1 }), h(probe(useScreen).Component, { key: 2 })])
         render([h(reader.Component, { key: 1 })], { strict: true })
         await flush()
-
-        expect(count(add, "resize") - count(remove, "resize")).toBe(1)
-
+        one.unmount()
         await resizeTo(320)
+
+        expect(count(add, "resize")).toBeLessThanOrEqual(1)
+        expect(count(add, "orientationchange")).toBeLessThanOrEqual(1)
         expect(reader.state.screen.layout).toBe("xs")
     })
 })
