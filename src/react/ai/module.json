@@ -1,6 +1,6 @@
 {
     "id": "regira_modules.react",
     "import": "@regira/modules/react",
-    "description": "Experimental React 19 hooks over the same controllers the Vue composables wrap: useSearchView/useListView/useRouteOverview, useFilter, useDetails, useForm, the owned-collection editors, the pool (usePooledEntity, defineEntityStore), useLang, useAuth/useOnAuthenticated and the auth forms, useFeedback; createRegira + RegiraProvider for the app-wide state, and React Router 8 data-router glue (route handles with Vue's route names, entityRoutes, useNavigateByName, a route guard). No UI kit.",
+    "description": "Experimental React 19 hooks over the same controllers the Vue composables wrap: useSearchView/useListView/useRouteOverview, useFilter, useDetails, useForm, the modal forms (useModalForm, useOwnedModal), the owned-collection editors, the pool (usePooledEntity, defineEntityStore), useLang, useAuth/useOnAuthenticated and the auth forms, useFeedback; createRegira + RegiraProvider for the app-wide state, and React Router 8 data-router glue (route handles with Vue's route names, entityRoutes, useNavigateByName, a route guard). No UI kit.",
     "tags": ["frontend", "typescript", "react", "react-router", "entities", "auth", "experimental", "regira_modules"]
 }

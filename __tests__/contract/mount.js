@@ -1,4 +1,4 @@
-import { createApp, defineComponent, effectScope, h, nextTick, reactive, ref } from "vue"
+import { createApp, defineComponent, effectScope, h, nextTick, reactive, ref, toRef } from "vue"
 import { createRouter, createMemoryHistory } from "vue-router"
 import { createPinia } from "pinia"
 import { useDetails } from "../../src/vue/entities/details"
@@ -6,6 +6,8 @@ import { useSearchView } from "../../src/vue/entities/overview/search-view"
 import { useRouteOverview } from "../../src/vue/entities/overview/route-overview"
 import { useForm } from "../../src/vue/entities/form/form"
 import { useOwnedCollection } from "../../src/vue/entities/form/ownedCollections"
+import { useModalForm } from "../../src/vue/entities/form/modal"
+import { useOwnedModal } from "../../src/vue/entities/form/ownedModal"
 import { useListInput, useListItemInput } from "../../src/vue/entities/form/listInput"
 import { createAuth, setGlobalAuth } from "../../src/vue/auth/auth"
 import { useAuthStore } from "../../src/vue/auth/store"
@@ -256,6 +258,48 @@ export function mountsFor(view) {
                 edit: (change) => change(probe.state.item.value),
                 setProps: async (changes) => (Object.assign(reactiveProps, changes), await nextTick()),
             }
+        },
+
+        /**
+         * a modal form over `props`, mounted; its events land in `events` as [name, ...args]. Without a `feedback` of its
+         * own it reports to the app's `$feedback`, whose failures `appFailures` holds.
+         */
+        async modalForm({ service, props, feedback, events = [] }) {
+            const reactiveProps = reactive(props)
+            const appFailures = []
+            const $feedback = { pending() {}, success() {}, reset() {}, fail: (...args) => appFailures.push(args) }
+            const probe = counted(() =>
+                useModalForm({
+                    entityService: service,
+                    model: toRef(reactiveProps, "model"),
+                    // as given: a Ref stays a Ref, which reactive() would unwrap
+                    itemDefaults: props.itemDefaults,
+                    closeOnSave: reactiveProps.closeOnSave,
+                    closeOnCancel: reactiveProps.closeOnCancel,
+                    closeOnDelete: reactiveProps.closeOnDelete,
+                    emit: (name, ...args) => events.push([name, ...args]),
+                    feedback,
+                })
+            )
+            let installed
+            const plugin = { install: (app) => void ((installed = app), (app.config.globalProperties.$feedback = $feedback)) }
+            const mounted = await mount([probe.component], { plugins: [plugin] })
+            return {
+                ...mounted,
+                view: view(probe.state),
+                events,
+                appFailures,
+                /** replaces the app's `$feedback` after the component's setup */
+                setAppFeedback: (sink) => void (installed.config.globalProperties.$feedback = sink),
+                setModel: async (model) => ((reactiveProps.model = model), await nextTick()),
+            }
+        },
+        /** an owned modal over `props`, mounted; its events land in `events` as [name, ...args] */
+        async ownedModal({ Entity, props, events = [] }) {
+            const reactiveProps = reactive(props)
+            const probe = counted(() => useOwnedModal(Entity, { props: reactiveProps, emit: (name, ...args) => events.push([name, ...args]) }))
+            const mounted = await mount([probe.component])
+            return { ...mounted, view: view(probe.state), events }
         },
 
         /** useRouteOverview on `url`, mounted: its first search has run */

@@ -123,6 +123,61 @@ function ProductForm({ service, product, onSaved }: { service: ProductService; p
 After an insert the form replaces `/products/new/edit` with the saved item's URL; `afterInsertRoute: (saved) => …`
 sends it elsewhere.
 
+## A form in a modal
+
+```ts
+import { useForm, useModalForm, type SaveResult } from "@regira/modules/react"
+
+type EditorProps = {
+    product: Product
+    onSave(result: SaveResult<Product>): void
+    onRemove(item: Product): void
+    onCancel(arg: { canceled: Product; original?: Product }): void
+}
+// `isPopup`: an insert stays where it is — the modal closes, the route does not move to the new item
+function ProductEditor({ product, onSave, onRemove, onCancel }: EditorProps) {
+    const form = useForm({ service, value: product, isPopup: true, onSave, onRemove, onCancel })
+    return h(
+        "form",
+        { onSubmit: (e) => (e.preventDefault(), void form.handleSubmit()) },
+        h("input", { value: form.item.title, onChange: (e) => form.update((item) => (item.title = e.target.value)) }),
+        h("button", { disabled: form.feedback.isPending }, "Save"),
+        h("button", { type: "button", onClick: () => void form.handleRemove() }, "Delete"),
+        h("button", { type: "button", onClick: form.handleCancel }, "Cancel"),
+        form.feedback.message
+    )
+}
+
+function ProductList({ rows, reload }: { rows: Array<Product>; reload(): void }) {
+    const modal = useModalForm({
+        service,
+        itemDefaults: { isActive: true }, // what `open()` without an item starts a new Product with
+        closeOnSave: true,
+        closeOnCancel: true,
+        closeOnDelete: true,
+        onSave: reload,
+        onRemove: reload,
+    })
+    return h(
+        "div",
+        null,
+        // the row goes to `open` itself: a `value` set in this same handler would only arrive on the next render
+        rows.map((row) => h("button", { key: row.id, onClick: () => void modal.open(row) }, row.$title)),
+        h("button", { onClick: () => void modal.open() }, "New"),
+        modal.isOpen &&
+            h(
+                "dialog",
+                { open: true },
+                // the form answers into the modal, which passes it on and closes as the flags say
+                h(ProductEditor, { product: modal.item, onSave: modal.handleSave, onRemove: modal.handleRemove, onCancel: modal.handleCancel })
+            )
+    )
+}
+```
+
+A failed fetch on `open` shows on the app's feedback (`useAppFeedback()`), or on `feedback` when one is passed. A
+modal over one fixed item passes it as `value` and calls `modal.open()`.
+
 ## Reload after sign-in
 
 ```ts

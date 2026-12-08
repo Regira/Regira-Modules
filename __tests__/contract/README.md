@@ -1,9 +1,9 @@
 # Shared scenarios
 
 The logic of the Vue composables lives in `src/core` as framework-free controllers (`createFeedback`,
-`createSearchView`, `createPoolHandler`, `createDetails`, `createForm`, …), and the Vue composables and the React
-hooks are thin wrappers over them. A scenario here is written once and runs on every layer that wraps a controller,
-so the layers cannot drift apart.
+`createSearchView`, `createPoolHandler`, `createDetails`, `createForm`, `createModalForm`, …), and the Vue composables
+and the React hooks are thin wrappers over them. A scenario here is written once and runs on every layer that wraps a
+controller, so the layers cannot drift apart.
 
 ## Layout
 
@@ -21,6 +21,7 @@ so the layers cannot drift apart.
 | `details.test.js`            | `createDetails` / `useDetails`                                                                                                        |
 | `form.test.js`               | `createForm` / `useForm`                                                                                                              |
 | `filter.test.js`             | `isFilterActive`, `createFilter` / `useFilter`                                                                                        |
+| `modal-form.test.js`         | `createModalForm`, `createOwnedModal` / `useModal`, `useOwnedModal` (Vue) and `useModalForm`, `useOwnedModal` (React)                 |
 | `collections.test.js`        | `createOwnedCollection`, `createListInput`, `createListItemInput` / their `use…` composables                                          |
 | `pool.test.js`               | `createPoolHandler` and `PoolCache` / `usePooling`                                                                                    |
 | `describers.test.js`         | the registry of entity types, and the default namespace both layers share                                                             |

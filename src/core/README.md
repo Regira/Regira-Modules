@@ -56,7 +56,7 @@ default does. An app's translator wins over the default whichever of the two is 
 
 ## What the framework layers add
 
-The composables (`useSearchView`, `useDetails`, `useForm`, …), the stores, the plugins, the route guard and every
+The composables (`useSearchView`, `useDetails`, `useForm`, `useModal`, …), the stores, the plugins, the route guard and every
 component import Vue. They live in the `vue/*` modules, and this entry has no equivalent for them. A React app gets
 the same logic as hooks, with an app-wide provider and React Router glue, from
 [`@regira/modules/react`](../react/README.md) (experimental); it has no UI kit.
