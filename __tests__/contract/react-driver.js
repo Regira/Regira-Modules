@@ -13,6 +13,7 @@ import { useFeedback } from "../../src/react/feedback"
 import { useOverviewCore, useSearchView, useListView, useRouteOverview, toQuery } from "../../src/react/overview"
 import { useDetails } from "../../src/react/details"
 import { useForm } from "../../src/react/form"
+import { useModalForm, useOwnedModal } from "../../src/react/modal"
 import { useOwnedCollection, useListInput, useListItemInput } from "../../src/react/collections"
 import { PoolCache, createStore, usePooledEntity } from "../../src/react/pooling"
 import { routeAllows } from "../../src/react/route"
@@ -149,6 +150,7 @@ function callbacks(names, record) {
     )
 }
 const formEvents = ["update:modelValue", "save", "remove", "restore", "cancel", "changeState"]
+const modalEvents = ["open", "close", "update:modelValue", "save", "remove", "cancel"]
 
 /**
  * An owner holding `rows`, with an editor bound to them: `use(input)` gets the owner's collection as `value`, and its
@@ -193,6 +195,8 @@ export const react = {
     lang: () => mountHook(useLang).view,
     details: ({ service, id = "7" }) => react.mount.details({ service, path: `/things/${id}` }),
     form: (input) => react.mount.form(input),
+    modalForm: (input) => react.mount.modalForm(input),
+    ownedModal: (input) => react.mount.ownedModal(input),
     routeOverview: (input) => react.mount.routeOverviewOn(input),
     ownedCollection: (input) => react.mount.ownedCollection(input),
     listInput: (input) => react.mount.listInput(input),
@@ -360,6 +364,52 @@ react.mount = {
             edit: (change) => p.state.update(change),
             setProps: async (changes) => (held.set({ ...held.get(), ...changes }), await flush()),
         }
+    },
+
+    /**
+     * a modal form over `props`, mounted; its callbacks land in `events` as [name, ...args]. Without a `feedback` of its
+     * own it reports to the app's, whose failures `appFailures` holds.
+     */
+    async modalForm({ service, props, feedback, events = [] }) {
+        const held = holder({ ...props })
+        const record = (name, ...args) => events.push([name, ...args])
+        const p = probe(() => {
+            const { model, itemDefaults, closeOnSave, closeOnCancel, closeOnDelete } = useHeld(held)
+            return useModalForm({
+                service,
+                value: model,
+                itemDefaults,
+                closeOnSave,
+                closeOnCancel,
+                closeOnDelete,
+                feedback,
+                ...callbacks(modalEvents, record),
+            })
+        })
+        const page = mount([p.Component])
+        const appFailures = []
+        const fail = page.regira.feedback.fail
+        page.regira.feedback.fail = (...args) => (appFailures.push(args), fail(...args))
+        await flush()
+        return {
+            ...page,
+            view: reactView(() => p.state),
+            events,
+            appFailures,
+            setModel: async (model) => (held.set({ ...held.get(), model }), await flush()),
+        }
+    },
+    /** an owned modal over `props`, mounted; its callbacks land in `events` as [name, ...args] */
+    async ownedModal({ Entity, props, events = [] }) {
+        const held = holder({ ...props })
+        const record = (name, ...args) => events.push([name, ...args])
+        const p = probe(() => {
+            const { modelValue, itemDefaults } = useHeld(held)
+            return useOwnedModal(Entity, { value: modelValue, itemDefaults, ...callbacks(["update:modelValue", "save", "cancel"], record) })
+        })
+        const page = mount([p.Component])
+        await flush()
+        return { ...page, view: reactView(() => p.state), events }
     },
 
     /** useRouteOverview on `url`, mounted: its first search has run */

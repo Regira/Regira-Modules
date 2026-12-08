@@ -88,6 +88,43 @@ function ProductForm({ service, product, onSaved }: { service: ProductService; p
 After an insert the form replaces `/products/new/edit` with the saved item's URL; `afterInsertRoute: (saved) => …`
 sends it elsewhere.
 
+## A form in a modal
+
+```ts
+import { useModalForm } from "@regira/modules/react"
+
+function ProductModalButton({ product, onSaved }: { product?: Product; onSaved(p?: Product): void }) {
+    const modal = useModalForm({
+        service,
+        value: product, // none: `open` makes a new Product from `itemDefaults`
+        itemDefaults: { isActive: true },
+        closeOnSave: true,
+        closeOnCancel: true,
+        onChange: onSaved,
+    })
+    return h(
+        "span",
+        null,
+        h("button", { onClick: () => void modal.open() }, product ? "Edit" : "New"),
+        modal.isOpen &&
+            h(
+                "dialog",
+                { open: true },
+                // the hosted form answers into the modal, which passes it on and closes as the flags say
+                h(ProductForm, {
+                    product: modal.item,
+                    isPopup: true,
+                    onSave: modal.handleSave,
+                    onRemove: modal.handleRemove,
+                    onCancel: modal.handleCancel,
+                })
+            )
+    )
+}
+```
+
+A failed fetch on `open` shows on the app's feedback (`useAppFeedback()`), or on `feedback` when one is passed.
+
 ## Reload after sign-in
 
 ```ts

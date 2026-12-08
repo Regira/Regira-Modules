@@ -1,7 +1,7 @@
 # Regira React — AI Agent Instructions
 
 `@regira/modules/react` is the React layer over the controllers the Vue composables wrap: the same overview,
-details, form, collection, pool, language and auth logic, as hooks. **Experimental** — its API may change in a minor
+details, form, modal form, collection, pool, language and auth logic, as hooks. **Experimental** — its API may change in a minor
 release. It has no UI kit, no scaffold and no ejectable skins: an app renders what the hooks hand back itself.
 
 > **Never guess** a signature — verify in [react.signatures.md](react.signatures.md). Examples:
@@ -50,9 +50,23 @@ keeps `handle` on the route and lazy-loads its `Component`.
 - `view.controller` is the core controller; `useRouteOverview({ ...view.controller, handler: () => view.searchHandler() })`
   binds its boxes to the URL.
 
+## A form in a modal
+
+`useModalForm({ service, value, itemDefaults, closeOnSave, closeOnCancel, closeOnDelete, feedback?, on… })` is Vue's
+`useModal`: `open()` makes a new item from `itemDefaults` when `value` is empty, or fetches the saved one again
+(archived included); a function `itemDefaults` finishes the item after the fetch instead. A failed fetch goes to
+`feedback` (the app's by default) and leaves the modal shut. Wire the hosted form's `onSave` / `onRemove` / `onCancel`
+to `modal.handleSave` / `handleRemove` / `handleCancel`; they call `onSave` + `onChange`, `onRemove`, `onCancel` and
+close per the `closeOn…` flags (a cancel without `closeOnCancel` calls nothing). `onOpen(item, setItem)` runs after
+each open. Render the dialog yourself from `modal.isOpen` and `modal.item` — there is no modal component.
+
+`useOwnedModal(Entity, { value, itemDefaults, onChange, onSave, onCancel })` edits a copy of an item its owner keeps
+(no server call): `handleOpen`, `handleCancel`, `handleSubmit` (`isNew` when `id == 0`).
+
 ## Edit entities in place
 
-`form.update((item) => (item.title = value))` and the `update` from `usePooledEntity` edit the entity itself and
+`form.update((item) => (item.title = value))` (also on `useModalForm` and `useOwnedModal`) and the `update` from
+`usePooledEntity` edit the entity itself and
 re-render what shows it. **Never** `setItem({ ...item, title })` and never copy an entity into `useState`: a spread
 drops the class (`$id`, `$title`, getters stop answering; `requireId` throws) and a copy leaves the pool.
 
@@ -73,5 +87,5 @@ item, or to show the same id from another store, remount the component with a `k
 
 ## What does not exist in React
 
-The UI kit, the modal, paging, autocomplete, tabs, the tree, lean views, the preloader, the scaffold and the skins;
-`overviewUrl` and `hasFiche` on details. Say so rather than inventing a React equivalent.
+The UI kit — the modal dialog (`useModalForm` holds its logic; the app renders the dialog), paging, autocomplete, tabs —
+the tree, lean views, the preloader, the scaffold and the skins; `overviewUrl` and `hasFiche` on details. Say so rather than inventing a React equivalent.

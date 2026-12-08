@@ -1,9 +1,8 @@
-import { deepCopy } from "../../../utilities/object-utility"
-import { ref, unref, type Ref, getCurrentInstance } from "vue"
+import { unref, type Ref, getCurrentInstance } from "vue"
 import { type FeedbackOut } from "../../ui"
-import { feedbackText } from "../../../core/feedback/errors"
-import { feedbackTexts } from "../../../core/entities/feedback-texts"
-import { ArchivedFilter, type IEntity, type IEntityService, type SaveResult, isNewEntity } from "../../../core/entities/abstractions"
+import type { IEntity, IEntityService, SaveResult } from "../../../core/entities/abstractions"
+import { createModalForm, type ModalFormEvent, type ModalItemDefaults } from "../../../core/entities/form/modal"
+import { vueBox } from "../../box"
 import type { FormEmits, FormProps } from "./form"
 
 export interface FormModalEmits<T extends IEntity> extends FormEmits<T> {
@@ -52,83 +51,34 @@ export function useModalForm<T extends IEntity>({
     emit,
     feedback,
 }: FormModalIn<T>): FormModalOut<T> {
-    const isOpen = ref(false)
-    const item = ref<T>()
-    const app = getCurrentInstance()
+    // the app's `$feedback` when none is passed, resolved here: only a component's setup reaches its app
+    const sink = feedback ?? (getCurrentInstance()?.appContext.config.globalProperties.$feedback as FeedbackOut)
 
-    function setItem(newItem: T) {
-        item.value = newItem
-    }
-    function close() {
-        emit("close", item.value)
-        isOpen.value = false
-    }
-    async function open() {
-        let itemValue = model.value
-        try {
-            const defaultValues = typeof itemDefaults !== "function" ? deepCopy(unref(itemDefaults) || {}) : {}
-            if (itemValue == null) {
-                itemValue = await entityService.newEntity(defaultValues)
-            }
-            if (!itemValue?.$id) {
-                // make sure model is converted to an entity and $id is accessible
-                itemValue = entityService.toEntity(itemValue || defaultValues)
-            }
-            if (entityService != null && !isNewEntity(itemValue.$id)) {
-                // archived-inclusive like the details route — the hosted form carries the Restore button
-                itemValue = (await entityService.details(itemValue.$id, { archived: ArchivedFilter.included })) || itemValue
-            }
-            if (typeof itemDefaults === "function") {
-                const itemDefaultsFunc = itemDefaults as (item: T) => Promise<T>
-                itemValue = await itemDefaultsFunc(itemValue)
-            }
-            item.value = itemValue
-            isOpen.value = true
-            emit("open", item.value, setItem)
-        } catch (ex: any) {
-            console.error("Fetching details failed", { id: itemValue?.$id, ex, app })
-            feedback ||= app?.appContext.config.globalProperties.$feedback as FeedbackOut
-            feedback.fail(
-                itemValue?.$title
-                    ? feedbackText(feedbackTexts.fetchingTitleFailed, { title: itemValue.$title })
-                    : feedbackText(feedbackTexts.fetchingItemFailed, { id: itemValue?.$id }),
-                // optional chaining: a network failure carries no response
-                ex.response?.status == 403 ? feedbackText(feedbackTexts.notAllowed) : ex.response?.data
-            )
-        }
-    }
-    function handleCancel(e: { canceled: T; original?: T }): void {
-        if (closeOnCancel) {
-            emit("cancel", e)
-            close()
-        }
-    }
-    function handleSave({ saved, isNew }: SaveResult<T>): void {
-        emit("save", { saved, isNew })
-        emit("update:modelValue", saved)
-        if (closeOnSave) {
-            close()
-        }
-    }
-    function handleRemove() {
-        emit("remove", item.value!)
-        if (closeOnDelete) {
-            close()
-        }
-    }
+    const modal = createModalForm<T>({
+        box: vueBox,
+        service: entityService,
+        model: () => model.value,
+        // a function is the defaults themselves, never a getter of them
+        itemDefaults: () => (typeof itemDefaults === "function" ? itemDefaults : (unref(itemDefaults) as ModalItemDefaults<T> | undefined)),
+        closeOnSave: () => closeOnSave,
+        closeOnCancel: () => closeOnCancel,
+        closeOnDelete: () => closeOnDelete,
+        emit: (...event: ModalFormEvent<T>) => (emit as (...args: unknown[]) => void)(...event),
+        feedback: sink,
+    })
 
     return {
-        item: item as Ref<T>,
-        isOpen,
+        item: modal.item as Ref<T>,
+        isOpen: modal.isOpen as Ref<boolean>,
 
         feedback,
 
-        close,
-        open,
+        close: modal.close,
+        open: modal.open,
 
-        handleSave,
-        handleRemove,
-        handleCancel,
+        handleSave: modal.handleSave,
+        handleRemove: modal.handleRemove,
+        handleCancel: modal.handleCancel,
     }
 }
 export const useModal = useModalForm

@@ -5,7 +5,7 @@ guess — look up here first. The core types they name (`IEntity`, `IEntityServi
 `IAuthData`, …) are in [core.signatures.md](../../core/ai/core.signatures.md).
 
 The entry also re-exports, unchanged from the core: `FeedbackStatus`, `FormStates`, and the types `Box`,
-`BoxFactory`, `FormFailure`, `IPoolHandler`, `IPoolCache`, `PoolCacheOptions`, `ForgotPasswordOptions` and
+`BoxFactory`, `FormFailure`, `ModalItemDefaults`, `IPoolHandler`, `IPoolCache`, `PoolCacheOptions`, `ForgotPasswordOptions` and
 `RouteAccess`.
 
 ## The app: `createRegira`, the state it holds, and `AuthView`
@@ -413,6 +413,80 @@ export type FormOut<T extends IEntity, F extends FeedbackSink = FeedbackView> = 
  * Needs React Router's data router.
  */
 export declare function useForm<T extends IEntity, F extends FeedbackSink = FeedbackView>(input: FormIn<T, F>): FormOut<T, F>
+```
+
+## Modal forms
+
+```ts
+/** values a new item starts with, or a function that finishes the item `open` fetched */
+export type ModalItemDefaults<T extends IEntity> = Record<string, unknown> | object | ((item: T) => Promise<T>)
+export type ModalFormIn<T extends IEntity> = {
+    service: IEntityService<T>
+    /** the item `open` opens, read when it runs; none opens a new one */
+    value?: T
+    /** values a new item starts with, or a function that finishes the item `open` fetched */
+    itemDefaults?: ModalItemDefaults<T>
+    closeOnSave?: boolean
+    closeOnCancel?: boolean
+    closeOnDelete?: boolean
+    /** where a failed fetch is reported; the app's feedback when left out */
+    feedback?: FeedbackSink
+    /** the item it opened, and a setter that replaces it */
+    onOpen?(item: T, setItem: (newItem: T) => void): void
+    onClose?(item: T | undefined): void
+    onSave?(result: SaveResult<T>): void
+    /** the saved item: the owner's new `value` */
+    onChange?(item: T | undefined): void
+    onRemove?(item: T): void
+    onCancel?(arg: { canceled: T; original?: T }): void
+}
+export type ModalFormOut<T extends IEntity> = {
+    /** the item the modal shows: `undefined` until it first opens */
+    item: T
+    isOpen: boolean
+    setItem(newItem: T): void
+    /** edits the item in place — `update((item) => (item.title = value))` — and re-renders; never copy it with a spread */
+    update(change: (item: T) => void): void
+    open(): Promise<void>
+    close(): void
+    handleSave(result: SaveResult<T>): void
+    handleRemove(): void
+    handleCancel(e: { canceled: T; original?: T }): void
+    controller: ModalForm<T>
+}
+/**
+ * A modal over one item, hosting a form: `open` starts a new item with the defaults when there is no `value`, or fetches
+ * the saved one again (archived included); a failed fetch goes to the feedback and the modal stays closed. The
+ * `closeOn…` flags are read when the form answers. Its events are the callback props. Needs a `RegiraProvider`.
+ */
+export declare function useModalForm<T extends IEntity>(input: ModalFormIn<T>): ModalFormOut<T>
+
+export type OwnedModalIn<T extends IEntity & { id: number }> = {
+    /** the item as the owner holds it, read when the modal opens */
+    value?: T
+    itemDefaults?: Record<string, unknown>
+    /** the edited item, handed back on submit: the owner's new `value` */
+    onChange?(item: T | undefined): void
+    /** `isNew` when the item's `id` is 0 */
+    onSave?(result: SaveResult<T>): void
+    onCancel?(): void
+}
+export type OwnedModalOut<T extends IEntity & { id: number }> = {
+    item: T
+    isOpen: boolean
+    setItem(value: T): void
+    /** edits the item in place — `update((item) => (item.title = value))` — and re-renders; never copy it with a spread */
+    update(change: (item: T) => void): void
+    handleOpen(): void
+    handleCancel(): void
+    handleSubmit(): void
+    controller: OwnedModal<T>
+}
+/**
+ * A modal over an item its owner keeps, such as a row of an owned collection: `handleOpen` builds a fresh `Entity` from
+ * `value` with a copy of `itemDefaults` over it, and `handleSubmit` hands the edited item back. Nothing goes to a server.
+ */
+export declare function useOwnedModal<T extends IEntity & { id: number }>(Entity: { new (): T }, input: OwnedModalIn<T>): OwnedModalOut<T>
 ```
 
 ## Owned collections

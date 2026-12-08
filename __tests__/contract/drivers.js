@@ -12,6 +12,7 @@ import { createRouteOverview, isNewQuery } from "../../src/core/entities/overvie
 import { createDetails, isOtherItem } from "../../src/core/entities/details/details"
 import { createForm } from "../../src/core/entities/form/form"
 import { createListInput, createListItemInput, createOwnedCollection } from "../../src/core/entities/form/collections"
+import { createModalForm, createOwnedModal } from "../../src/core/entities/form/modal"
 import { createAuth } from "../../src/core/auth/auth"
 import { addBearerHeader, autoLogoutOnFailedRequest } from "../../src/core/auth/auth-axios"
 import { createAuthState } from "../../src/core/auth/auth-state"
@@ -190,6 +191,35 @@ export const core = {
             },
         }
     },
+    /**
+     * a modal form over `props` (`model`, `itemDefaults`, `closeOnSave`, `closeOnCancel`, `closeOnDelete`), reporting to
+     * `feedback`. Its events land in `events` as [name, ...args]; `setModel` hands it another model, as the owner does.
+     */
+    async modalForm({ service, props, feedback, events = [] }) {
+        const modal = createModalForm({
+            box: frozenBox,
+            service,
+            model: () => props.model,
+            itemDefaults: () => props.itemDefaults,
+            closeOnSave: () => props.closeOnSave,
+            closeOnCancel: () => props.closeOnCancel,
+            closeOnDelete: () => props.closeOnDelete,
+            emit: (...event) => events.push(event),
+            feedback,
+        })
+        return { view: core.view(modal), events, setModel: async (model) => void (props.model = model) }
+    },
+    /** an owned modal over `props` (`modelValue`, `itemDefaults`); its events land in `events` as [name, ...args] */
+    async ownedModal({ Entity, props, events = [] }) {
+        const modal = createOwnedModal({
+            box: frozenBox,
+            Entity,
+            modelValue: () => props.modelValue,
+            itemDefaults: () => props.itemDefaults,
+            emit: (...event) => events.push(event),
+        })
+        return { view: core.view(modal), events }
+    },
     /** an owned-collection editor over a collection its owner holds, mounted */
     async ownedCollection({ rows, createRow }) {
         const owner = owned(rows, (input) => createOwnedCollection({ ...input, createRow }))
@@ -328,6 +358,8 @@ export const vue = {
     routeOverview: (input) => vue.mount.routeOverviewOn(input),
     details: ({ service, id = "7" }) => vue.mount.details({ service, path: `/things/${id}` }),
     form: (input) => vue.mount.form(input),
+    modalForm: (input) => vue.mount.modalForm(input),
+    ownedModal: (input) => vue.mount.ownedModal(input),
     ownedCollection: (input) => vue.mount.ownedCollection(input),
     listInput: (input) => vue.mount.listInput(input),
     listItemInput: (input) => vue.mount.listItemInput(input),

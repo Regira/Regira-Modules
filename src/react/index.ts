@@ -68,6 +68,8 @@ export {
 export { useDetails, type DetailsOut } from "./details"
 export { useForm, type FormIn, type FormOut } from "./form"
 export { FormStates, type FormFailure } from "../core/entities/form/form"
+export { useModalForm, useOwnedModal, type ModalFormIn, type ModalFormOut, type OwnedModalIn, type OwnedModalOut } from "./modal"
+export type { ModalItemDefaults } from "../core/entities/form/modal"
 export {
     useOwnedCollection,
     useListInput,

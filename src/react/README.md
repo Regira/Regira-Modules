@@ -1,7 +1,7 @@
 # Regira React (experimental)
 
 `@regira/modules/react` — React hooks over the same controllers the Vue composables wrap: the overview, details, the
-form, the owned collections, the pool, the language, auth and its forms, and the feedback. A React app gets the
+form, the modal forms, the owned collections, the pool, the language, auth and its forms, and the feedback. A React app gets the
 behaviour the Vue modules have — "newest request wins", the mapping of a 400, 404 or 409 to feedback, the order in
 which a stored token is restored — from one implementation, which `src/core` holds. There is no React UI kit: the
 hooks hand back state and actions, and the app renders them.
@@ -97,6 +97,8 @@ callbacks and the props a hook reads later (`value`, `readonly`) are read from t
 | `useRouteOverview`                                                                       | `useRouteOverview`                                     |
 | `useDetails(service, feedback?)`                                                         | `useDetails`                                           |
 | `useForm({ service, value, readonly, isPopup, on… })`                                    | `useForm` / `FormContainer`                            |
+| `useModalForm({ service, value, itemDefaults, closeOn…, on… })`                          | `useModal` / a slice's `FormModalButton`               |
+| `useOwnedModal(Entity, { value, itemDefaults, on… })`                                    | `useOwnedModal`                                        |
 | `useOwnedCollection`, `useListInput`, `useListItemInput`                                 | the same                                               |
 | `usePooledEntity(store, item)`, `createStore`, `defineEntityStore`                       | `usePooling` / `createStore` / a slice's `defineStore` |
 | `useFeedback`, `useAppFeedback`                                                          | `useFeedback`, `$feedback`                             |
@@ -123,6 +125,39 @@ function ProductForm({ product, onSaved }: { product: Product; onSaved(item?: Pr
     )
 }
 ```
+
+### A form in a modal
+
+`useModalForm` holds what a modal hosting a form needs: `open()` starts a new item from `itemDefaults` when there is no
+`value`, or fetches the saved one again with archived items included; a function `itemDefaults` instead finishes the
+item after the fetch. A failed fetch reports to `feedback` — the app's when left out — and the modal stays shut. The
+form inside hands its answers to `handleSave`, `handleRemove` and `handleCancel`, which pass them on as callbacks and
+close the modal as `closeOnSave`, `closeOnDelete` and `closeOnCancel` say; a cancel without `closeOnCancel` is not
+passed on. The app renders the dialog itself.
+
+```ts
+function ProductModal({ product, onSaved }: { product?: Product; onSaved(item?: Product): void }) {
+    const modal = useModalForm({
+        service,
+        value: product,
+        itemDefaults: { isActive: true },
+        closeOnSave: true,
+        closeOnCancel: true,
+        onChange: onSaved,
+    })
+    return h(
+        "div",
+        null,
+        h("button", { onClick: () => void modal.open() }, product ? "Edit" : "New"),
+        modal.isOpen && h("dialog", { open: true }, h(ProductForm, { product: modal.item, onSave: modal.handleSave, onCancel: modal.handleCancel }))
+    )
+}
+```
+
+`useOwnedModal(Entity, { value, itemDefaults, onChange, onSave, onCancel })` edits an item its owner keeps, such as a
+row of an owned collection, and sends nothing to a server: `handleOpen` builds a fresh `Entity` from `value` with a
+copy of `itemDefaults` over it, and `handleSubmit` hands it back through `onSave` (`isNew` when its `id` is `0`) and
+`onChange`.
 
 ### Editing an entity
 
@@ -179,6 +214,6 @@ props.
 
 ## What only the Vue modules have
 
-The UI kit (the components, the modal, paging, autocomplete, tabs), the tree, the lean views, the preloader, the
+The UI kit (the components, the modal dialog, paging, autocomplete, tabs), the tree, the lean views, the preloader, the
 scaffold and the ejectable skins are Vue-only. So are the details page's `overviewUrl` and `hasFiche`, which read
 vue-router's history and route table.
