@@ -610,6 +610,8 @@ describe("scaffold.mjs --no-auth", () => {
             expect(src, `${file} kept the marker comment`).not.toMatch(/no-auth app:/i)
             expect(src, `${file} kept the hook's comment block`).not.toMatch(/token arrives/i)
         }
+        const selectorSearch = readFileSync(app("src", "entities", "kiosks", "selecting", "SelectorSearch.vue"), "utf8")
+        expect(selectorSearch, "SelectorSearch's comment ends mid-sentence").toMatch(/\.\nonMounted\(searchHandler\)/)
     })
 
     test("keeps SelectorDropdown loading on mount without the hook", () => {

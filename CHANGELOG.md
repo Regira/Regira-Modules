@@ -10,6 +10,8 @@ heading.
 - `_template`: the scaffolded `Overview.vue` / `Details.vue`, the ejectable `LoginForm` and the app shell's
   `Forbidden.vue` / `Unauthorized.vue` come out Prettier-formatted; the `onAuthenticated` reload hook spans several
   lines, and `scaffold.mjs --no-auth` strips the whole call. The entities guides show the same code.
+- `_template`: the scaffolded `SelectorSearch.vue`'s comment on its `onMounted` search stays whole with
+  `scaffold.mjs --no-auth`, which used to cut it off mid-sentence. The entities guide shows the same comment.
 - `vue/entities`: A service factory that throws no longer makes `preload` throw and `ready()` wait for a later batch:
   it fails its own entry, and the other types still preload. A type with no service registered fails with
   `No service is registered for "Country"…`, where it failed with a `TypeError`.

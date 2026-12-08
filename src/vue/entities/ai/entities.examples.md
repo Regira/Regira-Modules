@@ -1771,8 +1771,8 @@ function handleSelect(item?: Entity) {
 }
 
 // `useSearchView` fetches nothing on mount, so the first search is this component's to make. `onMounted` is
-// right HERE and nowhere else: a selector mounts when the user opens it, long after the stored token was
-// validated. A route-level view mounts before that, and uses `onAuthenticated(() => searchHandler(true))`.
+// right HERE: a selector mounts when the user opens it, by which time the app is ready to search.
+// A route-level view mounts before the stored token is validated; it uses `onAuthenticated(() => searchHandler(true))`.
 onMounted(searchHandler)
 </script>
 ```
