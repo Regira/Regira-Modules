@@ -646,6 +646,82 @@ export declare function defineEntityStore<T extends IEntity>(
 export declare function usePooledEntity<T extends IEntity>(pool: IPoolHandler<T>, item: T): [T, (change: (item: T) => void) => void]
 ```
 
+## Screen and paging
+
+```ts
+// from the core, re-exported unchanged
+export interface IScreenSize extends Array<number> {}
+export interface IScreen {
+    get size(): number[]
+    get isExtraSmall(): boolean
+    get isSmall(): boolean
+    get isMedium(): boolean
+    get isLarge(): boolean
+    get isExtraLarge(): boolean
+    get isExtraExtraLarge(): boolean
+    get layout(): string
+    updateSize(newSize: IScreenSize): void
+    isSize(size: string): boolean
+}
+/** the breakpoints by minimum width (xs 0, sm 576, md 768, lg 992, xl 1200, xxl 1400): one shared object, assign a key to override */
+export declare const SCREEN_SIZES: Record<string, number>
+
+export type ScreenOut = {
+    /** the viewport as [width, height], for this render */
+    size: IScreenSize
+    /** the breakpoints of `size`; `updateSize` assigns the shared size, which re-renders every component that reads it */
+    screen: IScreen
+}
+/**
+ * The viewport and its breakpoints. Every component reads the one window-size source the Vue `useScreen` reads too:
+ * the first mounted reader starts its debounced (250 ms) resize and orientationchange subscription, and the last one
+ * to unmount stops it. A resize re-renders the components that read it.
+ */
+export declare function useScreen(): ScreenOut
+
+export type PagingIn = {
+    /** the owner's paging: `page` and `pageSize`, as a search view's `pagingInfo` holds them */
+    pagingInfo: IPagingInfo
+    /** how many items there are in all */
+    count: number
+    /** the button budget on a viewport from the sm breakpoint up; half of it (rounded up) below. 9 when left out */
+    maxPages?: number
+    /** the page size when `pagingInfo.pageSize` is not a number; `DEFAULT_PAGESIZE` (10) when left out */
+    defaultPageSize?: number
+    /** `handleChangePage`: the owner's new paging info, `pagingInfo` with the chosen page */
+    onChange?(pagingInfo: IPagingInfo): void
+}
+export type PagingOut = {
+    page: number
+    totalPages: number
+    /** how many page buttons show: the budget, or fewer when there are fewer pages */
+    totalVisiblePages: number
+    firstPage: number
+    lastPage: number
+    /** the page numbers the buttons show, around `page` */
+    pages: Array<number>
+    /** the effective button budget — half of `maxPages` below the sm breakpoint */
+    visibleMaxPages: number
+    /**
+     * the current location's href on page `p`: the rest of the query stays, page 1 drops `page`, and the hash goes, as
+     * vue-router's `pagedRoute` does. The query is written as `URLSearchParams` writes it: a bare `?flag` comes back as
+     * `flag=`, and `/` as `%2F`, which decode to the same query.
+     */
+    pagedHref(p: number): string
+    /** hands the owner `pagingInfo` with page `p` through `onChange` */
+    handleChangePage(p: number): void
+}
+/**
+ * A paging control's numbers: the page buttons around the current page, within a budget that halves on a phone and
+ * follows the viewport, each page's href on the current location, and the handler that hands the owner the chosen
+ * page. Reads React Router's location, so it renders inside a router.
+ */
+export declare function usePaging({ pagingInfo, count, maxPages, defaultPageSize, onChange }: PagingIn): PagingOut
+```
+
+A `pageSize` that is not a number counts as `defaultPageSize`, `DEFAULT_PAGESIZE` (10) when left out. `handleChangePage` keeps one identity, reads the
+latest committed render's `pagingInfo` and `onChange`, and calls nothing once the component has unmounted.
+
 ## Feedback
 
 ```ts
