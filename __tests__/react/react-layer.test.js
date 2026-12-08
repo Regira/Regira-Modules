@@ -170,8 +170,8 @@ describe("a filter over a route overview", () => {
         function Filter() {
             filter = useFilter({
                 searchObject: { q: "old" },
-                onChange: (so) => events.push(["change", so.q]),
-                onFilter: (so) => events.push(["filter", so.q]),
+                onChange: (so) => events.push(["change", so.q, so]),
+                onFilter: (so) => events.push(["filter", so.q, so]),
             })
             return null
         }
@@ -181,7 +181,9 @@ describe("a filter over a route overview", () => {
         filter.handleUpdate({ q: "new" })
         filter.handleUpdate()
 
-        expect(events).toEqual([
+        // onFilter gets the very object onChange was handed
+        expect(events[1][2]).toBe(events[0][2])
+        expect(events.map(([name, q]) => [name, q])).toEqual([
             ["change", "new"],
             ["filter", "new"],
             ["change", "old"],

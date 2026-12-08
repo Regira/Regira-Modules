@@ -18,9 +18,9 @@ export type Filter = {
     handleToggle(): void
     /** emits `filter` with the search object */
     handleFilter(): void
-    /** emits `update:modelValue` with a shallow copy of the search object, then `filter` */
+    /** emits `update:modelValue` with a shallow copy of the search object, then `filter` with that same copy */
     handleUpdate(): void
-    /** emits `update:modelValue` with every key of the search object set to `undefined`, then `filter` */
+    /** emits `update:modelValue` with every key of the search object set to `undefined`, then `filter` with that same object */
     handleReset(): void
 }
 
@@ -38,20 +38,17 @@ export function isFilterActive<SO extends ISearchObject>(searchObject: SO | unde
 }
 
 export function createFilter<SO extends ISearchObject = DefaultSearchObject>({ searchObject, emit, Constructor }: FilterInput<SO>): Filter {
-    const handleFilter = () => emit("filter", searchObject())
+    // the owner takes the new search object only after it re-renders: filter with the one just handed to it
+    const update = (next: SO) => {
+        emit("update:modelValue", next)
+        emit("filter", next)
+    }
 
     return {
         filterIsActive: () => isFilterActive(searchObject(), Constructor),
         handleToggle: () => emit("toggle-adv"),
-        handleFilter,
-        handleUpdate() {
-            emit("update:modelValue", { ...searchObject() })
-            handleFilter()
-        },
-        handleReset() {
-            const cleared = Object.fromEntries(Object.keys({ ...searchObject() }).map((key) => [key, undefined])) as SO
-            emit("update:modelValue", cleared)
-            handleFilter()
-        },
+        handleFilter: () => emit("filter", searchObject()),
+        handleUpdate: () => update({ ...searchObject() }),
+        handleReset: () => update(Object.fromEntries(Object.keys({ ...searchObject() }).map((key) => [key, undefined])) as SO),
     }
 }

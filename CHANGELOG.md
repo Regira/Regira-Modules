@@ -13,6 +13,10 @@ heading.
 - `vue/entities`: A service factory that throws no longer makes `preload` throw and `ready()` wait for a later batch:
   it fails its own entry, and the other types still preload. A type with no service registered fails with
   `No service is registered for "Country"…`, where it failed with a `TypeError`.
+- `vue/entities`: `useFilter`'s `handleUpdate` and `handleReset` emit `filter` with the object they just emitted as
+  `update:modelValue`. After a reset, the `filter` payload was the model as the owner held it before the reset, with
+  the old values; after an update, it was that model rather than the copy just emitted. `handleFilter` still emits the
+  model as it is. The scaffold's `Filter.vue` relays `FilterInline`'s `filter` payload as it arrives.
 - `vue/ui`, `react`: `Autocomplete` / `useAutocomplete` show the newest search only. A slower, older search that
   answered after a newer one replaced its results, and cleared the loading row while the newer one was still pending;
   it is now ignored. Closing the panel drops the search in flight too, and clears the loading row at once: Escape, a

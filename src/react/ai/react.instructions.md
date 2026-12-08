@@ -63,8 +63,8 @@ is a boolean: a key a new `Constructor` (default `DefaultSearchObject`) has hold
 
 The handlers read the **last render's** `searchObject`: an edit that searches in the same event passes the edited
 object, `filter.handleUpdate({ ...view.searchObject, q })`; as an event handler, bind `() => filter.handleUpdate()`.
-Run the search from the view in `onFilter` (`updateOverviewRoute(true)`, `view.searchHandler(true)`), not from its
-argument: `setSearchObject` has already assigned the view's box.
+Run the search from the view in `onFilter` (`updateOverviewRoute(true)`, `view.searchHandler(true)`):
+`setSearchObject` has already assigned the view's box.
 
 ## Screen and paging
 

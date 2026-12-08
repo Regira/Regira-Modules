@@ -163,7 +163,7 @@ the view a new one: `handleUpdate` a shallow copy, `handleReset` one with every 
 
 The handlers read the last render's search object, so an edit that searches in the same event hands the edited
 object to `handleUpdate(next)`; as an event handler, bind it as `() => filter.handleUpdate()`. `onChange` →
-`setSearchObject` assigns the view's box at once, so `onFilter` runs the search from the view, not from its argument:
+`setSearchObject` assigns the view's box at once, so `onFilter` runs the search from the view:
 
 ```ts
 function ProductFilter({
