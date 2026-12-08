@@ -868,12 +868,22 @@ const authLine = /onAuthenticated|no-auth app:/i
 const authMarker = /no-auth app:/i
 // Details.vue destructures `load` from useDetails only to feed that hook, so drop it too.
 const dropLoad = (line) => (line.includes("useDetails(") ? line.replace(/\bload\s*,\s*/, "").replace(/,\s*load\b/, "") : line)
+// The hook call is Prettier-formatted, so it runs over several lines: from a line that opens an
+// `onAuthenticated(` call, drop every line up to the one that closes it. Counting parentheses is enough here:
+// the template's hook body holds no string or comment with an unbalanced one.
+const parenDepth = (line) => (line.match(/\(/g)?.length ?? 0) - (line.match(/\)/g)?.length ?? 0)
 const stripAuth = (s) => {
     const lines = s.split("\n")
     const drop = new Set()
     lines.forEach((line, i) => {
         if (!authLine.test(line)) return
         drop.add(i)
+        if (/^\s*onAuthenticated\(/.test(line)) {
+            for (let j = i + 1, depth = parenDepth(line); depth > 0 && j < lines.length; j++) {
+                depth += parenDepth(lines[j])
+                drop.add(j)
+            }
+        }
         if (!authMarker.test(line)) return
         for (let j = i - 1; j >= 0 && /^\s*\/\//.test(lines[j]); j--) drop.add(j)
     })

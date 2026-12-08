@@ -13,14 +13,30 @@
             <label :for="`${id}-username`" class="col-sm-3 col-form-label">{{ text.username }}</label>
             <div class="col-sm-9">
                 <div class="input-group">
-                    <input :id="`${id}-username`" type="text" name="username" class="form-control" autocomplete="username" v-model="username" :disabled="signingIn" />
+                    <input
+                        :id="`${id}-username`"
+                        type="text"
+                        name="username"
+                        class="form-control"
+                        autocomplete="username"
+                        v-model="username"
+                        :disabled="signingIn"
+                    />
                 </div>
             </div>
         </div>
         <div class="row mb-3">
             <label :for="`${id}-password`" class="col-sm-3 col-form-label">{{ text.password }}</label>
             <div class="col-sm-9">
-                <input :id="`${id}-password`" type="password" name="password" class="form-control" autocomplete="current-password" v-model="password" :disabled="signingIn" />
+                <input
+                    :id="`${id}-password`"
+                    type="password"
+                    name="password"
+                    class="form-control"
+                    autocomplete="current-password"
+                    v-model="password"
+                    :disabled="signingIn"
+                />
             </div>
         </div>
         <div class="row">
