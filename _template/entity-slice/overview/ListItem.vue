@@ -24,7 +24,7 @@
         <div class="col d-none d-lg-block text-truncate">{{ item.status }}</div>
         <div class="col d-none d-xl-block text-truncate">{{ item.reference }}</div>
         -->
-        <div class="col-2 d-none d-lg-block text-truncate">{{ formatDate(item.created) }}</div>
+        <div class="col-2 d-none d-lg-block text-truncate">{{ formatDate(item.created, $culture) }}</div>
 
         <div class="col-auto">
             <!-- readonly comes from List.vue; it is the hook for permission-gating (entities.patterns.md -> Permission-gated UI) -->

@@ -181,8 +181,10 @@ export class DefaultSearchObject extends SearchObjectBase {}
 > which is why `sortBy` accepts an array.
 >
 > The overview composables (`useSearchView`, `useListView`) add the paging only: they send the search object
-> spread flat with `pagingInfo`. An overview the user sorts declares `sortBy?: Array<string>` (one with its own
-> includes, `includes?: Array<string>`) on its `SearchObject`, and the composables send it with the filters; a sort every request needs belongs in
+> spread flat with `pagingInfo`. An overview the user sorts declares `sortBy?: string | Array<string>` (one with its own
+> includes, `includes?: Array<string>`) on its `SearchObject`, and the composables send it with the filters.
+> `useRouteOverview` restores it from the URL, where one sort comes back as a plain string: read it with
+> `[s].flat()[0]` (§5). A sort every request needs belongs in
 > `baseQueryParams` (§4). `new PagingInfo(pageSize?, page?)` is for the overview composable's
 > `pagingInfo` ref, **not** for `search()` — there is no nested `{ paging: … }` shape.
 
@@ -487,7 +489,7 @@ export interface FormIn<T extends IEntity> {
 export function useForm<T extends IEntity>({ entityService, props, emit, feedback, afterInsertRoute }: FormIn<T>): FormOut<T>
 export interface FormOut<T> {
     item: Ref<T>
-    original?: Ref<T>
+    original?: Ref<T> // a copy of the row as loaded or saved; item starts as props.modelValue itself, edited in place
     feedback: FeedbackOut
     failure: Ref<{ status?: number; title?: string } | undefined> // the last refused write's HTTP status and ProblemDetails title (no status: a network failure); cleared when a write starts and by a new modelValue — a 409 "Concurrency conflict" is a stale token, "Conflict" a constraint
     handleCancel(): void
@@ -564,6 +566,8 @@ declare function useModalForm<T extends IEntity>({
 // Props: { modelValue?: T; readonly?; itemDefaults?; initialTab?; label?; closeOnSave?; fullWidth? }
 // Emits: FormModalEmits<T> + update:modelValue | save(SaveResult<T>) | remove(T) | restore(T) | cancel | open | close
 // In an overview row, forward @save AND @remove — a delete from inside the modal leaves the row stale otherwise.
+// open() re-reads the row with details() (archived-inclusive) before showing the form, so a slim nested DTO opens it
+// and the pooled copy is refreshed.
 ```
 
 ```ts

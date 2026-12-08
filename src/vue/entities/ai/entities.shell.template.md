@@ -48,7 +48,8 @@ re-implement the behaviour in your own:
   `.dropdown-menu-end` alone does not right-align a menu either: its CSS keys on the `data-bs-popper` attribute
   that JS sets, so add `data-bs-popper="static"` to the menu, or use `end-0`.
 - **Nav/dashboard entries are `router-link`s to `{ name: routeName, query: initialQuery }`** — keep the
-  `initialQuery` (an entry can carry a preset filter), and when you render a link as a tile/card keep
+  `initialQuery` (an entry can carry a preset filter; vue-router's active class ignores the query, so entries of one
+  route that differ only in it all show active: compare `route.query` yourself or give each its own route), and when you render a link as a tile/card keep
   `text-decoration-none`, or the nav collapses to bare underlined `<a>`s.
 - **Modals teleport into `#modals`** — keep that host `<div>` in `index.html`, or every popup silently fails
   to mount. `--shell` won't overwrite an existing `index.html` without `--force`, so verify the host is
@@ -906,11 +907,14 @@ const accountLabel = computed(() => getAccountName()) // @auth:only
 
 ```vue
 <script setup lang="ts">
+import { useConfig } from "@/app-config"
+
+const { title } = useConfig()
 const year = new Date().getFullYear()
 </script>
 <template>
     <div class="d-flex justify-content-between w-100 py-2 text-muted">
-        <span>&copy; {{ year }} Regira</span>
+        <span>&copy; {{ year }} {{ $tm(title) }}</span>
     </div>
 </template>
 ```

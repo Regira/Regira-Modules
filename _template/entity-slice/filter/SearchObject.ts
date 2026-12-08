@@ -10,6 +10,8 @@ export class EntitySearchObject extends SearchObjectBase {
     //                                    // from code or bind to an <InputSelector multiple> (`idsValue`). The API
     //                                    // accepts both (its ICollection<TKey> binds one value or many), so
     //                                    // widening later is a UI-only change
+    // sortBy?: string | Array<string>    // a user-chosen sort: useRouteOverview restores one sort from the URL as a
+    //                                    // plain string, so read it with [s].flat()[0]
 
     minCreated?: Date // `Date` is fine here — the query-string builder emits ISO-8601 with the local offset
     maxCreated?: Date

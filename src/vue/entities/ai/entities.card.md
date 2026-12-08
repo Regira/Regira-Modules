@@ -230,7 +230,7 @@ page?)` (from `@regira/modules/vue/entities`) is positional, and is for the over
   store itself — `useEntityStore().set(dto)` / `setMany(dtos)` — not on `store.service`, the pooled
   `IPoolService`, which has neither (`entities.patterns` → _Resolving relations with `fromPool`_). The pooled
   `details()`/`list()`/`search()` write every row they return into the pool, so a re-fetch refreshes the
-  cached instances — but they return hydrated copies, not those instances: wrap the result in the store's
+  cached instances (a slim nested projection pooled first is replaced by the next full `details()`/`search()`) — but they return hydrated copies, not those instances: wrap the result in the store's
   `fromPool(items)` for the shared ones. A one-field change (a status move, a toggle) is
   `useEntityStore().service.patch(id, { field })`, plus `concurrencyToken` only when the entity carries one
   (`entities.patterns` → _State toggle_). The pool is per tab, not per user: the shell's `onAuthenticationChange`

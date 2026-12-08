@@ -211,7 +211,7 @@ const config: IConfig = {
     // canWrite: () => useAccess().canWrite("Foo"), // false hides New/Edit/Delete for the signed-in user — entities.patterns → Permission-gated UI
 
     routePrefix: "foos", // TODO: the slice's URL path, without the leading "/": one segment ("products") or several ("admin/products")
-    baseQueryParams: {}, // add includes ONLY for a COLLECTION the API gates behind its named [Flags] enum, e.g. { includes: ["Lines"] }; a to-one shown on every row belongs in the API's unconditional e.Includes instead
+    baseQueryParams: {}, // add includes ONLY for a COLLECTION the API gates behind its named [Flags] enum, e.g. { includes: ["Lines"] }; list/search only — details() never sends it (the Details GET eager-loads every registered include); a to-one shown on every row belongs in the API's unconditional e.Includes instead
     initialQuery: {}, // route query for the GENERATED nav link ONLY — lost on refresh/deep-link. A default sortBy or includes belongs in baseQueryParams
 
     overviewTitle: "foos", // camelCase i18n keys (multi-word → e.g. shoppingLists / shoppingList) — add matching entries to public/data/translations.json, or the nav renders the raw key
@@ -246,6 +246,8 @@ export class EntitySearchObject extends SearchObjectBase {
     //                                    // from code or bind to an <InputSelector multiple> (`idsValue`). The API
     //                                    // accepts both (its ICollection<TKey> binds one value or many), so
     //                                    // widening later is a UI-only change
+    // sortBy?: string | Array<string>    // a user-chosen sort: useRouteOverview restores one sort from the URL as a
+    //                                    // plain string, so read it with [s].flat()[0]
 
     minCreated?: Date // `Date` is fine here — the query-string builder emits ISO-8601 with the local offset
     maxCreated?: Date
@@ -433,7 +435,7 @@ const items = computed<Array<Entity>>({
         <div class="col d-none d-lg-block text-truncate">{{ item.status }}</div>
         <div class="col d-none d-xl-block text-truncate">{{ item.reference }}</div>
         -->
-        <div class="col-2 d-none d-lg-block text-truncate">{{ formatDate(item.created) }}</div>
+        <div class="col-2 d-none d-lg-block text-truncate">{{ formatDate(item.created, $culture) }}</div>
 
         <div class="col-auto">
             <!-- readonly comes from List.vue; it is the hook for permission-gating (entities.patterns.md -> Permission-gated UI) -->

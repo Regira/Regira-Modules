@@ -776,7 +776,9 @@ same pieces — `InputSelectorInline`, the `_deleted` mark and the `prepareItem`
 
 - **Nested owned rows** — a session owns its speakers. Scaffold the outer table with `--owns Session`, then render an
   `InputSelectorInline` bound to `row.sessionSpeakers` inside each row of the generated `Overview.vue`, and purge both
-  levels in `prepareItem` (step 3 above). On the API the inner collection is a nested `Related()` on the same
+  levels in `prepareItem` on copies of the outer rows, so the form keeps its own:
+  `item.sessions = item.sessions?.filter((x) => !x._deleted).map((s) => ({ ...s, sessionSpeakers: s.sessionSpeakers?.filter((x) => !x._deleted) }))`
+  ([the owned-m2m recipe](#the-owned-m2m-recipe--inputselectorinline), step 3). On the API the inner collection is a nested `Related()` on the same
   registration (`Regira.Entities` → `entities.patterns` → the `nested-related` recipe). A new inner row under a new
   outer row has no outer id yet: send its FK as `0` and the save assigns it through the navigation.
 
@@ -1551,6 +1553,9 @@ pooling has already seen.
 >
 > **`fromPool` to render, `set`/`setMany` to land a payload.** `save()`/`details()`/`search()` already write
 > through; only a hand-written endpoint has to do it itself.
+
+A relation's `FormModalButton` is safe on a reduced nested DTO: its `useModalForm` reloads the row with
+`details(id)` before the form opens.
 
 ## Permission-gated UI
 

@@ -92,7 +92,7 @@ protected override prepareItem(item: Entity): Entity {
 }
 ```
 
-- Add the owner's `Labels` includes flag to `baseQueryParams.includes` so list/detail responses carry the rows.
+- Add the owner's `Labels` includes flag to `baseQueryParams.includes` so list/search rows carry them (the Details GET loads them server-side regardless).
 - **Keep input `maxlength` aligned with the back-end `[MaxLength]`** (title 64 / value 512 in the blueprint) — a longer client limit passes the form and fails server-side.
 - The `_deleted` marking + `prepareItem` strip is the standard owned-collection contract — see [entities.patterns.md → Transient client-only fields](entities.patterns.md).
 

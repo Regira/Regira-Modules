@@ -16,6 +16,22 @@ heading.
   `permissions` and `policy` after each navigation; `start()` rejects when the router has no `forbidden` route for it,
   and `dispose()` undoes `start()`, the axios interceptors included. Needs React Router 8 with a data router. `react`, `react-dom` and
   `react-router` are optional peers, so a Vue app installs none of them. No UI kit.
+- Guides — **security:** the sign-up section says a taken name answers `200`, as a new one does: the API's anonymous
+  `POST users` override and its `users/sign-up` action both map `DuplicateUserName` to `200`, so a stranger cannot
+  learn which addresses are registered. It said a taken name answers `400`, which the page could show as "name taken".
+- Guides — the overview signatures and the scaffolded `SearchObject.ts` declare a user-chosen sort as
+  `sortBy?: string | Array<string>`: `useRouteOverview` restores one sort from the URL as a plain string.
+- Guides — the nested owned rows bullet purges both levels in `prepareItem` on copies of the outer rows, with the code,
+  and links the owned-m2m recipe's step 3 in place of a "step 3 above" that pointed at another list.
+- Guides — `FormModalButton` re-reads its row with `details()` before the form opens, so a slim nested DTO opens it;
+  a slim projection pooled first is replaced by the next full `details()` or `search()`.
+- Guides and scaffold — `baseQueryParams` is sent by list and search only; `details()` never sends it.
+- Guides — the shell guide says vue-router's active class ignores the query, so nav entries of one route that differ only
+  in their `initialQuery` all show active.
+- Scaffold: Fix: the entity slice's `ListItem.vue` formats the created date in the app's `$culture`.
+- Scaffold: Fix: the app shell's `TheFooter.vue` shows the app's own title, where it showed "© Regira".
+- Guides — `useForm`'s `original` is a copy of the row as loaded or saved; `item` starts as `props.modelValue` itself,
+  edited in place.
 
 ## 6.6.3 — 2026-11-18
 

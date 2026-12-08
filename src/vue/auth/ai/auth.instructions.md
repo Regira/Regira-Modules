@@ -490,8 +490,12 @@ The route is anonymous — `{ path: "/sign-up", name: "signUp", component: SignU
   on the API, only by an e-mail address the user has confirmed or by a stored external login. Never by an
   unconfirmed e-mail or an OIDC e-mail claim without `email_verified`, or anyone can take over that record:
   `Regira.Security` → security.instructions → _Sign-up with profile fields_.
-- **A taken name answers `400`** with ASP.NET Identity's `DuplicateUserName` as the key, like a password the
-  API's rules refuse. `toFeedbackError` reads both, and `<Feedback>` lists them.
+- **A taken name answers `200`, as a new one does.** The anonymous override of `POST users` and the
+  `users/sign-up` action both map Identity's `DuplicateUserName` to `200`, so a stranger cannot learn which
+  addresses are registered (`Regira.Security` → security.instructions → _Authorization: guarded by default_).
+  Never word a failure as "name taken": after the post, the `login` call fails for a taken name the visitor does
+  not own, and with a confirmation mail the page says "check your mail" either way. A password the API's rules
+  refuse still answers `400` with Identity's key; `toFeedbackError` reads it, and `<Feedback>` lists it.
 - To have the API mail a confirmation link, post `confirmEmailUrl` too: the absolute URL of the app's confirm
   page (_Confirm page_ below), on an origin the API lists (`Regira.Security` → security.instructions → _Mailed
   links: allowed origins_). Sign-in does not wait for the confirmation unless the API sets
