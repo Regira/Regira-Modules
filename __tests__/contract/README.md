@@ -20,6 +20,7 @@ so the layers cannot drift apart.
 | `route-overview.test.js`     | `createRouteOverview` / `useRouteOverview`: the search in the URL                                                                     |
 | `details.test.js`            | `createDetails` / `useDetails`                                                                                                        |
 | `form.test.js`               | `createForm` / `useForm`                                                                                                              |
+| `filter.test.js`             | `isFilterActive`, `createFilter` / `useFilter`                                                                                        |
 | `collections.test.js`        | `createOwnedCollection`, `createListInput`, `createListItemInput` / their `use…` composables                                          |
 | `pool.test.js`               | `createPoolHandler` and `PoolCache` / `usePooling`                                                                                    |
 | `describers.test.js`         | the registry of entity types, and the default namespace both layers share                                                             |
@@ -116,6 +117,7 @@ about Vue itself (rendering, SSR, plugins, `globalProperties`, `_template` compo
 | `vue/entities/details-feedback.test.js`         | 7     | scenario  | details           | ported to `details.test.js`                                                                                                      |
 | `vue/entities/form-failures.test.js`            | 42    | mixed     | form              | 19 scenario ported to `form.test.js`; the 23 `toFeedbackError` logic tests are `vue/ui/feedback-errors.test.js`                  |
 | `vue/entities/form-insert-route.test.js`        | 3     | mixed     | form              | a popup or an update staying put ported to `form.test.js`; 2 vue-only (the route vue-router builds) stay                         |
+| `vue/entities/filter.test.js`                   | 3     | scenario  | filter            | ported to `filter.test.js`                                                                                                       |
 | `vue/entities/form-readonly.test.js`            | 2     | scenario  | form              | ported to `form.test.js`                                                                                                         |
 | `vue/entities/input-selector-inline.test.js`    | 8     | vue-only  |                   | stays                                                                                                                            |
 | `vue/entities/lift-dates.test.js`               | 6     | logic     |                   | stays                                                                                                                            |

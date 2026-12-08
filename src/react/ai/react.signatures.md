@@ -415,6 +415,39 @@ export type FormOut<T extends IEntity, F extends FeedbackSink = FeedbackView> = 
 export declare function useForm<T extends IEntity, F extends FeedbackSink = FeedbackView>(input: FormIn<T, F>): FormOut<T, F>
 ```
 
+## Filter
+
+```ts
+export type FilterIn<SO extends ISearchObject = ISearchObject> = {
+    /** the search object the filter edits, as its owner holds it: a search view's `searchObject` */
+    searchObject: SO
+    /** the search object's class: its keys are the ones that make a filter active; `DefaultSearchObject` when left out */
+    Constructor?: new () => SO
+    /** a shallow copy of the search object (`handleUpdate`), or one with every key `undefined` (`handleReset`): the owner's new `searchObject` */
+    onChange?(searchObject: SO): void
+    /** after `onChange`, or on its own from `handleFilter`: run the search */
+    onFilter?(searchObject: SO): void
+    /** `handleToggle`: show or hide the advanced filter */
+    onToggleAdv?(): void
+}
+export type FilterOut = {
+    /** whether a key the search object's class declares holds a value, for this render's `searchObject` */
+    filterIsActive: boolean
+    handleToggle(): void
+    handleFilter(): void
+    handleUpdate(): void
+    handleReset(): void
+    controller: Filter
+}
+/**
+ * A filter over its owner's search object: whether it filters, and the events that hand the owner a new search object
+ * and run the search. Its events are the callback props; the handlers read the latest committed render's search object.
+ */
+export declare function useFilter<SO extends ISearchObject = DefaultSearchObject>(input: FilterIn<SO>): FilterOut
+```
+
+`controller` is the core's `Filter`: `{ filterIsActive(): boolean, handleToggle, handleFilter, handleUpdate, handleReset }`.
+
 ## Owned collections
 
 ```ts

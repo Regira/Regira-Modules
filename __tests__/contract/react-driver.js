@@ -13,6 +13,7 @@ import { useFeedback } from "../../src/react/feedback"
 import { useOverviewCore, useSearchView, useListView, useRouteOverview, toQuery } from "../../src/react/overview"
 import { useDetails } from "../../src/react/details"
 import { useForm } from "../../src/react/form"
+import { useFilter } from "../../src/react/filter"
 import { useOwnedCollection, useListInput, useListItemInput } from "../../src/react/collections"
 import { PoolCache, createStore, usePooledEntity } from "../../src/react/pooling"
 import { routeAllows } from "../../src/react/route"
@@ -193,6 +194,7 @@ export const react = {
     lang: () => mountHook(useLang).view,
     details: ({ service, id = "7" }) => react.mount.details({ service, path: `/things/${id}` }),
     form: (input) => react.mount.form(input),
+    filter: (input) => react.mount.filter(input),
     routeOverview: (input) => react.mount.routeOverviewOn(input),
     ownedCollection: (input) => react.mount.ownedCollection(input),
     listInput: (input) => react.mount.listInput(input),
@@ -389,6 +391,28 @@ react.mount = {
             fullPath: () => location().pathname + location().search + location().hash,
             go: async (to) => (await page.go(to), await flush()),
         }
+    },
+
+    /** a filter over a search object its owner holds; its callbacks land in `events` under the Vue names */
+    async filter({ searchObject, Constructor }) {
+        const events = []
+        const held = holder(searchObject)
+        const record =
+            (name) =>
+            (...args) =>
+                events.push([name, ...args])
+        const p = probe(() =>
+            useFilter({
+                searchObject: useHeld(held),
+                Constructor,
+                onChange: record("update:modelValue"),
+                onFilter: record("filter"),
+                onToggleAdv: record("toggle-adv"),
+            })
+        )
+        const page = mount([p.Component])
+        await flush()
+        return { ...page, view: reactView(() => p.state), events, setSearchObject: async (value) => (held.set(value), await flush()) }
     },
 
     ownedCollection: ({ rows, createRow }) => withOwner((input) => useOwnedCollection({ ...input, createRow }), rows),

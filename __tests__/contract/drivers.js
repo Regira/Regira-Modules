@@ -1,5 +1,5 @@
 import { describe } from "vitest"
-import { isRef } from "vue"
+import { isRef, ref } from "vue"
 import { createFeedback } from "../../src/core/feedback/feedback"
 import { createOverviewCore } from "../../src/core/entities/overview/overview-core"
 import { createSearchView } from "../../src/core/entities/overview/search-view"
@@ -11,6 +11,7 @@ import { createLangState } from "../../src/core/lang/lang"
 import { createRouteOverview, isNewQuery } from "../../src/core/entities/overview/route-overview"
 import { createDetails, isOtherItem } from "../../src/core/entities/details/details"
 import { createForm } from "../../src/core/entities/form/form"
+import { createFilter } from "../../src/core/entities/filter/filter"
 import { createListInput, createListItemInput, createOwnedCollection } from "../../src/core/entities/form/collections"
 import { createAuth } from "../../src/core/auth/auth"
 import { addBearerHeader, autoLogoutOnFailedRequest } from "../../src/core/auth/auth-axios"
@@ -25,6 +26,7 @@ import { useListView } from "../../src/vue/entities/overview/list-view"
 import { PoolCache as VuePoolCache } from "../../src/vue/entities/pooling/PoolCache"
 import { usePooling } from "../../src/vue/entities/pooling/pool"
 import { useEntityDescribers } from "../../src/vue/entities/describers/functions"
+import { useFilter } from "../../src/vue/entities/filter/filter"
 import { collected, mountsFor } from "./mount"
 import { useLang } from "../../src/vue/lang/useLang"
 import { react } from "./react-driver"
@@ -190,6 +192,13 @@ export const core = {
             },
         }
     },
+    /** a filter over a search object its owner holds; its events land in `events` as [name, ...args] */
+    async filter({ searchObject, Constructor }) {
+        const events = []
+        let held = searchObject
+        const filter = createFilter({ searchObject: () => held, emit: (...event) => events.push(event), Constructor })
+        return { view: core.view(filter), events, setSearchObject: async (value) => void (held = value) }
+    },
     /** an owned-collection editor over a collection its owner holds, mounted */
     async ownedCollection({ rows, createRow }) {
         const owner = owned(rows, (input) => createOwnedCollection({ ...input, createRow }))
@@ -328,6 +337,12 @@ export const vue = {
     routeOverview: (input) => vue.mount.routeOverviewOn(input),
     details: ({ service, id = "7" }) => vue.mount.details({ service, path: `/things/${id}` }),
     form: (input) => vue.mount.form(input),
+    async filter({ searchObject, Constructor }) {
+        const events = []
+        const held = ref(searchObject)
+        const filter = useFilter({ searchObject: held, emit: (...event) => events.push(event), Constructor })
+        return { view: vue.view(filter), events, setSearchObject: async (value) => void (held.value = value) }
+    },
     ownedCollection: (input) => vue.mount.ownedCollection(input),
     listInput: (input) => vue.mount.listInput(input),
     listItemInput: (input) => vue.mount.listItemInput(input),

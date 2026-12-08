@@ -25,6 +25,7 @@ import {
     routeAllows,
     storeOf,
     useEvent,
+    useFilter,
 } from "../../src/react"
 
 // What only React shows, and the shared scenarios (`__tests__/contract`) cannot: StrictMode's double mount, which
@@ -137,6 +138,30 @@ describe("StrictMode's double mount", () => {
         service.calls.search[0].resolve({ items: [product({ id: 9, title: "stale" })], count: 1 })
         await flush()
         expect(page.text()).toBe("fresh")
+    })
+})
+
+describe("a filter over a route overview", () => {
+    test("a reset hands the view a cleared search object, which the URL and the next search take", async () => {
+        const service = heldService()
+        let filter
+        function List() {
+            const view = useSearchView({ service, searchObject: {} })
+            const { updateOverviewRoute } = useRouteOverview({ ...view.controller, handler: () => view.searchHandler() })
+            filter = useFilter({ searchObject: view.searchObject, onChange: view.setSearchObject, onFilter: () => updateOverviewRoute(true) })
+            return h("p", null, filter.filterIsActive ? "filtered" : "all")
+        }
+        const page = render([List], { path: "/things?q=chair" })
+        await flush()
+        expect(service.calls.search.map((call) => call.so.q)).toEqual(["chair"])
+        expect(page.text()).toBe("filtered")
+
+        filter.handleReset()
+        await flush()
+        expect(new URLSearchParams(page.router.state.location.search).has("q")).toBe(false)
+        expect(service.calls.search).toHaveLength(2)
+        expect(service.calls.search[1].so.q).toBeUndefined()
+        expect(page.text()).toBe("all")
     })
 })
 

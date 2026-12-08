@@ -1,6 +1,6 @@
 # Regira React — AI Agent Instructions
 
-`@regira/modules/react` is the React layer over the controllers the Vue composables wrap: the same overview,
+`@regira/modules/react` is the React layer over the controllers the Vue composables wrap: the same overview, filter,
 details, form, collection, pool, language and auth logic, as hooks. **Experimental** — its API may change in a minor
 release. It has no UI kit, no scaffold and no ejectable skins: an app renders what the hooks hand back itself.
 
@@ -49,6 +49,16 @@ keeps `handle` on the route and lazy-loads its `Component`.
   Vue's `update:modelValue`. A form is driven by `value` (its owner's item): a new `value` hands it another item.
 - `view.controller` is the core controller; `useRouteOverview({ ...view.controller, handler: () => view.searchHandler() })`
   binds its boxes to the URL.
+
+## Filters
+
+`useFilter({ searchObject: view.searchObject, Constructor?, onChange: view.setSearchObject, onFilter: () =>
+updateOverviewRoute(true) })` — `view.searchHandler(true)` in `onFilter` for a view without the URL. `filterIsActive`
+is a boolean: a key a new `Constructor` (default `DefaultSearchObject`) has holds a value other than `null`,
+`undefined` or `[]`. `handleUpdate` calls `onChange` with a shallow copy, `handleReset` with every key `undefined`,
+each then `onFilter`; `handleFilter` calls `onFilter` alone; `handleToggle` calls `onToggleAdv`. Run the search from
+the view in `onFilter`, not from its argument: the handlers read the latest committed render's `searchObject`, while
+`setSearchObject` has already assigned the view's box.
 
 ## Edit entities in place
 

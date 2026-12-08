@@ -58,6 +58,41 @@ export function ProductOverview() {
 }
 ```
 
+## A filter on that overview
+
+```ts
+import { useFilter, type SearchViewOut } from "@regira/modules/react"
+import { SearchObjectBase } from "@regira/modules/core"
+
+class ProductSearchObject extends SearchObjectBase {
+    categoryId?: number[] = undefined
+}
+
+export function ProductFilter({
+    view,
+    updateOverviewRoute,
+}: {
+    view: SearchViewOut<Product, ProductSearchObject>
+    updateOverviewRoute(resetPaging?: boolean): void
+}) {
+    const filter = useFilter({
+        searchObject: view.searchObject,
+        Constructor: ProductSearchObject,
+        onChange: view.setSearchObject,
+        // the search reads the view, which onChange has already updated
+        onFilter: () => updateOverviewRoute(true),
+    })
+
+    return h(
+        "form",
+        { onSubmit: (e) => (e.preventDefault(), filter.handleFilter()) },
+        h("input", { value: view.searchObject.q ?? "", onChange: (e) => view.setSearchObject({ ...view.searchObject, q: e.target.value }) }),
+        h("button", { type: "submit" }, "Search"),
+        filter.filterIsActive && h("button", { type: "button", onClick: filter.handleReset }, "Clear")
+    )
+}
+```
+
 ## Details and its form
 
 ```ts

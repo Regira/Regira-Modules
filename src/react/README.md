@@ -1,7 +1,7 @@
 # Regira React (experimental)
 
-`@regira/modules/react` — React hooks over the same controllers the Vue composables wrap: the overview, details, the
-form, the owned collections, the pool, the language, auth and its forms, and the feedback. A React app gets the
+`@regira/modules/react` — React hooks over the same controllers the Vue composables wrap: the overview, the filter,
+details, the form, the owned collections, the pool, the language, auth and its forms, and the feedback. A React app gets the
 behaviour the Vue modules have — "newest request wins", the mapping of a 400, 404 or 409 to feedback, the order in
 which a stored token is restored — from one implementation, which `src/core` holds. There is no React UI kit: the
 hooks hand back state and actions, and the app renders them.
@@ -95,6 +95,7 @@ callbacks and the props a hook reads later (`value`, `readonly`) are read from t
 | ---------------------------------------------------------------------------------------- | ------------------------------------------------------ |
 | `useSearchView`, `useListView`, `useOverviewCore`                                        | `useSearchView`, `useListView`, `useOverviewCore`      |
 | `useRouteOverview`                                                                       | `useRouteOverview`                                     |
+| `useFilter({ searchObject, Constructor?, onChange, onFilter, onToggleAdv })`             | `useFilter`                                            |
 | `useDetails(service, feedback?)`                                                         | `useDetails`                                           |
 | `useForm({ service, value, readonly, isPopup, on… })`                                    | `useForm` / `FormContainer`                            |
 | `useOwnedCollection`, `useListInput`, `useListItemInput`                                 | the same                                               |
@@ -141,6 +142,37 @@ function ProductOverview() {
     const view = useSearchView<Product>({ service, searchObject: {}, defaultPageSize: 20 })
     const { updateOverviewRoute } = useRouteOverview({ ...view.controller, handler: () => view.searchHandler() })
     // a filter: view.setSearchObject({ ...view.searchObject, q }), then updateOverviewRoute(true)
+}
+```
+
+A filter edits the view's search object. `useFilter` tells whether it filters (`filterIsActive`: a key of
+`Constructor`, or of `DefaultSearchObject`, holds a value other than `null`, `undefined` or an empty array) and hands
+the view a new one: `handleUpdate` a shallow copy, `handleReset` one with every key `undefined`, each followed by
+`onFilter`. `handleFilter` calls `onFilter` alone, and `handleToggle` calls `onToggleAdv`, for an advanced filter.
+`onChange` → `setSearchObject` assigns the view's box at once, so `onFilter` runs the search from the view, not
+from the argument it is handed:
+
+```ts
+function ProductFilter({
+    view,
+    updateOverviewRoute,
+}: {
+    view: SearchViewOut<Product, ProductSearchObject>
+    updateOverviewRoute(resetPaging?: boolean): void
+}) {
+    const filter = useFilter({
+        searchObject: view.searchObject,
+        Constructor: ProductSearchObject,
+        onChange: view.setSearchObject,
+        onFilter: () => updateOverviewRoute(true), // or view.searchHandler(true) for a view without the URL
+    })
+    return h(
+        "form",
+        { onSubmit: (e) => (e.preventDefault(), filter.handleFilter()) },
+        h("input", { value: view.searchObject.q ?? "", onChange: (e) => view.setSearchObject({ ...view.searchObject, q: e.target.value }) }),
+        h("button", { type: "submit" }, "Search"),
+        filter.filterIsActive && h("button", { type: "button", onClick: filter.handleReset }, "Clear")
+    )
 }
 ```
 
