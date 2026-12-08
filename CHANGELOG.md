@@ -11,7 +11,8 @@ heading.
   wrap — `useSearchView`, `useListView`, `useOverviewCore`, `useRouteOverview`, `useFilter`, `useDetails`, `useForm`,
   the modal forms `useModalForm` (with `open(item)` for a row a handler picks) and `useOwnedModal`, the owned-collection
   editors, `usePooledEntity` with `createStore` / `defineEntityStore`, `useFeedback`, `useLang`, `useAuth`,
-  `useOnAuthenticated` and the four auth forms. `createRegira({ router, lang, auth })` holds the app-wide
+  `useOnAuthenticated`, the four auth forms, and a headless `useAutocomplete` — the Vue `Autocomplete`'s combobox
+  logic and the placement of its result panel, which the app renders. `createRegira({ router, lang, auth })` holds the app-wide
   state, `start()` installs auth in the Vue plugin's order, and `RegiraProvider` hands it down. Routes carry Vue's
   route names in their `handle` (`entityRoutes`, `useNavigateByName`), and a guard checks `allowAnonymous`,
   `permissions` and `policy` after each navigation; `start()` rejects when the router has no `forbidden` route for it,

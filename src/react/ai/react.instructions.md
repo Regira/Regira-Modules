@@ -1,7 +1,7 @@
 # Regira React — AI Agent Instructions
 
 `@regira/modules/react` is the React layer over the controllers the Vue composables wrap: the same overview, filter,
-details, form, modal form, collection, pool, language and auth logic, as hooks. **Experimental** — its API may change in a minor
+details, form, modal form, collection, pool, language and auth logic, and the autocomplete's combobox logic, as hooks. **Experimental** — its API may change in a minor
 release. It has no UI kit, no scaffold and no ejectable skins: an app renders what the hooks hand back itself.
 
 > **Never guess** a signature — verify in [react.signatures.md](react.signatures.md). Examples:
@@ -98,7 +98,30 @@ show that entity re-render on its edits. A new entity (no id) is not pooled: the
 given while the id stays the same, and its `update` re-renders that component alone. To start over on another new
 item, or to show the same id from another store, remount the component with a `key`.
 
+## A headless autocomplete
+
+`useAutocomplete({ value, data | search, idSelector?, displayItemFormatter?, maxResults?, debounceTime?, autoSelect?,
+confirmSelection? }, { onChange, onIdChange, onSelect, onQInput })` is the Vue `Autocomplete`'s logic without the
+component. Vue's events map explicitly: `update:modelValue` → `onChange`, `update:idValue` → `onIdChange`, `select` →
+`onSelect`, `qInput` → `onQInput`. The owner holds the selection as `value`; after a select the text is the owner's
+`value` once it arrives (an owner that keeps none gets an empty input). Render it yourself:
+
+- the input: `ref={ac.inputRef}`, `role="combobox"`, `aria-autocomplete="list"`, `aria-expanded={ac.isOpen}`,
+  `aria-controls={ac.listboxId}`, `aria-activedescendant` = `ac.optionId(ac.selectedIndex)` while open with
+  `selectedIndex >= 0`; `value={ac.q}` and `onChange={(e) => ac.handleInput(e.target.value)}` — pass the typed text,
+  don't read it back from a render. Keys: ArrowDown/ArrowUp → `moveSelection(±1)`, Enter →
+  `preventDefault()` + `handleSelect(ac.selectedItem, ac.selectedIndex)`, Escape → `handleEscape(e)`.
+- the panel: `ref={ac.resultRef}`, `style={ac.resultStyle}`, portalled to `document.body` (`createPortal`); inside it a
+  `role="listbox"` with `id={ac.listboxId}`, each result `role="option"`, `id={ac.optionId(i)}`,
+  `aria-selected={i == ac.selectedIndex}`, `onClick={() => ac.handleSelect(item, i)}`.
+- a click outside the control and the panel → `ac.closeGently()` (a `pointerdown` listener on `document`).
+
+Never position the panel yourself: `resultStyle` keeps it beside the control (its `.input-group`), inside the viewport,
+flipped to the side with room, and follows the control while open. There is no `Autocomplete` component, skin or
+`InputSelector` in React.
+
 ## What does not exist in React
 
-The UI kit — the modal dialog (`useModalForm` holds its logic; the app renders the dialog), paging, autocomplete, tabs —
+The UI kit — the modal dialog (`useModalForm` holds its logic; the app renders the dialog), paging, the `Autocomplete`
+component (`useAutocomplete` holds its logic; the app renders it), tabs —
 the tree, lean views, the preloader, the scaffold and the skins; `overviewUrl` and `hasFiche` on details. Say so rather than inventing a React equivalent.

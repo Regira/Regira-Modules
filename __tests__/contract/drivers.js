@@ -14,6 +14,7 @@ import { createForm } from "../../src/core/entities/form/form"
 import { createFilter } from "../../src/core/entities/filter/filter"
 import { createListInput, createListItemInput, createOwnedCollection } from "../../src/core/entities/form/collections"
 import { createModalForm, createOwnedModal } from "../../src/core/entities/form/modal"
+import { createAutocomplete } from "../../src/core/ui/autocomplete"
 import { createAuth } from "../../src/core/auth/auth"
 import { addBearerHeader, autoLogoutOnFailedRequest } from "../../src/core/auth/auth-axios"
 import { createAuthState } from "../../src/core/auth/auth-state"
@@ -229,6 +230,36 @@ export const core = {
         })
         return { view: core.view(modal), events }
     },
+    /**
+     * an autocomplete over `props` (`modelValue`, `data`, `search`, `confirmSelection`, …), mounted. Its events land in
+     * `events` as [name, arg]; `setProps` changes the props as the owner does. The driver plays the framework layer's
+     * watchers: `q` is read again after each write to a box, and `modelValue` on each `setProps`.
+     */
+    async autocomplete({ props, events = [] }) {
+        let ac
+        const box = (initial) => {
+            const inner = frozenBox(initial)
+            return {
+                [BOX]: true,
+                get value() {
+                    return inner.value
+                },
+                set value(next) {
+                    inner.value = next
+                    ac?.syncQ()
+                },
+            }
+        }
+        ac = createAutocomplete({ box, props: () => props, emit: (...event) => events.push(event) })
+        ac.mount()
+        ac.syncQ()
+        return {
+            view: core.view(ac),
+            events,
+            setProps: async (changes) => (Object.assign(props, changes), ac.syncModelValue()),
+            unmount: () => ac.dispose(),
+        }
+    },
     /** an owned-collection editor over a collection its owner holds, mounted */
     async ownedCollection({ rows, createRow }) {
         const owner = owned(rows, (input) => createOwnedCollection({ ...input, createRow }))
@@ -375,6 +406,7 @@ export const vue = {
     },
     modalForm: (input) => vue.mount.modalForm(input),
     ownedModal: (input) => vue.mount.ownedModal(input),
+    autocomplete: (input) => vue.mount.autocomplete(input),
     ownedCollection: (input) => vue.mount.ownedCollection(input),
     listInput: (input) => vue.mount.listInput(input),
     listItemInput: (input) => vue.mount.listItemInput(input),
