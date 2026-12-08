@@ -13,9 +13,8 @@ export type PreloaderInput = {
 export type PreloadResult = Array<PromiseSettledResult<unknown>>
 export type Preloader = {
     /**
-     * Drops the previous batch, then lists every row of each type (`{ pageSize: 0 }`) into its pool. A type whose pool
-     * cannot be made — no service is registered for it — fails its own entry; the others still preload. Returns
-     * `ready()`.
+     * Drops the previous batch, then lists every row of each type (`{ pageSize: 0 }`) into its pool. A type whose
+     * `poolFor` throws fails its own entry; the others still preload. Returns `ready()`.
      */
     preload(types: Array<{ name: string }>): Promise<PreloadResult>
     /**

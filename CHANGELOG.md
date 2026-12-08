@@ -7,11 +7,9 @@ heading.
 
 ## Unreleased
 
-- `vue/entities`, `react`: The preloader settles every batch. A type whose pool cannot be made, because no service is
-  registered for it or its service factory throws, fails its own entry in `ready()` / `whenPreloaded()`, and the other
-  types still preload. Before, in Vue, `preload` threw for that type and `ready()` waited until a later batch
-  completed. Vue's missing-service error now names the type (`No service is registered for "Country"…`), as React's
-  does.
+- `vue/entities`: A service factory that throws no longer makes `preload` throw and `ready()` wait for a later batch:
+  it fails its own entry, and the other types still preload. A type with no service registered fails with
+  `No service is registered for "Country"…`, where it failed with a `TypeError`.
 - `vue/ui`, `react`: `Autocomplete` / `useAutocomplete` show the newest search only. A slower, older search that
   answered after a newer one replaced its results, and cleared the loading row while the newer one was still
   pending; it is now ignored. Closing the panel drops the search in flight too, and clears the loading row at once:
