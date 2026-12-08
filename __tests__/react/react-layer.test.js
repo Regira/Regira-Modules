@@ -22,12 +22,11 @@ import {
     PoolCache,
     entityRoutes,
     pathByName,
-    routeNames,
     routeAllows,
-    storeOf,
-    useEvent,
     useFilter,
 } from "../../src/react"
+import { routeNames } from "../../src/react/route"
+import { storeOf, useEvent } from "../../src/react/box"
 
 // What only React shows, and the shared scenarios (`__tests__/contract`) cannot: StrictMode's double mount, which
 // components re-render, what unmounting stops, and the app-wide wiring `createRegira` and `start` do.

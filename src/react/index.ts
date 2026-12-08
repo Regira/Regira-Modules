@@ -4,7 +4,6 @@
 // the app: its state, the provider, and the hooks that read it
 export {
     createRegira,
-    authView,
     type Regira,
     type RegiraOptions,
     type RegiraAuthOptions,
@@ -30,9 +29,7 @@ export {
 export {
     entityRoutes,
     routeAllows,
-    routeNames,
     pathByName,
-    pageOf,
     type RouteHandle,
     type AuthCheck,
     type Match,
@@ -40,12 +37,11 @@ export {
     type EntityRouteComponents,
 } from "./route"
 
-// boxes: how the hooks hear the controllers
-export { createBoxStore, reactBox, storeOf, useBox, useBoxStore, useController, useEvent, useLatest, type BoxStore } from "./box"
-export type { Box, BoxFactory } from "../core/box"
+// the box a controller keeps a value in (`pagingInfo`, `regira.ready`)
+export type { Box } from "../core/box"
 
 // feedback
-export { useFeedback, feedbackView, type FeedbackView } from "./feedback"
+export { useFeedback, type FeedbackView } from "./feedback"
 export { FeedbackStatus } from "../core/feedback/feedback"
 
 // entities
@@ -54,8 +50,6 @@ export {
     useSearchView,
     useListView,
     useRouteOverview,
-    toQuery,
-    toSearch,
     type OverviewCoreIn,
     type OverviewCoreOut,
     type SearchViewIn,

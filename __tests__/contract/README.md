@@ -1,9 +1,9 @@
 # Shared scenarios
 
 The logic of the Vue composables lives in `src/core` as framework-free controllers (`createFeedback`,
-`createSearchView`, `createPoolHandler`, `createDetails`, `createForm`, `createModalForm`, `createPreloader`, …), and the Vue composables
-and the React hooks are thin wrappers over them. A scenario here is written once and runs on every layer that wraps a
-controller, so the layers cannot drift apart.
+`createSearchView`, `createPoolHandler`, `createDetails`, `createForm`, `createModalForm`, `createPreloader`, …), and
+the Vue composables and the React hooks are thin wrappers over them. A scenario here is written once and runs on
+every layer that wraps a controller, so the layers cannot drift apart.
 
 ## Layout
 
@@ -76,96 +76,32 @@ from outside, it plays as an app does: a route is a memory data router, an owner
 reads, which catches up on React's next render, and a form's events are its callback props, recorded under the Vue
 names (`onChange` as `update:modelValue`). A page's `settle` waits for the renders and effects a navigation starts.
 
-A driver reads values; it cannot see whether a view would update. That is the framework's own. React's is under
-`__tests__/react`: StrictMode's double mount, which components an edit re-renders, what unmounting stops, and the
-wiring `createRegira` and `start` do, and in `autocomplete.test.js` the refs, the portal, the per-frame follow and
-what stops it; `screen-paging.test.js` holds which components a resize re-renders, the one
-window listener and its removal, and the hrefs React Router builds. Vue's stays under `__tests__/vue`: `box.test.js` holds `vueBox` to what `ref()` does, `entities/overview-reactivity.test.js` checks
-that the overview's state, its `hasMore` and its feedback react, and `lang/lang-reactivity.test.js` that a language
-switch re-renders, and `auth/store-reactivity.test.js` that what reads the auth store updates, and what pinia makes of
-its members, `ui/paging.test.js` that the paging budget and the screen follow a resize, and
-`online/online-checker.test.js` that the online ref is reactive. The lifecycle scenarios render what the details page, the route overview and a collection editor
-show, so a wrapper that stopped reacting there fails them too.
+A driver reads values; it cannot see whether a view would update. That is the framework's own, and the lifecycle
+scenarios render what the details page, the route overview and a collection editor show, so a wrapper that stopped
+reacting there fails them too.
 
-## Where every existing test belongs
+React's own, under `__tests__/react`:
 
-**logic** needs no Vue and runs against the core only; **scenario** is composable behaviour, a shared scenario
-here once the module's logic lives in the core; **vue-only** is
-about Vue itself (rendering, SSR, plugins, `globalProperties`, `_template` components, scaffold output) and stays;
-**packaging** reads the package as it ships and stays.
+- StrictMode's double mount, which components an edit re-renders, what unmounting stops, and the wiring
+  `createRegira` and `start` do;
+- `autocomplete.test.js`: the refs, the portal, the per-frame follow and what stops it;
+- `screen-paging.test.js`: which components a resize re-renders, the one window listener, and the hrefs React Router
+  builds.
 
-| File                                            | Tests | Group     | Module            | Status                                                                                                                                                                  |
-| ----------------------------------------------- | ----- | --------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `core/error-translator.test.js`                 | 3     | logic     |                   | stays                                                                                                                                                                   |
-| `core/window-size-source.test.js`               | 11    | logic     |                   | stays: the shared source's listener and debounce, each test on a fresh module                                                                                           |
-| `events/event-handler.test.js`                  | 4     | logic     |                   | stays                                                                                                                                                                   |
-| `packaging/boundaries.test.js`                  | 7     | packaging |                   | stays: reads `src/core` and the built `dist/`                                                                                                                           |
-| `packaging/exports.test.js`                     | 2     | packaging |                   | stays: snapshots every entry of the built `dist/` (one test per entry)                                                                                                  |
-| `template/can-write.test.js`                    | 3     | vue-only  |                   | stays                                                                                                                                                                   |
-| `template/details-reload.test.js`               | 2     | vue-only  |                   | stays                                                                                                                                                                   |
-| `template/entity-attachments.test.js`           | 10    | vue-only  |                   | stays                                                                                                                                                                   |
-| `template/input-selector.test.js`               | 15    | vue-only  |                   | stays                                                                                                                                                                   |
-| `template/scaffold.test.js`                     | 88    | vue-only  |                   | stays                                                                                                                                                                   |
-| `template/selector-dropdown.test.js`            | 1     | vue-only  |                   | stays                                                                                                                                                                   |
-| `treelist/tree-list.test.js`                    | 11    | logic     |                   | stays                                                                                                                                                                   |
-| `utilities/*.test.js` (6 files)                 | 114   | logic     |                   | stays                                                                                                                                                                   |
-| `vue/auth/client-app.test.js`                   | 12    | mixed     | auth              | 2 scenario (`setClientApp`) ported to `auth.test.js`; 8 logic and 2 vue-only stay                                                                                       |
-| `vue/auth/error-logging.test.js`                | 24    | mixed     | auth              | `useChangePasswordForm`'s log ported to `auth.test.js`; 23 logic stay                                                                                                   |
-| `vue/auth/form-labels.test.js`                  | 6     | vue-only  |                   | stays                                                                                                                                                                   |
-| `vue/auth/global-is-required.test.js`           | 1     | vue-only  |                   | stays                                                                                                                                                                   |
-| `vue/auth/jwt-decode.test.js`                   | 3     | logic     |                   | stays                                                                                                                                                                   |
-| `vue/auth/login-form.test.js`                   | 5     | scenario  | auth              | ported to `auth.test.js`                                                                                                                                                |
-| `vue/auth/modal-close.test.js`                  | 4     | vue-only  |                   | stays                                                                                                                                                                   |
-| `vue/auth/on-authenticated.test.js`             | 20    | mixed     | auth              | 10 scenario (`onAuthenticated`, auth disabled) ported to `auth.test.js`; the vue-only rest (store resolution, pinia hooks) stays                                        |
-| `vue/auth/rehydration-ordering.test.js`         | 3     | vue-only  |                   | stays                                                                                                                                                                   |
-| `vue/auth/revalidation-timer.test.js`           | 5     | vue-only  |                   | stays                                                                                                                                                                   |
-| `vue/auth/roles.test.js`                        | 11    | mixed     | auth              | the store's `hasRole` ported to `auth.test.js`; 10 logic stay                                                                                                           |
-| `vue/auth/route-allows.test.js`                 | 8     | vue-only  |                   | stays: `to.meta` and the guard, which only vue-router has                                                                                                               |
-| `vue/auth/route-guard-first-navigation.test.js` | 3     | vue-only  |                   | stays                                                                                                                                                                   |
-| `vue/auth/route-guard-identity-change.test.js`  | 3     | vue-only  |                   | stays                                                                                                                                                                   |
-| `vue/auth/store-reactivity.test.js`             | 6     | vue-only  | auth              | stays: what the drivers cannot see                                                                                                                                      |
-| `vue/auth/token-exposure.test.js`               | 6     | mixed     |                   | 4 logic and 2 vue-only stay                                                                                                                                             |
-| `vue/auth/validate-token.test.js`               | 3     | logic     |                   | stays                                                                                                                                                                   |
-| `vue/box.test.js`                               | 12    | vue-only  |                   | stays                                                                                                                                                                   |
-| `vue/entities/archived-query.test.js`           | 8     | logic     |                   | stays                                                                                                                                                                   |
-| `vue/entities/details-route.test.js`            | 2     | vue-only  | details route     | stays: the way back through vue-router's `history.state.back`; the naming rules are `details-route.test.js`                                                             |
-| `vue/entities/details-feedback.test.js`         | 7     | scenario  | details           | ported to `details.test.js`                                                                                                                                             |
-| `vue/entities/form-failures.test.js`            | 42    | mixed     | form              | 19 scenario ported to `form.test.js`; the 23 `toFeedbackError` logic tests are `vue/ui/feedback-errors.test.js`                                                         |
-| `vue/entities/form-insert-route.test.js`        | 3     | mixed     | form              | a popup or an update staying put ported to `form.test.js`; 2 vue-only (the route vue-router builds) stay                                                                |
-| `vue/entities/filter.test.js`                   | 3     | scenario  | filter            | ported to `filter.test.js`                                                                                                                                              |
-| `vue/entities/form-readonly.test.js`            | 2     | scenario  | form              | ported to `form.test.js`                                                                                                                                                |
-| `vue/entities/input-selector-inline.test.js`    | 8     | vue-only  |                   | stays                                                                                                                                                                   |
-| `vue/entities/lift-dates.test.js`               | 6     | logic     |                   | stays                                                                                                                                                                   |
-| `vue/entities/navigation.test.js`               | 3     | logic     |                   | stays                                                                                                                                                                   |
-| `vue/entities/overview-fetching.test.js`        | 22    | scenario  | overview          | ported to `overview.test.js`                                                                                                                                            |
-| `vue/entities/overview-reactivity.test.js`      | 8     | vue-only  | overview          | stays: what the drivers cannot see                                                                                                                                      |
-| `vue/entities/owned-collection.test.js`         | 10    | scenario  | owned collections | ported to `collections.test.js`; its same-tick appends are a lifecycle scenario too                                                                                     |
-| `vue/entities/patch.test.js`                    | 3     | mixed     | pool              | the pool write ported to `pool.test.js`; 2 logic stay                                                                                                                   |
-| `vue/entities/route-overview.test.js`           | 6     | scenario  | route-overview    | ported to `route-overview.test.js`                                                                                                                                      |
-| `vue/entities/save-dispatch.test.js`            | 9     | logic     |                   | stays                                                                                                                                                                   |
-| `vue/entities/search-view-append.test.js`       | 12    | scenario  | overview          | ported to `search-view-append.test.js`                                                                                                                                  |
-| `vue/entities/tree.test.js`                     | 2     | vue-only  |                   | stays: the tree is out of scope and stays in `src/vue`                                                                                                                  |
-| `vue/formatters.test.js`                        | 16    | logic     |                   | stays                                                                                                                                                                   |
-| `vue/global-registration.test.js`               | 2     | vue-only  |                   | stays                                                                                                                                                                   |
-| `vue/http/axios-blob-error.test.js`             | 2     | logic     |                   | stays                                                                                                                                                                   |
-| `vue/http/query-date.test.js`                   | 7     | logic     |                   | stays                                                                                                                                                                   |
-| `vue/lang/format-text.test.js`                  | 4     | logic     |                   | stays; the lang scenarios are `lang.test.js`                                                                                                                            |
-| `vue/lang/lang-reactivity.test.js`              | 2     | vue-only  | lang              | stays: what the drivers cannot see                                                                                                                                      |
-| `vue/online/online-checker.test.js`             | 4     | mixed     | online            | the browser's events and a navigator without `onLine` ported to `online.test.js`; 4 vue-only stay (lazy wiring, one ref, the plugin, the ref following the core source) |
-| `vue/ui/app-feedback.test.js`                   | 3     | vue-only  |                   | stays                                                                                                                                                                   |
-| `vue/ui/autocomplete.test.js`                   | 57    | mixed     | autocomplete      | 19 scenario ported to `autocomplete.test.js`; 11 geometry tests are logic in `core/autocomplete-placement.test.js`; 27 DOM stay                                         |
-| `vue/ui/confirm-button.test.js`                 | 6     | vue-only  |                   | stays                                                                                                                                                                   |
-| `vue/ui/date-input.test.js`                     | 4     | vue-only  |                   | stays                                                                                                                                                                   |
-| `vue/ui/default-modal-ssr.test.js`              | 1     | vue-only  |                   | stays                                                                                                                                                                   |
-| `vue/ui/default-modal.test.js`                  | 6     | vue-only  |                   | stays                                                                                                                                                                   |
-| `vue/ui/error-summary.test.js`                  | 8     | vue-only  |                   | stays (one `fieldLabel` case is logic)                                                                                                                                  |
-| `vue/ui/feedback.test.js`                       | 13    | mixed     | feedback          | 7 scenario ported to `feedback.test.js`; 3 `fieldMessages` logic and 3 reactivity tests stay                                                                            |
-| `vue/ui/feedback-errors.test.js`                | 23    | logic     |                   | stays                                                                                                                                                                   |
-| `vue/ui/form-buttons-row.test.js`               | 4     | vue-only  |                   | stays                                                                                                                                                                   |
-| `vue/ui/icon-keys-doc.test.js`                  | 1     | vue-only  |                   | stays                                                                                                                                                                   |
-| `vue/ui/loading.test.js`                        | 4     | vue-only  |                   | stays                                                                                                                                                                   |
-| `vue/ui/nullable-checkbox.test.js`              | 8     | vue-only  |                   | stays                                                                                                                                                                   |
-| `vue/ui/paging.test.js`                         | 7     | mixed     | paging, screen    | the window maths ported to `paging.test.js`, the no-window size to `screen.test.js`; Vue's own rest stays                                                               |
-| `vue/ui/tab-container.test.js`                  | 12    | vue-only  |                   | stays                                                                                                                                                                   |
+Vue's own, under `__tests__/vue`:
 
-Counts are `test(` declarations; a `test.each` or a loop runs more. Paths are under `__tests__/`.
+- `box.test.js`: `vueBox` holds to what `ref()` does;
+- `entities/overview-reactivity.test.js`: the overview's state, its `hasMore` and its feedback react;
+- `lang/lang-reactivity.test.js`: a language switch re-renders;
+- `auth/store-reactivity.test.js`: what reads the auth store updates, and what pinia makes of its members;
+- `ui/paging.test.js`: the paging budget and the screen follow a resize;
+- `online/online-checker.test.js`: the online ref is reactive.
+
+## What lives where
+
+- `__tests__/contract`: the behaviour of a controller in `src/core`, once, on every layer that wraps it.
+- `__tests__/core`, `utilities`, `treelist`, `events`: logic that needs no framework.
+- `__tests__/vue` and `__tests__/template`: Vue itself — rendering, SSR, plugins, `globalProperties`, the `_template`
+  components and the scaffold's output.
+- `__tests__/react`: React itself, as above.
+- `__tests__/packaging`: the package as it ships.

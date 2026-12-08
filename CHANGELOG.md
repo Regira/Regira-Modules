@@ -8,28 +8,42 @@ heading.
 ## Unreleased
 
 - `vue/ui`, `react`: `Autocomplete` / `useAutocomplete` show the newest search only. A slower, older search that
-  answered after a newer one replaced its results, and cleared the loading row while the newer one was still
-  pending; it is now ignored. Closing the panel drops the search in flight too, and clears the loading row at once:
-  Escape, a selection, a click outside, `reset()`, and an empty-text `setSelection()` with nothing to select.
-  Unmounting, or a React `<Activity>` hiding the control, closes the panel and drops the search the same way.
+  answered after a newer one replaced its results, and cleared the loading row while the newer one was still pending;
+  it is now ignored. Closing the panel drops the search in flight too, and clears the loading row at once: Escape, a
+  selection, a click outside, and the owner clearing its value while the text is empty. Unmounting, or a React
+  `<Activity>` hiding the control, closes the panel and drops the search the same way.
 - `vue/entities` docs: the plugin table in `entities.setup.md` describes `preloaderPlugin` as what it does — it lists
   lookup entity types into the pool (`preload` / `ready`), and its `install` does nothing.
 - `react`: New, experimental: `@regira/modules/react`, React 19 hooks over the same controllers the Vue composables
-  wrap — `useSearchView`, `useListView`, `useOverviewCore`, `useRouteOverview`, `useFilter`, `useDetails`, `useForm`,
-  the modal forms `useModalForm` (with `open(item)` for a row a handler picks) and `useOwnedModal`, the owned-collection
-  editors, `usePooledEntity` with `createStore` / `defineEntityStore`, `preload` / `whenPreloaded` (the preloader, over
-  the same pool), `useScreen` (one shared, debounced window size;
-  `SCREEN_SIZES` overrides the breakpoints for both layers), `usePaging` (the page buttons, a budget that halves below
-  the sm breakpoint, `pagedHref` on the current location), `useFeedback`, `useLang`, `useAuth`,
-  `useOnAuthenticated`, the four auth forms, and a headless `useAutocomplete` — the Vue `Autocomplete`'s combobox
-  logic and the placement of its result panel, which the app renders; `useDetailsRoute` (a details page's `isForm`,
-  `isFiche`, `hasFiche` and `overviewPath`, back to the overview the app came from) and `useOnline`, the same online
-  state the Vue `useOnlineChecker` reads. `createRegira({ router, lang, auth })` holds the app-wide
-  state, `start()` installs auth in the Vue plugin's order, and `RegiraProvider` hands it down. Routes carry Vue's
-  route names in their `handle` (`entityRoutes`, `useNavigateByName`), and a guard checks `allowAnonymous`,
-  `permissions` and `policy` after each navigation; `start()` rejects when the router has no `forbidden` route for it,
-  and `dispose()` undoes `start()`, the axios interceptors included. Needs React Router 8 with a data router. `react`, `react-dom` and
-  `react-router` are optional peers, so a Vue app installs none of them. No UI kit.
+  wrap. Needs React Router 8 with a data router; `react`, `react-dom` and `react-router` are optional peers, so a Vue
+  app installs none of them. No UI kit: the hooks hand back state and actions, and the app renders them.
+    - Data views: `useSearchView`, `useListView`, `useOverviewCore`, `useRouteOverview` (the search in the URL),
+      `useFilter`, `useDetails`, and `useDetailsRoute` (a details page's `isForm`, `isFiche`, `hasFiche` and
+      `overviewPath`, back to the overview the app came from).
+    - Forms: `useForm`, the modal forms `useModalForm` (with `open(item)` for a row a handler picks) and
+      `useOwnedModal`, the owned-collection editors, and the four auth forms.
+    - Pool: `usePooledEntity` with `createStore` / `defineEntityStore`, and `preload` / `whenPreloaded`, the preloader
+      over the same pool.
+    - Screen and paging: `useScreen`, one shared, debounced window size (`SCREEN_SIZES` overrides the breakpoints for
+      both layers), and `usePaging`: the page buttons, a budget that halves below the sm breakpoint, and `pagedHref` on
+      the current location.
+    - App and auth: `createRegira({ router, lang, auth })` holds the app-wide state, `start()` installs auth in the Vue
+      plugin's order and `dispose()` undoes it, the axios interceptors included; `RegiraProvider` hands it down and
+      `useRegira` reads it. `useLang`, `useAuth`, `useOnAuthenticated`, `useFeedback` / `useAppFeedback`, and
+      `useOnline`, the online state the Vue `useOnlineChecker` reads.
+    - Routing: routes carry Vue's route names in their `handle` (`entityRoutes`, `useNavigateByName`, `pathByName`),
+      and a guard checks `allowAnonymous`, `permissions` and `policy` after each navigation; `start()` rejects when the
+      router has no `forbidden` route for it.
+    - UI: a headless `useAutocomplete`, the Vue `Autocomplete`'s combobox logic and the placement of its result panel,
+      which the app renders. An `<Activity>` that hides and shows it again starts it from the owner's `value`.
+- `vue/entities`, `vue/ui`, `vue/online`: the overview, filter, details, form, modal form, collection, pool and
+  preloader composables, `useScreen`, `usePaging`, `useAutocomplete` and `useOnlineChecker` now run on core
+  controllers shared with `react`; their API is unchanged. `useOnlineChecker`'s ref is a `customRef` over the shared
+  online state. `useAutocomplete` no longer logs each arrow key with `console.debug`, and unmounting drops a pending
+  close after a click outside, so a caller with its own `emit` no longer gets that close's delayed selection after the
+  component is gone.
+- Package: `pinia` 4 is accepted alongside 3 (`^3.0.4 || ^4.0.0`). The declared types of `useAppStore` and
+  `useAuthStore` are pinia's `SetupStoreDefinition`, which pinia 3.0.4 has too.
 - Guides — **security:** the sign-up section says a taken name answers `200`, as a new one does: the API's anonymous
   `POST users` override and its `users/sign-up` action both map `DuplicateUserName` to `200`, so a stranger cannot
   learn which addresses are registered. It said a taken name answers `400`, which the page could show as "name taken".
@@ -69,9 +83,6 @@ heading.
   so an image no longer stays in memory until the page unloads; the image still draws and converts, but its `src`
   loads nothing more.
 - `utilities`: Fix: `resize` draws the source image; it drew its empty helper canvas onto itself, so the result was blank.
-- `vue/ui`: `useAutocomplete` keeps its API and behaviour, with its logic now shared with the React hook; it no
-  longer logs each arrow key with `console.debug`, and unmounting drops a pending close after a click outside, so a
-  caller with its own `emit` no longer gets that close's delayed selection after the component is gone.
 - `vue/ui`: Fix: `DefaultModal` is a `role="dialog"` with `aria-modal="true"`, named by its title (`aria-labelledby`; a
   `title` slot gets the id as `titleId`). Tab and Shift+Tab stay inside it, and the page behind it no longer scrolls
   while a modal is open; nested modals give the scroll back once, when the last one closes. The ejectable copy in

@@ -80,81 +80,48 @@ export function screenOf(
 
 /** the window's size, shared by everything that shows it */
 export type WindowSizeSource = {
-    /**
-     * the current size: the same array until the size is assigned again. While nothing subscribes it reads the window
-     * again, so a size assigned then gives way to the window's.
-     */
+    /** the current size: the same array until the size is assigned again */
     get(): IScreenSize
     /** assigns the size and tells every listener */
     set(size: IScreenSize): void
     /**
-     * calls `listener` with each size assigned from now on; returns the unsubscribe. The first listener starts the
-     * window's resize and orientationchange subscription, debounced by 250 ms, and the last one to leave stops it.
+     * calls `listener` with each size assigned from now on; returns the unsubscribe. The first subscriber starts the
+     * window's resize and orientationchange listener, debounced by 250 ms, which then serves the app for its life.
      */
     subscribe(listener: (size: IScreenSize) => void): () => void
 }
 
-const RESIZE_DEBOUNCE = 250
-
-function debounce(fn: () => void, wait: number): { (): void; cancel(): void } {
-    let timer: ReturnType<typeof setTimeout> | undefined
-    const debounced = () => {
-        if (timer) clearTimeout(timer)
-        timer = setTimeout(fn, wait)
-    }
-    debounced.cancel = () => clearTimeout(timer)
-    return debounced
-}
-
 function createWindowSizeSource(): WindowSizeSource {
     let current = getWindowSize()
-    // one entry per subscription, so the same function subscribed twice is two subscribers
-    const listeners = new Set<{ listener: (size: IScreenSize) => void }>()
-    let detach: (() => void) | undefined
+    const listeners = new Set<(size: IScreenSize) => void>()
+    let listening = false
 
     const set = (size: IScreenSize) => {
         current = size
         // a copy: a listener subscribed during this notification hears the next one
-        ;[...listeners].forEach(({ listener }) => listener(size))
+        ;[...listeners].forEach((listener) => listener(size))
     }
-    // with nobody subscribed nothing keeps `current` up to date: read the window again, keeping the array while the
-    // size is the same, so a reader comparing snapshots sees no change. Without a window there is nothing to read, and
-    // an assigned size stays.
-    const refresh = () => {
+    function listen() {
+        listening = true
+        // the window may have changed since `current` was read; keep the array while it has not
         const size = getWindowSize()
         if (size[0] !== current[0] || size[1] !== current[1]) current = size
-    }
-    function attach(): (() => void) | undefined {
-        if (typeof window === "undefined") return undefined
-        // every event assigns a new array, as a resize always did, so a watcher of the size hears each one
-        const update = debounce(() => set(getWindowSize()), RESIZE_DEBOUNCE)
+        let timer: ReturnType<typeof setTimeout> | undefined
+        const update = () => {
+            clearTimeout(timer)
+            timer = setTimeout(() => set(getWindowSize()), 250)
+        }
         window.addEventListener("resize", update)
         window.addEventListener("orientationchange", update)
-        return () => {
-            update.cancel()
-            window.removeEventListener("resize", update)
-            window.removeEventListener("orientationchange", update)
-        }
     }
 
     return {
-        get() {
-            if (!listeners.size && typeof window !== "undefined") refresh()
-            return current
-        },
+        get: () => current,
         set,
         subscribe(listener) {
-            if (!listeners.size) {
-                refresh()
-                detach = attach()
-            }
-            const entry = { listener }
-            listeners.add(entry)
-            return () => {
-                if (!listeners.delete(entry) || listeners.size) return
-                detach?.()
-                detach = undefined
-            }
+            if (!listening && typeof window !== "undefined") listen()
+            listeners.add(listener)
+            return () => void listeners.delete(listener)
         },
     }
 }

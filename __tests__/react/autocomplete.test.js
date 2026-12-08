@@ -303,7 +303,7 @@ describe("the hook's lifetime", () => {
         expect(onSelect).toHaveBeenCalledWith("alpha")
     })
 
-    test("an <Activity> that hides and shows the combobox again keeps what was typed", async () => {
+    test("an <Activity> that hides and shows the combobox again starts it from the owner's value", async () => {
         const probe = {}
         function Combobox() {
             probe.state = useAutocomplete({ data: ["alpha"], value: "alpha", debounceTime: 0 })
@@ -328,7 +328,7 @@ describe("the hook's lifetime", () => {
         flushSync(() => show(true))
         await flush()
 
-        expect(probe.state.q).toBe("typed")
+        expect(probe.state.q).toBe("alpha")
     })
 
     test("an <Activity> that hides the combobox mid-search shows it again closed, not loading, without the answer", async () => {
