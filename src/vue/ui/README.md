@@ -147,6 +147,10 @@ inside it. `entity-list--scroll-x` is the per-list opt-in for the rare row that 
 - Escape closes `Autocomplete`'s result panel and clears text that selected nothing, without selecting. A modal around
   the control stays open until the next Escape. With nothing selected, an arrow key then searches and opens it
   again.
+- `Autocomplete` shows the results of the newest search only. `debounceTime` collapses the keystrokes inside it into
+  one search, and a search that answers after a newer one has started changes neither the results nor the loading
+  row, whichever answers first. Closing the panel — Escape, a selection, a click outside — and unmounting drop the
+  search in flight the same way: its answer fills nothing.
 - `Autocomplete` renders its result panel on `<body>` (a `Teleport`) with `position: fixed`, so no
   ancestor's `overflow` — a scrollable modal body, an `overflow: hidden` card — clips it. It places the panel
   against the viewport itself: it opens below the control, flips **above** it when the results do not fit

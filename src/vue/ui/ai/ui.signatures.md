@@ -391,6 +391,8 @@ import { type AutocompleteProps, type AutocompleteEmits, type AutocompleteSlots,
 //   click outside the control, not by Tab, and Enter with nothing to select leaves the panel open. On a closed panel
 //   handleSelect keeps the current selection: select in code through modelValue. Without confirmSelection the arrow
 //   keys select as they move; on a closed panel with nothing selected they search and open it instead.
+//   Only the newest search fills the results and clears isLoading: an older one answering later is ignored, and so
+//   is one in flight when the panel closes (Escape, a selection, a click outside) or the component unmounts.
 // AutocompleteEmits<T>: "update:modelValue" | "update:idValue" | "select" | "qInput"
 // AutocompleteSlots<T>: { default?({ item: T; q: string }): any }
 //   the scoped default slot is THE result-item rendering seam; the fallback renders

@@ -85,8 +85,10 @@ export type AutocompleteOut<T = any, TKey = IDefaultKey | T> = {
     handleSelect(item: T, index: number): void
     /** bind to `@keydown.esc`: closes an open panel and clears text that selected nothing */
     handleEscape(e: KeyboardEvent): void
+    /** opens the panel and searches; only the newest search fills `items` and clears `isLoading` */
     handleSearch(term?: string): void
     openResults(): void
+    /** closes the panel; a search still in flight fills nothing */
     closeResults(): void
     closeGently(e?: PointerEvent): void
     moveSelection(step: number): void

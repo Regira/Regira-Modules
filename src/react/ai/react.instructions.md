@@ -138,6 +138,11 @@ component. Vue's events map explicitly: `update:modelValue` → `onChange`, `upd
   `aria-selected={i == ac.selectedIndex}`, `onClick={() => ac.handleSelect(item, i)}`.
 - a click outside the control and the panel → `ac.closeGently()` (a `pointerdown` listener on `document`).
 
+Only the newest search shows: `debounceTime` collapses the keystrokes inside it into one search, a search that answers
+after a newer one has started changes neither `items` nor `isLoading`, and closing the panel (Escape, a selection, a
+click outside) drops the search in flight the same way — don't add a guard of your own. Unmounting, or an
+`<Activity>` hiding the control, closes the panel and drops the search; shown again, it keeps what was typed.
+
 Never position the panel yourself: `resultStyle` keeps it beside the control (its `.input-group`), inside the viewport,
 flipped to the side with room, and follows the control while open. There is no `Autocomplete` component, skin or
 `InputSelector` in React.

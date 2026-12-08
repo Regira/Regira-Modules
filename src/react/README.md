@@ -377,7 +377,10 @@ search, the highlighted result, the keyboard, and the placement of the result pa
 `value` and gets each new one through `onChange`; `onIdChange` gets its key (`idSelector`), `onSelect` follows both,
 and `onQInput` gets the text after each render that changed it. Without `search`, the `data` whose text starts with the
 term is the result; `maxResults` (10) cuts it and `debounceTime` (250 ms) collapses the keystrokes inside it into one
-search. `confirmSelection` makes the arrow keys only highlight, for a selection that acts on every change; `autoSelect`
+search. Only the newest search shows: one that answers after a newer one has started changes neither `items` nor
+`isLoading`, and closing the panel (Escape, a selection, a click outside) drops the search in flight the same way.
+Unmounting closes the panel and drops it too, and so does an `<Activity>` that hides the control: it shows again
+closed, with what was typed. `confirmSelection` makes the arrow keys only highlight, for a selection that acts on every change; `autoSelect`
 makes a click outside with no exact match take the first result.
 
 The app renders the input and the panel. It binds `inputRef` and `resultRef`, styles the panel with `resultStyle`, and
