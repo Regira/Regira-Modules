@@ -1,7 +1,7 @@
 # Regira React — AI Agent Instructions
 
 `@regira/modules/react` is the React layer over the controllers the Vue composables wrap: the same overview, filter,
-details, form, modal form, collection, pool, language and auth logic, as hooks. **Experimental** — its API may change in a minor
+details, form, modal form, collection, pool, screen, paging, language and auth logic, as hooks. **Experimental** — its API may change in a minor
 release. It has no UI kit, no scaffold and no ejectable skins: an app renders what the hooks hand back itself.
 
 > **Never guess** a signature — verify in [react.signatures.md](react.signatures.md). Examples:
@@ -76,6 +76,20 @@ each open. Render the dialog yourself from `modal.isOpen` and `modal.item` — t
 `useOwnedModal(Entity, { value, itemDefaults, onChange, onSave, onCancel })` edits a copy of an item its owner keeps
 (no server call): `handleOpen`, `handleCancel`, `handleSubmit` (`isNew` when `id == 0`).
 
+## Screen and paging
+
+`useScreen()` returns `{ size, screen }` for this render: `screen.isSmall` … `isExtraExtraLarge`, `layout` (`"xs"` …
+`"xxl"`), `isSize(name)`. Every component shares one window size with a single debounced (250 ms) resize listener, which
+the last reader to unmount removes. Override a breakpoint by assigning `SCREEN_SIZES.sm = 600` before the first render
+(Vue's screen plugin `sizes` option does the same to the same object).
+
+`usePaging({ pagingInfo: view.pagingInfo, count: view.itemsCount ?? 0, maxPages?, onChange })` returns the page
+buttons (`pages`, `page`, `totalPages`, `firstPage`, `lastPage`), `visibleMaxPages` (`maxPages`, default 9, halved below
+the sm breakpoint and following the viewport), `pagedHref(p)` — the current location with `page=p` (page 1 drops it,
+the rest of the query stays) — and `handleChangePage(p)`, which calls `onChange` once with `{ ...pagingInfo, page: p }`.
+Wire `onChange` to `view.setPagingInfo` and then search: `updateOverviewRoute()` on a page with its search in the URL,
+or `view.searchHandler()`. It needs a router above it (it reads `useLocation`), and renders no buttons: the app does.
+
 ## Edit entities in place
 
 `form.update((item) => (item.title = value))` (also on `useModalForm` and `useOwnedModal`) and the `update` from
@@ -100,5 +114,6 @@ item, or to show the same id from another store, remount the component with a `k
 
 ## What does not exist in React
 
-The UI kit — the modal dialog (`useModalForm` holds its logic; the app renders the dialog), paging, autocomplete, tabs —
+The UI kit — the modal dialog (`useModalForm` holds its logic; the app renders the dialog), the paging components
+(`usePaging` holds their logic; the app renders the buttons), autocomplete, tabs, the screen plugin's `$screen` —
 the tree, lean views, the preloader, the scaffold and the skins; `overviewUrl` and `hasFiche` on details. Say so rather than inventing a React equivalent.

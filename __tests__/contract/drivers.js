@@ -14,6 +14,8 @@ import { createForm } from "../../src/core/entities/form/form"
 import { createFilter } from "../../src/core/entities/filter/filter"
 import { createListInput, createListItemInput, createOwnedCollection } from "../../src/core/entities/form/collections"
 import { createModalForm, createOwnedModal } from "../../src/core/entities/form/modal"
+import { pageWindow, visibleMaxPages } from "../../src/core/paging/paging"
+import { screenOf, windowSizeSource } from "../../src/core/screen/screen"
 import { createAuth } from "../../src/core/auth/auth"
 import { addBearerHeader, autoLogoutOnFailedRequest } from "../../src/core/auth/auth-axios"
 import { createAuthState } from "../../src/core/auth/auth-state"
@@ -229,6 +231,27 @@ export const core = {
         })
         return { view: core.view(modal), events }
     },
+    /**
+     * paging over the owner's `pagingInfo` and `count`: the core's page window within the budget for the shared
+     * window size, as a framework layer derives it on each read. `setProps` changes what the owner holds.
+     */
+    async paging({ pagingInfo, count, maxPages = 9 }) {
+        const props = { pagingInfo, count }
+        // a reader of the screen subscribes to the shared size, as each framework layer's does
+        windowSizeSource().subscribe(() => {})
+        const budget = () => visibleMaxPages(maxPages, screenOf(windowSizeSource().get()))
+        const numbers = () => pageWindow({ page: props.pagingInfo.page, pageSize: props.pagingInfo.pageSize, count: props.count, maxPages: budget() })
+        const view = Object.fromEntries(
+            ["page", "totalPages", "totalVisiblePages", "firstPage", "lastPage", "pages"].map((key) => [key, () => numbers()[key]])
+        )
+        return { view: core.view({ ...view, visibleMaxPages: budget }), setProps: async (changes) => void Object.assign(props, changes) }
+    },
+    /** the shared window size and its breakpoints */
+    async screen() {
+        const source = windowSizeSource()
+        source.subscribe(() => {})
+        return { view: core.view({ size: () => source.get(), screen: screenOf(() => source.get()) }) }
+    },
     /** an owned-collection editor over a collection its owner holds, mounted */
     async ownedCollection({ rows, createRow }) {
         const owner = owned(rows, (input) => createOwnedCollection({ ...input, createRow }))
@@ -375,6 +398,8 @@ export const vue = {
     },
     modalForm: (input) => vue.mount.modalForm(input),
     ownedModal: (input) => vue.mount.ownedModal(input),
+    paging: (input) => vue.mount.paging(input),
+    screen: () => vue.mount.screen(),
     ownedCollection: (input) => vue.mount.ownedCollection(input),
     listInput: (input) => vue.mount.listInput(input),
     listItemInput: (input) => vue.mount.listItemInput(input),

@@ -93,6 +93,31 @@ export function ProductFilter({
 }
 ```
 
+## Paging that overview
+
+```ts
+import { usePaging, type SearchViewOut } from "@regira/modules/react"
+
+export function ProductPaging({ view, updateOverviewRoute }: { view: SearchViewOut<Product>; updateOverviewRoute(resetPaging?: boolean): void }) {
+    const paging = usePaging({
+        pagingInfo: view.pagingInfo,
+        count: view.itemsCount ?? 0,
+        // the new page goes to the view, then into the URL, which runs the search
+        onChange: (pagingInfo) => (view.setPagingInfo(pagingInfo), updateOverviewRoute()),
+    })
+    const link = (p: number, text: string) =>
+        h("a", { key: text, href: paging.pagedHref(p), onClick: (e) => (e.preventDefault(), paging.handleChangePage(p)) }, text)
+
+    return h(
+        "nav",
+        { "aria-label": "Pagination" },
+        link(1, "«"),
+        paging.pages.map((p) => (p === paging.page ? h("strong", { key: p }, p) : link(p, String(p)))),
+        link(paging.totalPages, "»")
+    )
+}
+```
+
 ## Details and its form
 
 ```ts

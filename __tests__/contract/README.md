@@ -22,6 +22,8 @@ controller, so the layers cannot drift apart.
 | `form.test.js`               | `createForm` / `useForm`                                                                                                              |
 | `filter.test.js`             | `isFilterActive`, `createFilter` / `useFilter`                                                                                        |
 | `modal-form.test.js`         | `createModalForm`, `createOwnedModal` / `useModal`, `useOwnedModal` (Vue) and `useModalForm`, `useOwnedModal` (React)                 |
+| `paging.test.js`             | `pageWindow`, `visibleMaxPages` / `usePaging`                                                                                         |
+| `screen.test.js`             | `screenOf`, `getWindowSize`, the shared window size / `useScreen`                                                                     |
 | `collections.test.js`        | `createOwnedCollection`, `createListInput`, `createListItemInput` / their `use…` composables                                          |
 | `pool.test.js`               | `createPoolHandler` and `PoolCache` / `usePooling`                                                                                    |
 | `describers.test.js`         | the registry of entity types, and the default namespace both layers share                                                             |
@@ -69,10 +71,11 @@ names (`onChange` as `update:modelValue`). A page's `settle` waits for the rende
 
 A driver reads values; it cannot see whether a view would update. That is the framework's own. React's is under
 `__tests__/react`: StrictMode's double mount, which components an edit re-renders, what unmounting stops, and the
-wiring `createRegira` and `start` do. Vue's stays under `__tests__/vue`: `box.test.js` holds `vueBox` to what `ref()` does, `entities/overview-reactivity.test.js` checks
+wiring `createRegira` and `start` do; `screen-paging.test.js` holds which components a resize re-renders, the one
+window listener and its removal, and the hrefs React Router builds. Vue's stays under `__tests__/vue`: `box.test.js` holds `vueBox` to what `ref()` does, `entities/overview-reactivity.test.js` checks
 that the overview's state, its `hasMore` and its feedback react, and `lang/lang-reactivity.test.js` that a language
 switch re-renders, and `auth/store-reactivity.test.js` that what reads the auth store updates, and what pinia makes of
-its members. The lifecycle scenarios render what the details page, the route overview and a collection editor
+its members, and `ui/paging.test.js` that the paging budget and the screen follow a resize. The lifecycle scenarios render what the details page, the route overview and a collection editor
 show, so a wrapper that stopped reacting there fails them too.
 
 ## Where every existing test belongs
@@ -85,6 +88,7 @@ about Vue itself (rendering, SSR, plugins, `globalProperties`, `_template` compo
 | File                                            | Tests | Group     | Module            | Status                                                                                                                           |
 | ----------------------------------------------- | ----- | --------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | `core/error-translator.test.js`                 | 3     | logic     |                   | stays                                                                                                                            |
+| `core/window-size-source.test.js`               | 8     | logic     |                   | stays: the shared source's listener and debounce, each test on a fresh module                                                    |
 | `events/event-handler.test.js`                  | 4     | logic     |                   | stays                                                                                                                            |
 | `packaging/boundaries.test.js`                  | 7     | packaging |                   | stays: reads `src/core` and the built `dist/`                                                                                    |
 | `packaging/exports.test.js`                     | 2     | packaging |                   | stays: snapshots every entry of the built `dist/` (one test per entry)                                                           |
@@ -150,7 +154,7 @@ about Vue itself (rendering, SSR, plugins, `globalProperties`, `_template` compo
 | `vue/ui/icon-keys-doc.test.js`                  | 1     | vue-only  |                   | stays                                                                                                                            |
 | `vue/ui/loading.test.js`                        | 4     | vue-only  |                   | stays                                                                                                                            |
 | `vue/ui/nullable-checkbox.test.js`              | 8     | vue-only  |                   | stays                                                                                                                            |
-| `vue/ui/paging.test.js`                         | 9     | vue-only  |                   | stays: paging serves the Vue UI kit                                                                                              |
+| `vue/ui/paging.test.js`                         | 7     | mixed     | paging, screen    | the window maths ported to `paging.test.js`, the no-window size to `screen.test.js`; Vue's own rest stays                        |
 | `vue/ui/tab-container.test.js`                  | 12    | vue-only  |                   | stays                                                                                                                            |
 
 Counts are `test(` declarations; a `test.each` or a loop runs more. Paths are under `__tests__/`.

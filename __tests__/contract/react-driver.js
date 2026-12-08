@@ -14,6 +14,8 @@ import { useOverviewCore, useSearchView, useListView, useRouteOverview, toQuery 
 import { useDetails } from "../../src/react/details"
 import { useForm } from "../../src/react/form"
 import { useFilter } from "../../src/react/filter"
+import { usePaging } from "../../src/react/paging"
+import { useScreen } from "../../src/react/screen"
 import { useModalForm, useOwnedModal } from "../../src/react/modal"
 import { useOwnedCollection, useListInput, useListItemInput } from "../../src/react/collections"
 import { PoolCache, createStore, usePooledEntity } from "../../src/react/pooling"
@@ -197,6 +199,8 @@ export const react = {
     details: ({ service, id = "7" }) => react.mount.details({ service, path: `/things/${id}` }),
     form: (input) => react.mount.form(input),
     filter: (input) => react.mount.filter(input),
+    paging: (input) => react.mount.paging(input),
+    screen: async () => mountHook(useScreen),
     modalForm: (input) => react.mount.modalForm(input),
     ownedModal: (input) => react.mount.ownedModal(input),
     routeOverview: (input) => react.mount.routeOverviewOn(input),
@@ -463,6 +467,24 @@ react.mount = {
         const page = mount([p.Component])
         await flush()
         return { ...page, view: reactView(() => p.state), events, setSearchObject: async (value) => (held.set(value), await flush()) }
+    },
+
+    /** paging over the owner's `pagingInfo` and `count`; `onChange` lands in `events` under the Vue name */
+    async paging({ pagingInfo, count, maxPages }) {
+        const events = []
+        const held = holder({ pagingInfo, count })
+        const p = probe(() => {
+            const props = useHeld(held)
+            return usePaging({ ...props, maxPages, onChange: (value) => events.push(["update:modelValue", value]) })
+        })
+        const page = mount([p.Component])
+        await flush()
+        return {
+            ...page,
+            view: reactView(() => p.state),
+            events,
+            setProps: async (changes) => (held.set({ ...held.get(), ...changes }), await flush()),
+        }
     },
 
     ownedCollection: ({ rows, createRow }) => withOwner((input) => useOwnedCollection({ ...input, createRow }), rows),

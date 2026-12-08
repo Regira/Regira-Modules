@@ -10,7 +10,9 @@ heading.
 - `react`: New, experimental: `@regira/modules/react`, React 19 hooks over the same controllers the Vue composables
   wrap — `useSearchView`, `useListView`, `useOverviewCore`, `useRouteOverview`, `useFilter`, `useDetails`, `useForm`,
   the modal forms `useModalForm` (with `open(item)` for a row a handler picks) and `useOwnedModal`, the owned-collection
-  editors, `usePooledEntity` with `createStore` / `defineEntityStore`, `useFeedback`, `useLang`, `useAuth`,
+  editors, `usePooledEntity` with `createStore` / `defineEntityStore`, `useScreen` (one shared, debounced window size;
+  `SCREEN_SIZES` overrides the breakpoints for both layers), `usePaging` (the page buttons, a budget that halves below
+  the sm breakpoint, `pagedHref` on the current location), `useFeedback`, `useLang`, `useAuth`,
   `useOnAuthenticated` and the four auth forms. `createRegira({ router, lang, auth })` holds the app-wide
   state, `start()` installs auth in the Vue plugin's order, and `RegiraProvider` hands it down. Routes carry Vue's
   route names in their `handle` (`entityRoutes`, `useNavigateByName`), and a guard checks `allowAnonymous`,

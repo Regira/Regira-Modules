@@ -18,6 +18,8 @@ import { useLoginForm } from "../../src/vue/auth/useLoginForm"
 import { useChangePasswordForm } from "../../src/vue/auth/useChangePasswordForm"
 import { useForgotPasswordForm } from "../../src/vue/auth/useForgotPasswordForm"
 import { useResetPasswordForm } from "../../src/vue/auth/useResetPasswordForm"
+import usePaging from "../../src/vue/ui/paging/paging"
+import { useScreen } from "../../src/vue/ui/screen"
 
 // The Vue driver's mounting half, for the lifecycle scenarios: each mounts a real component under a memory router,
 // as an app does, and hands back what a scenario needs — the controller's view, the text on screen, how often the
@@ -355,6 +357,21 @@ export function mountsFor(view) {
             const probe = counted(() => useListItemInput({ props: { modelValue: item }, emit: (name, arg) => events.push([name, arg]) }))
             const mounted = await mount([probe.component])
             return { ...mounted, view: view(probe.state), events }
+        },
+
+        /** paging over the owner's `pagingInfo` and `count`, mounted; its emits land in `events` as [name, arg] */
+        async paging({ pagingInfo, count, maxPages = 9 }) {
+            const { events, emit } = collected()
+            const props = reactive({ pagingInfo, count })
+            const probe = counted(() => usePaging({ pagingInfo: toRef(props, "pagingInfo"), count: toRef(props, "count"), maxPages, emit }))
+            const mounted = await mount([probe.component])
+            return { ...mounted, view: view(probe.state), events, setProps: async (changes) => (Object.assign(props, changes), await nextTick()) }
+        },
+        /** the app's screen, read in a mounted component */
+        async screen() {
+            const probe = counted(useScreen)
+            const mounted = await mount([probe.component])
+            return { ...mounted, view: view(probe.state) }
         },
     }
 }
