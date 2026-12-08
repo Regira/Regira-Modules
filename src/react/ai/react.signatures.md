@@ -646,6 +646,34 @@ export declare function defineEntityStore<T extends IEntity>(
 export declare function usePooledEntity<T extends IEntity>(pool: IPoolHandler<T>, item: T): [T, (change: (item: T) => void) => void]
 ```
 
+### Preloading
+
+```ts
+/** one settled `list` per preloaded type, in the order the types were given (from the core) */
+export type PreloadResult = Array<PromiseSettledResult<unknown>>
+export type PreloadOptions = {
+    /** the pool the rows land in; `defaultPoolCache`, the one `defineEntityStore` reads, when left out */
+    cache?: IPoolCache
+}
+/**
+ * Lists every row of each entity type (`{ pageSize: 0 }`) into the pool, with the service the IoC container holds
+ * under the type's name, as `defineEntityStore` finds it: `preload([Country, Currency])`. The types are kept through
+ * the pool's cleanup. Each call replaces the batch the one before started. Returns `whenPreloaded()`. One preloader
+ * serves the app; call it outside a render — from `regira.onAuthenticated`, an effect or a route loader.
+ */
+export declare function preload(
+    types: Array<{
+        name: string
+    }>,
+    { cache }?: PreloadOptions
+): Promise<PreloadResult>
+/**
+ * Settles once every list of the latest `preload` has settled, a failed one included: one `PromiseSettledResult` per
+ * type, in the order they were given. Called before any `preload`, it settles at once with no results.
+ */
+export declare function whenPreloaded(): Promise<PreloadResult>
+```
+
 ## Screen and paging
 
 ```ts

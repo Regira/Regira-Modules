@@ -83,6 +83,8 @@ export {
 } from "./collections"
 export { PoolCache, defaultPoolCache, createStore, defineEntityStore, usePooledEntity } from "./pooling"
 export type { IPoolHandler } from "../core/entities/pooling/pool"
+export { preload, whenPreloaded, type PreloadOptions } from "./preloading"
+export type { PreloadResult } from "../core/entities/preloading/preloader"
 export type { IPoolCache, PoolCacheOptions } from "../core/entities/pooling/PoolCache"
 
 // the screen and paging

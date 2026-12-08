@@ -1,7 +1,7 @@
 # Regira React (experimental)
 
 `@regira/modules/react` — React hooks over the same controllers the Vue composables wrap: the overview, the filter,
-details, the form, the modal forms, the owned collections, the pool, the screen, the paging numbers, the language, auth and its forms, and the feedback. A React app gets the
+details, the form, the modal forms, the owned collections, the pool and its preloader, the screen, the paging numbers, the language, auth and its forms, and the feedback. A React app gets the
 behaviour the Vue modules have — "newest request wins", the mapping of a 400, 404 or 409 to feedback, the order in
 which a stored token is restored — from one implementation, which `src/core` holds. There is no React UI kit: the
 hooks hand back state and actions, and the app renders them.
@@ -102,6 +102,7 @@ callbacks and the props a hook reads later (`value`, `readonly`) are read from t
 | `useOwnedModal(Entity, { value, itemDefaults, on… })`                                    | `useOwnedModal`                                        |
 | `useOwnedCollection`, `useListInput`, `useListItemInput`                                 | the same                                               |
 | `usePooledEntity(store, item)`, `createStore`, `defineEntityStore`                       | `usePooling` / `createStore` / a slice's `defineStore` |
+| `preload(types, { cache? })`, `whenPreloaded()` (plain functions)                        | `usePreloader()` / `preloaderPlugin`                   |
 | `useScreen()`                                                                            | `useScreen` / `$screen`                                |
 | `usePaging({ pagingInfo, count, maxPages?, defaultPageSize?, onChange })`                | `usePaging` / `Paging`                                 |
 | `useFeedback`, `useAppFeedback`                                                          | `useFeedback`, `$feedback`                             |
@@ -272,6 +273,22 @@ pooled: a new one stays with the component, which keeps the first one it was giv
 `update` edits it and re-renders that component alone; to start over on another new item, or to show the same id
 from another store, remount the component with a `key`.
 
+### Preloading
+
+```ts
+regira.onAuthenticated(() => preload([Country, Currency])) // lookups the forms read, listed once per sign-in
+
+await whenPreloaded() // one PromiseSettledResult per type, a failed list included
+```
+
+`preload` lists every row of each type (`{ pageSize: 0 }`) into the pool with the service the IoC container holds under
+the type's name — the store `defineEntityStore(type)` makes reads them, and `usePooledEntity` shows them without a
+fetch. The types are kept through the pool's cleanup; `{ cache }` lands them in another pool than `defaultPoolCache`.
+One preloader serves the app: each `preload` replaces the batch the one before started, and `whenPreloaded()` settles
+once every list of the current batch has, or at once with no results before the first `preload`. Both are plain
+functions: call them from `regira.onAuthenticated`, an effect or a route loader, not in a render. `createRegira` does
+not preload, and `regira.ready` does not wait for it: what to preload, and when, depends on who signed in.
+
 ### The screen and paging
 
 `useScreen()` hands back the viewport as `size` (`[width, height]`) and its breakpoints as `screen`: `isSmall` …
@@ -324,5 +341,5 @@ props.
 ## What only the Vue modules have
 
 The UI kit (the components, the modal dialog, the paging components, autocomplete, tabs), the screen plugin's `$screen`,
-the tree, the lean views, the preloader, the scaffold and the ejectable skins are Vue-only. So are the details page's `overviewUrl` and `hasFiche`, which read
+the tree, the lean views, the scaffold and the ejectable skins are Vue-only. So are the details page's `overviewUrl` and `hasFiche`, which read
 vue-router's history and route table.

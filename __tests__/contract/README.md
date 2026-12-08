@@ -1,7 +1,7 @@
 # Shared scenarios
 
 The logic of the Vue composables lives in `src/core` as framework-free controllers (`createFeedback`,
-`createSearchView`, `createPoolHandler`, `createDetails`, `createForm`, `createModalForm`, …), and the Vue composables
+`createSearchView`, `createPoolHandler`, `createDetails`, `createForm`, `createModalForm`, `createPreloader`, …), and the Vue composables
 and the React hooks are thin wrappers over them. A scenario here is written once and runs on every layer that wraps a
 controller, so the layers cannot drift apart.
 
@@ -26,6 +26,7 @@ controller, so the layers cannot drift apart.
 | `screen.test.js`             | `screenOf`, `getWindowSize`, the shared window size / `useScreen`                                                                     |
 | `collections.test.js`        | `createOwnedCollection`, `createListInput`, `createListItemInput` / their `use…` composables                                          |
 | `pool.test.js`               | `createPoolHandler` and `PoolCache` / `usePooling`                                                                                    |
+| `preload.test.js`            | `createPreloader` / `usePreloader` (Vue) and `preload`, `whenPreloaded` (React)                                                       |
 | `describers.test.js`         | the registry of entity types, and the default namespace both layers share                                                             |
 | `lang.test.js`               | `createLangState` / `useLang`                                                                                                         |
 | `auth.test.js`               | `createAuthState`, `createOnAuthenticated`, `routeAllows`, the login and password forms / the auth store and their `use…` composables |

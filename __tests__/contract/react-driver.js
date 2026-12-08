@@ -19,6 +19,7 @@ import { useScreen } from "../../src/react/screen"
 import { useModalForm, useOwnedModal } from "../../src/react/modal"
 import { useOwnedCollection, useListInput, useListItemInput } from "../../src/react/collections"
 import { PoolCache, createStore, usePooledEntity } from "../../src/react/pooling"
+import { preload, whenPreloaded } from "../../src/react/preloading"
 import { routeAllows } from "../../src/react/route"
 import { useLoginForm, useChangePasswordForm, useForgotPasswordForm, useResetPasswordForm } from "../../src/react/auth-forms"
 
@@ -194,6 +195,11 @@ export const react = {
     listView: (input) => mountHook(() => useListView(input)).view,
     poolCache: (options = {}) => new PoolCache({ interval: 0, ...options }),
     pool: ({ service, type, cache = react.poolCache(), persistent }) => react.view(createStore(service, type, cache, persistent)),
+    /** the app's one preloader, over a cache of its own: `preload(types, { cache })` and `whenPreloaded` as `ready` */
+    preloader() {
+        const cache = react.poolCache()
+        return { view: react.view({ preload: (types) => preload(types, { cache }), ready: whenPreloaded }), cache }
+    },
     describers: (ns) => react.view(getEntityDescribers(ns)),
     lang: () => mountHook(useLang).view,
     details: ({ service, id = "7" }) => react.mount.details({ service, path: `/things/${id}` }),

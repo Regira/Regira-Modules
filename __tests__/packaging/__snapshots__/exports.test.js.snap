@@ -395,6 +395,8 @@ exports[`package exports > ./react 1`] = `
       "PagingOut",
       "PoolCache",
       "PoolCacheOptions",
+      "PreloadOptions",
+      "PreloadResult",
       "Regira",
       "RegiraAuthOptions",
       "RegiraLangOptions",
@@ -426,6 +428,7 @@ exports[`package exports > ./react 1`] = `
       "feedbackView",
       "pageOf",
       "pathByName",
+      "preload",
       "reactBox",
       "routeAllows",
       "routeNames",
@@ -463,6 +466,7 @@ exports[`package exports > ./react 1`] = `
       "useRouteOverview",
       "useScreen",
       "useSearchView",
+      "whenPreloaded",
     ],
   },
   "runtime": [
@@ -481,6 +485,7 @@ exports[`package exports > ./react 1`] = `
     "feedbackView",
     "pageOf",
     "pathByName",
+    "preload",
     "reactBox",
     "routeAllows",
     "routeNames",
@@ -518,6 +523,7 @@ exports[`package exports > ./react 1`] = `
     "useRouteOverview",
     "useScreen",
     "useSearchView",
+    "whenPreloaded",
   ],
 }
 `;

@@ -7,10 +7,13 @@ heading.
 
 ## Unreleased
 
+- `vue/entities` docs: the plugin table in `entities.setup.md` describes `preloaderPlugin` as what it does — it lists
+  lookup entity types into the pool (`preload` / `ready`), and its `install` does nothing.
 - `react`: New, experimental: `@regira/modules/react`, React 19 hooks over the same controllers the Vue composables
   wrap — `useSearchView`, `useListView`, `useOverviewCore`, `useRouteOverview`, `useFilter`, `useDetails`, `useForm`,
   the modal forms `useModalForm` (with `open(item)` for a row a handler picks) and `useOwnedModal`, the owned-collection
-  editors, `usePooledEntity` with `createStore` / `defineEntityStore`, `useScreen` (one shared, debounced window size;
+  editors, `usePooledEntity` with `createStore` / `defineEntityStore`, `preload` / `whenPreloaded` (the preloader, over
+  the same pool), `useScreen` (one shared, debounced window size;
   `SCREEN_SIZES` overrides the breakpoints for both layers), `usePaging` (the page buttons, a budget that halves below
   the sm breakpoint, `pagedHref` on the current location), `useFeedback`, `useLang`, `useAuth`,
   `useOnAuthenticated` and the four auth forms. `createRegira({ router, lang, auth })` holds the app-wide

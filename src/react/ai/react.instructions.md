@@ -113,8 +113,15 @@ show that entity re-render on its edits. A new entity (no id) is not pooled: the
 given while the id stays the same, and its `update` re-renders that component alone. To start over on another new
 item, or to show the same id from another store, remount the component with a `key`.
 
+`preload([Country, Currency], { cache? })` lists every row of each type into the pool (`defaultPoolCache` unless
+`cache` says otherwise), with the container's service under the type's name, so `defineEntityStore(type)()` and
+`usePooledEntity` read them without a fetch; the types survive the pool's cleanup. `whenPreloaded()` settles with one
+`PromiseSettledResult` per type of the latest batch, a failed list included. One preloader per app; each `preload`
+replaces the previous batch. Plain functions — call them from `regira.onAuthenticated`, an effect or a loader, never
+in a render. `createRegira` has no `preload` option and `regira.ready` does not wait for it.
+
 ## What does not exist in React
 
 The UI kit — the modal dialog (`useModalForm` holds its logic; the app renders the dialog), the paging components
 (`usePaging` holds their logic; the app renders the buttons), autocomplete, tabs, the screen plugin's `$screen` —
-the tree, lean views, the preloader, the scaffold and the skins; `overviewUrl` and `hasFiche` on details. Say so rather than inventing a React equivalent.
+the tree, lean views, the scaffold and the skins; `overviewUrl` and `hasFiche` on details. Say so rather than inventing a React equivalent.
