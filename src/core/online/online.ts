@@ -23,7 +23,8 @@ export function createOnlineSource(): OnlineSource {
         set(next) {
             if (next === value) return
             value = next
-            listeners.forEach((listener) => listener(value))
+            // a copy: a listener that subscribes or stops during the call changes the next change's listeners, not this one's
+            for (const listener of [...listeners]) listener(value)
         },
         subscribe(listener) {
             listeners.add(listener)

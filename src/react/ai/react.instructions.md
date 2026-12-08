@@ -95,7 +95,7 @@ runs twice in development; "newest wins" keeps the result right.
 `useDetailsRoute()` → `{ page, isForm, isFiche, hasFiche, overviewPath }`, from the route's `handle.name` and the
 regira's router (it needs `createRegira({ router })`). `overviewPath` is the entry the app came from when that is an
 overview page (query string kept), else the overview route named like the page (`Form`/`Fiche` → `Overview`), its
-params filled from the page's; `undefined` when there is none. The regira knows the entry before only from the
+params filled from the page's; `undefined` when there is none, or the page is neither a form nor a fiche. The regira knows the entry before only from the
 navigations since it was made: after a reload `overviewPath` is the overview route. The entry is read on mount.
 
 `useOnline()` → `{ isOnline, setOnline }`: the app's one online state (browser events; an app may set it), shared with

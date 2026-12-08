@@ -262,7 +262,7 @@ handler on showing for a token that arrived while it was hidden.
 made "Fiche"), and `overviewPath`, where a "back to the list" link goes. That is the entry the app came from when it
 is an overview page — its query string kept, so the list shows as it was left — and else the overview route named
 like the page with "Form" / "Fiche" made "Overview", its params filled from the page's; `undefined` when the router
-has no such route. It needs the regira's router, for the route names.
+has no such route, and on a page that is neither a form nor a fiche. It needs the regira's router, for the route names.
 
 React Router keeps no "previous entry", so the regira keeps one: from `createRegira({ router })` on it follows the
 router's navigations — a push adds an entry, a replace swaps the current one, Back and Forward move to one it has
@@ -273,7 +273,7 @@ so moving to another item on the same page keeps the way back, as Vue's `useDeta
 ```ts
 function ProductDetails() {
     const { isForm, hasFiche, overviewPath } = useDetailsRoute()
-    return h("nav", null, overviewPath && h(Link, { to: overviewPath }, "Back"), isForm && hasFiche && h(Link, { to: "../details" }, "View"))
+    return h("nav", null, overviewPath && h(Link, { to: overviewPath }, "Back"), isForm && hasFiche && h(Link, { to: "details" }, "View"))
 }
 ```
 

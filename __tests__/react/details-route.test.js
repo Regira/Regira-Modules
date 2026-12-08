@@ -43,7 +43,7 @@ function mount(entries, { regira: withRegira = true, strict = false } = {}) {
     const app = h(RegiraProvider, { regira }, h(RouterProvider, { router }))
     flushSync(() => root.render(strict ? h(StrictMode, null, app) : app))
     cleanup.push(() => (root.unmount(), regira.dispose()))
-    return { router, latest: () => (flushSync(() => {}), seen[seen.length - 1]), seen, go: (to) => router.navigate(to, { flushSync: true }) }
+    return { router, regira, latest: () => (flushSync(() => {}), seen[seen.length - 1]), seen, go: (to) => router.navigate(to, { flushSync: true }) }
 }
 
 describe("useDetailsRoute", () => {
@@ -103,6 +103,11 @@ describe("useDetailsRoute", () => {
         expect(page.latest().overviewPath).toBe("/things?q=x")
     })
 
+    test("on the page around the form and the fiche, before /:id goes on to the form, there is no overview", () => {
+        const page = mount(["/things/7"])
+        expect(page.seen[0]).toMatchObject({ page: "ThingDetails", overviewPath: undefined })
+    })
+
     test("without the regira's router it names what is missing", () => {
         const error = vi.spyOn(console, "error").mockImplementation(() => {})
         mount(["/things/7/edit"], { regira: false })
@@ -134,6 +139,26 @@ describe("trackBack", () => {
 
         await router.navigate(1)
         expect(trail.back()).toBe("/c?x=1#h")
+    })
+
+    test("stopped, it follows no more navigations", async () => {
+        const router = createMemoryRouter(entries, { initialEntries: ["/a"] })
+        const trail = trackBack(router)
+        trail.stop()
+
+        await router.navigate("/b")
+        expect(trail.back()).toBeUndefined()
+    })
+
+    test("a regira's dispose stops its trail", async () => {
+        const page = mount(["/things"])
+        await page.go("/things?q=x")
+        cleanup.pop()() // unmounts and disposes
+        await page.router.navigate("/things/7/edit")
+        expect(page.router.state.location.pathname).toBe("/things/7/edit")
+        // the trail, read by a page mounted now, still has the entry before dispose: nothing moved it
+        const { backOf } = await import("../../src/react/regira")
+        expect(backOf(page.regira).back()).toBe("/things")
     })
 
     test("a pop to an entry it never saw starts over, with no entry before", async () => {

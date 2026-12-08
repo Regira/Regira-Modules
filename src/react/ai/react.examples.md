@@ -135,12 +135,7 @@ export function ProductDetails() {
     return h(
         "section",
         null,
-        h(
-            "nav",
-            null,
-            overviewPath && h(Link, { to: overviewPath }, "Back to the list"),
-            isForm && hasFiche && h(Link, { to: "../details" }, "View")
-        ),
+        h("nav", null, overviewPath && h(Link, { to: overviewPath }, "Back to the list"), isForm && hasFiche && h(Link, { to: "details" }, "View")),
         !isOnline && h("p", null, "Offline: changes cannot be saved"),
         h(Outlet)
     )

@@ -89,7 +89,8 @@ export type DetailsRouteOut = {
     /**
      * Where a "back to the list" link goes: the entry the app came from when that is an overview page — its query
      * string kept, so the list shows as it was left — and else the overview route named like the page with
-     * "Form" / "Fiche" made "Overview", its params filled from the page's. `undefined` when the router has no such route.
+     * "Form" / "Fiche" made "Overview", its params filled from the page's. `undefined` when the router has no such route,
+     * and on a page that is neither a form nor a fiche.
      */
     overviewPath: string | undefined
 }
@@ -125,6 +126,9 @@ export function useDetailsRoute(): DetailsRouteOut {
             overviewPath: isOverview ? back : defaultOverview(),
         }
         function defaultOverview() {
+            // only a form or a fiche has an overview named like it: the page around them (`${key}Details`, which
+            // `/:id` shows for one render before it goes on to the form) would name itself
+            if (!isFormName(page) && !isFicheName(page)) return undefined
             const name = overviewNameOf(page)
             if (name == null || !names.has(name)) return undefined
             try {

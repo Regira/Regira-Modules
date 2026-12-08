@@ -11,7 +11,7 @@ export function sharedIsOnline(): Ref<boolean> {
     if (shared == null) {
         const source = sharedOnline()
         shared = customRef<boolean>((track, trigger) => {
-            source.subscribe(trigger)
+            source.subscribe(() => trigger())
             return {
                 get() {
                     track()

@@ -122,7 +122,8 @@ type TrailRouter = {
 /**
  * Follows `router`'s navigations to know the entry before the current one, as Vue Router's `history.state.back`
  * holds it: a push adds an entry, a replace swaps the current one, and a pop (back, forward) moves to an entry
- * already seen. A pop to an entry it never saw — after a reload, say — starts the trail over, with no back entry.
+ * already seen. A pop to an entry it never saw — after a reload, say — starts the trail over, with no back entry: a
+ * pop does not say how far it went, so where that entry sits among the known ones cannot be told.
  */
 export function trackBack(router: TrailRouter): BackTrail {
     const entryOf = ({ pathname, search, hash, key }: TrailRouter["state"]["location"]) => ({ key, url: pathname + search + hash })

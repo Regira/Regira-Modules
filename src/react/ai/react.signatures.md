@@ -370,7 +370,8 @@ export type DetailsRouteOut = {
     /**
      * Where a "back to the list" link goes: the entry the app came from when that is an overview page — its query
      * string kept, so the list shows as it was left — and else the overview route named like the page with
-     * "Form" / "Fiche" made "Overview", its params filled from the page's. `undefined` when the router has no such route.
+     * "Form" / "Fiche" made "Overview", its params filled from the page's. `undefined` when the router has no such route,
+     * and on a page that is neither a form nor a fiche.
      */
     overviewPath: string | undefined
 }
