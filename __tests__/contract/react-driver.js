@@ -17,6 +17,7 @@ import { useFilter } from "../../src/react/filter"
 import { usePaging } from "../../src/react/paging"
 import { useScreen } from "../../src/react/screen"
 import { useModalForm, useOwnedModal } from "../../src/react/modal"
+import { useAutocomplete } from "../../src/react/autocomplete"
 import { useOwnedCollection, useListInput, useListItemInput } from "../../src/react/collections"
 import { PoolCache, createStore, usePooledEntity } from "../../src/react/pooling"
 import { preload, whenPreloaded } from "../../src/react/preloading"
@@ -208,6 +209,7 @@ export const react = {
     paging: (input) => react.mount.paging(input),
     screen: async () => mountHook(useScreen),
     modalForm: (input) => react.mount.modalForm(input),
+    autocomplete: (input) => react.mount.autocomplete(input),
     ownedModal: (input) => react.mount.ownedModal(input),
     routeOverview: (input) => react.mount.routeOverviewOn(input),
     ownedCollection: (input) => react.mount.ownedCollection(input),
@@ -490,6 +492,40 @@ react.mount = {
             view: reactView(() => p.state),
             events,
             setProps: async (changes) => (held.set({ ...held.get(), ...changes }), await flush()),
+        }
+    },
+
+    /**
+     * an autocomplete over `props` (`modelValue` as `value`), mounted; its callbacks land in `events` under the Vue
+     * names. `setProps` changes the props as the owner's state does. Nothing here waits on a timer, so a scenario can
+     * fake them: a read flushes what React has pending.
+     */
+    async autocomplete({ props, events = [] }) {
+        const held = holder({ ...props })
+        const record = (name) => (arg) => events.push([name, arg])
+        const p = probe(() => {
+            const { modelValue, ...rest } = useHeld(held)
+            return useAutocomplete(
+                { ...rest, value: modelValue },
+                {
+                    onChange: record("update:modelValue"),
+                    onIdChange: record("update:idValue"),
+                    onSelect: record("select"),
+                    onQInput: record("qInput"),
+                }
+            )
+        })
+        const page = mount([p.Component])
+        const settled = async () => {
+            for (let turn = 0; turn < 3; turn++) await Promise.resolve()
+            flushSync(() => {})
+        }
+        await settled()
+        return {
+            ...page,
+            view: reactView(() => p.state),
+            events,
+            setProps: async (changes) => (flushSync(() => held.set({ ...held.get(), ...changes })), await settled()),
         }
     },
 

@@ -203,6 +203,86 @@ function ProductList({ rows, reload }: { rows: Array<Product>; reload(): void })
 A failed fetch on `open` shows on the app's feedback (`useAppFeedback()`), or on `feedback` when one is passed. A
 modal over one fixed item passes it as `value` and calls `modal.open()`.
 
+## A headless combobox
+
+`useAutocomplete` renders nothing: the app renders the input and the panel, with the ARIA combobox attributes, and
+portals the panel to `document.body`, where `resultStyle` places it `position: fixed` beside the control.
+
+```ts
+import { createElement as h, useEffect, useRef } from "react"
+import { createPortal } from "react-dom"
+import { useAutocomplete } from "@regira/modules/react"
+
+function BrandPicker({ brand, onBrand }: { brand?: Brand; onBrand(brand?: Brand): void }) {
+    const ac = useAutocomplete<Brand, number>(
+        { value: brand, search: (q) => brandService.list({ q }), idSelector: (b) => b?.id, displayItemFormatter: (b) => b?.title ?? "" },
+        { onChange: onBrand }
+    )
+    // a click outside the control and its panel closes it, after the delay that lets a click on a result land
+    const control = useRef<HTMLDivElement>(null)
+    const panel = useRef<HTMLDivElement | null>(null)
+    useEffect(() => {
+        const outside = (e: PointerEvent) =>
+            !control.current?.contains(e.target as Node) && !panel.current?.contains(e.target as Node) && ac.closeGently()
+        document.addEventListener("pointerdown", outside)
+        return () => document.removeEventListener("pointerdown", outside)
+    }, [ac.closeGently])
+
+    return h(
+        "div",
+        { className: "input-group", ref: control },
+        h("input", {
+            ref: ac.inputRef,
+            role: "combobox",
+            "aria-autocomplete": "list",
+            "aria-expanded": ac.isOpen,
+            "aria-controls": ac.listboxId,
+            "aria-activedescendant": ac.isOpen && ac.selectedIndex >= 0 ? ac.optionId(ac.selectedIndex) : undefined,
+            value: ac.q,
+            onChange: (e) => ac.handleInput(e.target.value),
+            onFocus: () => (ac.setFocus(true), ac.selectedItem == null && void ac.handleSearch()),
+            onBlur: () => ac.setFocus(false),
+            onKeyDown: (e) => {
+                if (e.key === "ArrowDown") ac.moveSelection(1)
+                else if (e.key === "ArrowUp") ac.moveSelection(-1)
+                else if (e.key === "Enter") (e.preventDefault(), ac.handleSelect(ac.selectedItem, ac.selectedIndex))
+                else if (e.key === "Escape") ac.handleEscape(e)
+            },
+        }),
+        // on <body>, so a scrollable modal body or an overflow:hidden card cannot clip the results; a server render has
+        // no document, so the panel mounts on the client
+        typeof document !== "undefined" &&
+            createPortal(
+                h(
+                    "div",
+                    { ref: (el: HTMLDivElement | null) => (ac.resultRef(el), (panel.current = el)), style: ac.resultStyle },
+                    h(
+                        "div",
+                        { role: "listbox", id: ac.listboxId, "aria-busy": ac.isLoading },
+                        (ac.items ?? []).map((item, i) =>
+                            h(
+                                "div",
+                                {
+                                    key: item.id,
+                                    id: ac.optionId(i),
+                                    role: "option",
+                                    "aria-selected": i == ac.selectedIndex,
+                                    onClick: () => ac.handleSelect(item, i),
+                                },
+                                ac.displayItemFormatter(item)
+                            )
+                        )
+                    )
+                ),
+                document.body
+            )
+    )
+}
+```
+
+The owner keeps the selection as `value`; after a select the input shows its text once that `value` arrives. With
+`confirmSelection: true` the arrow keys only highlight and Enter or a click selects.
+
 ## Reload after sign-in
 
 ```ts

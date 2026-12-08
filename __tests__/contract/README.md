@@ -29,6 +29,7 @@ controller, so the layers cannot drift apart.
 | `preload.test.js`            | `createPreloader` / `usePreloader` (Vue) and `preload`, `whenPreloaded` (React)                                                       |
 | `describers.test.js`         | the registry of entity types, and the default namespace both layers share                                                             |
 | `lang.test.js`               | `createLangState` / `useLang`                                                                                                         |
+| `autocomplete.test.js`       | `createAutocomplete` / `useAutocomplete` (Vue and React): the selection, the search, `qInput`, the keyboard, closing; on fake timers  |
 | `auth.test.js`               | `createAuthState`, `createOnAuthenticated`, `routeAllows`, the login and password forms / the auth store and their `use…` composables |
 | `lifecycle.test.js`          | what a mounted view does over its life, on the framework drivers                                                                      |
 | `drivers.test.js`            | the core driver's own guard                                                                                                           |
@@ -53,7 +54,10 @@ route: the Vue driver mounts them under a memory router, the core driver keeps t
 `isOtherItem` / `isNewQuery` on each navigation, as a framework layer's watcher does. A collection editor gets an
 owner: the owner's prop catches up with what the editor handed it only on the owner's next render (`settle`), a parent
 bound with v-model on Vue's, a small owner object on the core's. `onAuthenticated` gets a watcher: Vue's own on the Vue
-driver, and on the core driver a small one that reads the signal again after each write to a box.
+driver, and on the core driver a small one that reads the signal again after each write to a box. An autocomplete
+gets an owner's `modelValue` and sends `qInput` from a watcher: `setProps` hands it a new value, which the core driver
+passes to `syncModelValue`, and its core driver reads `q` again after each write to a box (`syncQ`). Its Vue boxes are
+plain refs, as `useAutocomplete` kept them, not `vueBox`.
 
 | Driver  | Builds                                             | Boxes                                                                                                                                                                                             |
 | ------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -72,7 +76,8 @@ names (`onChange` as `update:modelValue`). A page's `settle` waits for the rende
 
 A driver reads values; it cannot see whether a view would update. That is the framework's own. React's is under
 `__tests__/react`: StrictMode's double mount, which components an edit re-renders, what unmounting stops, and the
-wiring `createRegira` and `start` do; `screen-paging.test.js` holds which components a resize re-renders, the one
+wiring `createRegira` and `start` do, and in `autocomplete.test.js` the refs, the portal, the per-frame follow and
+what stops it; `screen-paging.test.js` holds which components a resize re-renders, the one
 window listener and its removal, and the hrefs React Router builds. Vue's stays under `__tests__/vue`: `box.test.js` holds `vueBox` to what `ref()` does, `entities/overview-reactivity.test.js` checks
 that the overview's state, its `hasMore` and its feedback react, and `lang/lang-reactivity.test.js` that a language
 switch re-renders, and `auth/store-reactivity.test.js` that what reads the auth store updates, and what pinia makes of
@@ -143,7 +148,7 @@ about Vue itself (rendering, SSR, plugins, `globalProperties`, `_template` compo
 | `vue/lang/format-text.test.js`                  | 4     | logic     |                   | stays; the lang scenarios are `lang.test.js`                                                                                     |
 | `vue/lang/lang-reactivity.test.js`              | 2     | vue-only  | lang              | stays: what the drivers cannot see                                                                                               |
 | `vue/ui/app-feedback.test.js`                   | 3     | vue-only  |                   | stays                                                                                                                            |
-| `vue/ui/autocomplete.test.js`                   | 27    | vue-only  |                   | stays                                                                                                                            |
+| `vue/ui/autocomplete.test.js`                   | 57    | mixed     | autocomplete      | 19 scenario ported to `autocomplete.test.js`; 11 geometry tests are logic in `core/autocomplete-placement.test.js`; 27 DOM stay  |
 | `vue/ui/confirm-button.test.js`                 | 6     | vue-only  |                   | stays                                                                                                                            |
 | `vue/ui/date-input.test.js`                     | 4     | vue-only  |                   | stays                                                                                                                            |
 | `vue/ui/default-modal-ssr.test.js`              | 1     | vue-only  |                   | stays                                                                                                                            |

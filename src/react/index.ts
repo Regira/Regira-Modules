@@ -109,3 +109,7 @@ export {
 } from "./auth-forms"
 export type { ForgotPasswordOptions } from "../core/auth/forms"
 export type { RouteAccess } from "../core/auth/route-allows"
+
+// ui: the logic of a component, without the component
+export { useAutocomplete, type AutocompleteIn, type AutocompleteCallbacks, type AutocompleteOut } from "./autocomplete"
+export type { ResultStyle, Autocomplete as AutocompleteController } from "../core/ui/autocomplete"

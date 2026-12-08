@@ -852,6 +852,121 @@ export type ResetPasswordFormOut = {
 export declare function useResetPasswordForm(input: ResetPasswordFormIn): ResetPasswordFormOut
 ```
 
+## Autocomplete
+
+```ts
+/** where the result panel goes: an inline style, `position: fixed` against the viewport */
+export type ResultStyle = {
+    position: "fixed"
+    visibility: "visible" | "hidden"
+    top: string
+    bottom: string
+    left: string
+    right: string
+    minWidth: string
+    width: "max-content"
+    maxWidth: string
+    maxHeight: string | undefined
+}
+type IDefaultKey = number | string
+export type AutocompleteIn<T = any, TKey = IDefaultKey | T> = {
+    /** the selection, as the owner holds it: what `onChange` handed it arrives here on the owner's next render */
+    value?: T
+    /** the items a search without `search` filters on "starts with"; also the results shown before the first search. `[]` when left out */
+    data?: Array<T>
+    /** 10 when left out */
+    maxResults?: number
+    /** in ms; 250 when left out. Read on the first render */
+    debounceTime?: number
+    /** a click outside with no exact match selects the first result */
+    autoSelect?: boolean
+    /**
+     * the arrow keys only highlight a result, and Enter or a click selects it — for a selection that acts on every
+     * change. Once the results are in, a result's exact text, typed, is selected by Enter or by a click outside the
+     * control. Enter with nothing to select leaves the panel open.
+     */
+    confirmSelection?: boolean
+    /** the results for a term; `data` is searched without it. Read on the first render */
+    search?(term?: string): Promise<Array<T>>
+    /** an item's key, for `onIdChange`; the item itself when left out. Read on the first render */
+    idSelector?(item?: T): TKey | undefined
+    /** an item's text, for the input and the default rendering of a result; `toString()` when left out. Read on the first render */
+    displayItemFormatter?(item?: T): string
+}
+export type AutocompleteCallbacks<T = any, TKey = IDefaultKey | T> = {
+    /** the new selection: the owner's next `value` (Vue's `update:modelValue`) */
+    onChange?(item: T | undefined): void
+    /** the new selection's key (Vue's `update:idValue`) */
+    onIdChange?(id: TKey | undefined): void
+    /** after `onChange` and `onIdChange`, for a selection that acts rather than binds (Vue's `select`) */
+    onSelect?(item: T | undefined): void
+    /** the input's text, after each render that changed it (Vue's `qInput`) */
+    onQInput?(q: string): void
+}
+export type AutocompleteOut<T = any, TKey = IDefaultKey | T> = {
+    /** the input's text */
+    q: string
+    /** this render's results; `undefined` while a search is in flight */
+    items: Array<T> | undefined
+    /** the highlighted result, `-1` for none */
+    selectedIndex: number
+    isOpen: boolean
+    isFocus: boolean
+    isLoading: boolean
+    /** this render's `value` */
+    selectedItem: T | undefined
+    selectedId: TKey | undefined
+    /** the result panel's inline style: `position: fixed` against the viewport, kept beside its control and inside the viewport */
+    resultStyle: ResultStyle
+    /** id for the results `listbox` — the input's `aria-controls` */
+    listboxId: string
+    /** id for the result at `index` — the input's `aria-activedescendant` while that result is highlighted */
+    optionId(index: number): string
+    /** the input's ref: the panel is placed against it, or against the `.input-group` it sits in */
+    inputRef(el: HTMLElement | null): void
+    /** the result panel's ref: it is measured, so that it opens on the side with room for it */
+    resultRef(el: HTMLElement | null): void
+    /** the controlled input's text */
+    setQ(q: string): void
+    setFocus(focused: boolean): void
+    displayItemFormatter(item?: T): string
+    /** the input's `onChange`: takes the typed text, clears the selection and searches */
+    handleInput(q?: string): void
+    handleChange(): void
+    /** a click on a result, or Enter (`handleSelect(selectedItem, selectedIndex)`) */
+    handleSelect(item: T | undefined, index: number): void
+    handleSearch(term?: string): Promise<void>
+    /** the input's Escape: closes an open panel and clears text that selected nothing */
+    handleEscape(e: { stopPropagation(): void; preventDefault(): void }): void
+    openResults(): void
+    closeResults(): void
+    /** a click outside: closes after 250 ms, selecting an exact match first */
+    closeGently(): void
+    /** the arrow keys: `1` down, `-1` up */
+    moveSelection(step: number): void
+    checkMatch(): void
+    clearSelection(): void
+    reset(): void
+    controller: Autocomplete<T, TKey>
+}
+/**
+ * A headless autocomplete (an ARIA combobox): the text, the results of a debounced search, the highlighted result, the
+ * keyboard, and a controlled selection the owner holds as `value` and gets back through `onChange`. It renders nothing:
+ * the app renders the input and the result panel, binds `inputRef` and `resultRef`, and styles the panel with
+ * `resultStyle`, which places it `position: fixed` beside the control — portal it to `document.body` so that no
+ * scrolling ancestor clips it. While the panel is open, it follows its control once per frame.
+ */
+export declare function useAutocomplete<T = any, TKey = IDefaultKey | T>(
+    props: AutocompleteIn<T, TKey>,
+    callbacks?: AutocompleteCallbacks<T, TKey>
+): AutocompleteOut<T, TKey>
+```
+
+`ResultStyle` is exported for typing a panel's style. `controller` is the core's autocomplete, exported as the type
+`AutocompleteController`: the same actions over
+boxes (`q`, `items`, `selectedIndex`, `isOpen`, `isFocus`, `isLoading`), plus `selectedItem()`, `setSelectedItem(value)`,
+`setSelection(item?, index?)`, `syncQ()`, `syncModelValue()` and `dispose()`, which the hook calls itself.
+
 ## Boxes
 
 ```ts
