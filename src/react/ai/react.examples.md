@@ -219,6 +219,20 @@ function ProductTitle({ id }: { id: number }) {
 }
 ```
 
+## Preloading lookups
+
+```ts
+import { createRegira, preload, whenPreloaded } from "@regira/modules/react"
+
+const regira = createRegira({ router, lang, auth })
+// each sign-in lists the lookups again; the stores of these types read them from the pool
+regira.onAuthenticated(() => preload([Country, Currency]))
+
+// in a route loader that needs them
+const results = await whenPreloaded()
+if (results.some((x) => x.status === "rejected")) console.warn("a lookup failed to preload")
+```
+
 ## Sign-in prompt
 
 ```ts

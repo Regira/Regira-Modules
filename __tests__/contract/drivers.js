@@ -6,6 +6,8 @@ import { createSearchView } from "../../src/core/entities/overview/search-view"
 import { createListView } from "../../src/core/entities/overview/list-view"
 import { PoolCache as CorePoolCache } from "../../src/core/entities/pooling/PoolCache"
 import { createPoolHandler } from "../../src/core/entities/pooling/pool"
+import { createPreloader } from "../../src/core/entities/preloading/preloader"
+import { get } from "../../src/core/ioc/ServiceProvider"
 import { getEntityDescribers } from "../../src/core/entities/describers/functions"
 import { createLangState } from "../../src/core/lang/lang"
 import { createRouteOverview, isNewQuery } from "../../src/core/entities/overview/route-overview"
@@ -25,7 +27,8 @@ import { useOverviewCore } from "../../src/vue/entities/overview/overview-core"
 import { useSearchView } from "../../src/vue/entities/overview/search-view"
 import { useListView } from "../../src/vue/entities/overview/list-view"
 import { PoolCache as VuePoolCache } from "../../src/vue/entities/pooling/PoolCache"
-import { usePooling } from "../../src/vue/entities/pooling/pool"
+import { usePooling, defaultPoolCache as vueDefaultPoolCache } from "../../src/vue/entities/pooling/pool"
+import { usePreloader } from "../../src/vue/entities/preloading/preloader"
 import { useEntityDescribers } from "../../src/vue/entities/describers/functions"
 import { useFilter } from "../../src/vue/entities/filter/filter"
 import { collected, mountsFor } from "./mount"
@@ -146,6 +149,17 @@ export const core = {
     listView: (input) => core.view(createListView({ ...input, box: frozenBox })),
     poolCache: (options = {}) => new CorePoolCache({ interval: 0, ...options, box: frozenBox }),
     pool: ({ service, type, cache = core.poolCache(), persistent }) => core.view(createPoolHandler({ service, type, cache, persistent })),
+    /**
+     * a preloader whose pools are the container's services over `cache`, persistent, as a framework layer makes them;
+     * `cache` is the pool its rows land in
+     */
+    preloader() {
+        const cache = core.poolCache()
+        const preloader = createPreloader({
+            poolFor: (type) => createPoolHandler({ service: get(type), type, cache, persistent: true }),
+        })
+        return { view: core.view(preloader), cache }
+    },
     describers: (ns) => core.view(getEntityDescribers(ns)),
     lang: () => core.view(createLangState({ box: frozenBox })),
     /** a details page on `/things/:id`, mounted: its first load has started, as onMounted starts it */
@@ -363,6 +377,11 @@ export const vue = {
     listView: (input) => vue.view(useListView(input)),
     poolCache: (options = {}) => new VuePoolCache({ interval: 0, ...options }),
     pool: ({ service, type, cache = vue.poolCache(), persistent }) => vue.view(usePooling(service, type, cache, persistent)),
+    /** the app's one preloader, as `usePreloader` hands it; its rows land in the default pool, which starts empty */
+    preloader() {
+        vueDefaultPoolCache.clear()
+        return { view: vue.view(usePreloader()), cache: vueDefaultPoolCache }
+    },
     describers: (ns) => vue.view(useEntityDescribers(ns)),
     routeOverview: (input) => vue.mount.routeOverviewOn(input),
     details: ({ service, id = "7" }) => vue.mount.details({ service, path: `/things/${id}` }),

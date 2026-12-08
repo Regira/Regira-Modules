@@ -391,6 +391,8 @@ exports[`package exports > ./react 1`] = `
       "OwnedModalOut",
       "PoolCache",
       "PoolCacheOptions",
+      "PreloadOptions",
+      "PreloadResult",
       "Regira",
       "RegiraAuthOptions",
       "RegiraLangOptions",
@@ -420,6 +422,7 @@ exports[`package exports > ./react 1`] = `
       "feedbackView",
       "pageOf",
       "pathByName",
+      "preload",
       "reactBox",
       "routeAllows",
       "routeNames",
@@ -455,6 +458,7 @@ exports[`package exports > ./react 1`] = `
       "useResetPasswordForm",
       "useRouteOverview",
       "useSearchView",
+      "whenPreloaded",
     ],
   },
   "runtime": [
@@ -472,6 +476,7 @@ exports[`package exports > ./react 1`] = `
     "feedbackView",
     "pageOf",
     "pathByName",
+    "preload",
     "reactBox",
     "routeAllows",
     "routeNames",
@@ -507,6 +512,7 @@ exports[`package exports > ./react 1`] = `
     "useResetPasswordForm",
     "useRouteOverview",
     "useSearchView",
+    "whenPreloaded",
   ],
 }
 `;
