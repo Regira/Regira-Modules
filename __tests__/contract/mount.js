@@ -1,4 +1,4 @@
-import { createApp, defineComponent, effectScope, h, nextTick, reactive, ref, toRef } from "vue"
+import { createApp, defineComponent, effectScope, h, nextTick, reactive, ref, shallowReactive, toRef } from "vue"
 import { createRouter, createMemoryHistory } from "vue-router"
 import { createPinia } from "pinia"
 import { useDetails } from "../../src/vue/entities/details"
@@ -18,6 +18,9 @@ import { useLoginForm } from "../../src/vue/auth/useLoginForm"
 import { useChangePasswordForm } from "../../src/vue/auth/useChangePasswordForm"
 import { useForgotPasswordForm } from "../../src/vue/auth/useForgotPasswordForm"
 import { useResetPasswordForm } from "../../src/vue/auth/useResetPasswordForm"
+import usePaging from "../../src/vue/ui/paging/paging"
+import { useScreen } from "../../src/vue/ui/screen"
+import { useAutocomplete } from "../../src/vue/ui/autocomplete/autocomplete"
 
 // The Vue driver's mounting half, for the lifecycle scenarios: each mounts a real component under a memory router,
 // as an app does, and hands back what a scenario needs — the controller's view, the text on screen, how often the
@@ -302,6 +305,31 @@ export function mountsFor(view) {
             return { ...mounted, view: view(probe.state), events }
         },
 
+        /**
+         * useAutocomplete over `props`, in a mounted component whose props are shallowly reactive, as a component's are;
+         * its events land in `events` as [name, arg]. `setProps` changes them as the owner does, on the next tick.
+         */
+        async autocomplete({ props, events = [] }) {
+            const reactiveProps = shallowReactive(props)
+            let state
+            const app = createApp(
+                defineComponent({
+                    setup() {
+                        state = useAutocomplete(reactiveProps, { emit: (name, arg) => events.push([name, arg]) })
+                        return () => h("div")
+                    },
+                })
+            )
+            app.mount(document.createElement("div"))
+            await nextTick()
+            return {
+                view: view(state),
+                events,
+                setProps: async (changes) => (Object.assign(reactiveProps, changes), await nextTick()),
+                unmount: () => app.unmount(),
+            }
+        },
+
         /** useRouteOverview on `url`, mounted: its first search has run */
         async routeOverviewOn({ url, searchObject, pagingInfo = { page: 1, pageSize: 10 } }) {
             const router = createRouter({
@@ -355,6 +383,21 @@ export function mountsFor(view) {
             const probe = counted(() => useListItemInput({ props: { modelValue: item }, emit: (name, arg) => events.push([name, arg]) }))
             const mounted = await mount([probe.component])
             return { ...mounted, view: view(probe.state), events }
+        },
+
+        /** paging over the owner's `pagingInfo` and `count`, mounted; its emits land in `events` as [name, arg] */
+        async paging({ pagingInfo, count, maxPages = 9 }) {
+            const { events, emit } = collected()
+            const props = reactive({ pagingInfo, count })
+            const probe = counted(() => usePaging({ pagingInfo: toRef(props, "pagingInfo"), count: toRef(props, "count"), maxPages, emit }))
+            const mounted = await mount([probe.component])
+            return { ...mounted, view: view(probe.state), events, setProps: async (changes) => (Object.assign(props, changes), await nextTick()) }
+        },
+        /** the app's screen, read in a mounted component */
+        async screen() {
+            const probe = counted(useScreen)
+            const mounted = await mount([probe.component])
+            return { ...mounted, view: view(probe.state) }
         },
     }
 }

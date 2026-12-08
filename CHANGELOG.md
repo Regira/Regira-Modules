@@ -7,11 +7,17 @@ heading.
 
 ## Unreleased
 
+- `vue/entities` docs: the plugin table in `entities.setup.md` describes `preloaderPlugin` as what it does — it lists
+  lookup entity types into the pool (`preload` / `ready`), and its `install` does nothing.
 - `react`: New, experimental: `@regira/modules/react`, React 19 hooks over the same controllers the Vue composables
   wrap — `useSearchView`, `useListView`, `useOverviewCore`, `useRouteOverview`, `useFilter`, `useDetails`, `useForm`,
   the modal forms `useModalForm` (with `open(item)` for a row a handler picks) and `useOwnedModal`, the owned-collection
-  editors, `usePooledEntity` with `createStore` / `defineEntityStore`, `useFeedback`, `useLang`, `useAuth`,
-  `useOnAuthenticated` and the four auth forms. `createRegira({ router, lang, auth })` holds the app-wide
+  editors, `usePooledEntity` with `createStore` / `defineEntityStore`, `preload` / `whenPreloaded` (the preloader, over
+  the same pool), `useScreen` (one shared, debounced window size;
+  `SCREEN_SIZES` overrides the breakpoints for both layers), `usePaging` (the page buttons, a budget that halves below
+  the sm breakpoint, `pagedHref` on the current location), `useFeedback`, `useLang`, `useAuth`,
+  `useOnAuthenticated`, the four auth forms, and a headless `useAutocomplete` — the Vue `Autocomplete`'s combobox
+  logic and the placement of its result panel, which the app renders. `createRegira({ router, lang, auth })` holds the app-wide
   state, `start()` installs auth in the Vue plugin's order, and `RegiraProvider` hands it down. Routes carry Vue's
   route names in their `handle` (`entityRoutes`, `useNavigateByName`), and a guard checks `allowAnonymous`,
   `permissions` and `policy` after each navigation; `start()` rejects when the router has no `forbidden` route for it,
@@ -59,6 +65,9 @@ heading.
   so an image no longer stays in memory until the page unloads; the image still draws and converts, but its `src`
   loads nothing more.
 - `utilities`: Fix: `resize` draws the source image; it drew its empty helper canvas onto itself, so the result was blank.
+- `vue/ui`: `useAutocomplete` keeps its API and behaviour, with its logic now shared with the React hook; it no
+  longer logs each arrow key with `console.debug`, and unmounting drops a pending close after a click outside, so a
+  caller with its own `emit` no longer gets that close's delayed selection after the component is gone.
 - `vue/ui`: Fix: `DefaultModal` is a `role="dialog"` with `aria-modal="true"`, named by its title (`aria-labelledby`; a
   `title` slot gets the id as `titleId`). Tab and Shift+Tab stay inside it, and the page behind it no longer scrolls
   while a modal is open; nested modals give the scroll back once, when the last one closes. The ejectable copy in

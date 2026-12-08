@@ -14,9 +14,13 @@ import { useOverviewCore, useSearchView, useListView, useRouteOverview, toQuery 
 import { useDetails } from "../../src/react/details"
 import { useForm } from "../../src/react/form"
 import { useFilter } from "../../src/react/filter"
+import { usePaging } from "../../src/react/paging"
+import { useScreen } from "../../src/react/screen"
 import { useModalForm, useOwnedModal } from "../../src/react/modal"
+import { useAutocomplete } from "../../src/react/autocomplete"
 import { useOwnedCollection, useListInput, useListItemInput } from "../../src/react/collections"
 import { PoolCache, createStore, usePooledEntity } from "../../src/react/pooling"
+import { preload, whenPreloaded } from "../../src/react/preloading"
 import { routeAllows } from "../../src/react/route"
 import { useLoginForm, useChangePasswordForm, useForgotPasswordForm, useResetPasswordForm } from "../../src/react/auth-forms"
 
@@ -192,12 +196,20 @@ export const react = {
     listView: (input) => mountHook(() => useListView(input)).view,
     poolCache: (options = {}) => new PoolCache({ interval: 0, ...options }),
     pool: ({ service, type, cache = react.poolCache(), persistent }) => react.view(createStore(service, type, cache, persistent)),
+    /** the app's one preloader, over a cache of its own: `preload(types, { cache })` and `whenPreloaded` as `ready` */
+    preloader() {
+        const cache = react.poolCache()
+        return { view: react.view({ preload: (types) => preload(types, { cache }), ready: whenPreloaded }), cache }
+    },
     describers: (ns) => react.view(getEntityDescribers(ns)),
     lang: () => mountHook(useLang).view,
     details: ({ service, id = "7" }) => react.mount.details({ service, path: `/things/${id}` }),
     form: (input) => react.mount.form(input),
     filter: (input) => react.mount.filter(input),
+    paging: (input) => react.mount.paging(input),
+    screen: async () => mountHook(useScreen),
     modalForm: (input) => react.mount.modalForm(input),
+    autocomplete: (input) => react.mount.autocomplete(input),
     ownedModal: (input) => react.mount.ownedModal(input),
     routeOverview: (input) => react.mount.routeOverviewOn(input),
     ownedCollection: (input) => react.mount.ownedCollection(input),
@@ -463,6 +475,58 @@ react.mount = {
         const page = mount([p.Component])
         await flush()
         return { ...page, view: reactView(() => p.state), events, setSearchObject: async (value) => (held.set(value), await flush()) }
+    },
+
+    /** paging over the owner's `pagingInfo` and `count`; `onChange` lands in `events` under the Vue name */
+    async paging({ pagingInfo, count, maxPages }) {
+        const events = []
+        const held = holder({ pagingInfo, count })
+        const p = probe(() => {
+            const props = useHeld(held)
+            return usePaging({ ...props, maxPages, onChange: (value) => events.push(["update:modelValue", value]) })
+        })
+        const page = mount([p.Component])
+        await flush()
+        return {
+            ...page,
+            view: reactView(() => p.state),
+            events,
+            setProps: async (changes) => (held.set({ ...held.get(), ...changes }), await flush()),
+        }
+    },
+
+    /**
+     * an autocomplete over `props` (`modelValue` as `value`), mounted; its callbacks land in `events` under the Vue
+     * names. `setProps` changes the props as the owner's state does. Nothing here waits on a timer, so a scenario can
+     * fake them: a read flushes what React has pending.
+     */
+    async autocomplete({ props, events = [] }) {
+        const held = holder({ ...props })
+        const record = (name) => (arg) => events.push([name, arg])
+        const p = probe(() => {
+            const { modelValue, ...rest } = useHeld(held)
+            return useAutocomplete(
+                { ...rest, value: modelValue },
+                {
+                    onChange: record("update:modelValue"),
+                    onIdChange: record("update:idValue"),
+                    onSelect: record("select"),
+                    onQInput: record("qInput"),
+                }
+            )
+        })
+        const page = mount([p.Component])
+        const settled = async () => {
+            for (let turn = 0; turn < 3; turn++) await Promise.resolve()
+            flushSync(() => {})
+        }
+        await settled()
+        return {
+            ...page,
+            view: reactView(() => p.state),
+            events,
+            setProps: async (changes) => (flushSync(() => held.set({ ...held.get(), ...changes })), await settled()),
+        }
     },
 
     ownedCollection: ({ rows, createRow }) => withOwner((input) => useOwnedCollection({ ...input, createRow }), rows),

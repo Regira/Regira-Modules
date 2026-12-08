@@ -1,7 +1,7 @@
 # Regira React (experimental)
 
 `@regira/modules/react` — React hooks over the same controllers the Vue composables wrap: the overview, the filter,
-details, the form, the modal forms, the owned collections, the pool, the language, auth and its forms, and the feedback. A React app gets the
+details, the form, the modal forms, the owned collections, the pool and its preloader, the screen, the paging numbers, the language, auth and its forms, the feedback, and the autocomplete's combobox logic. A React app gets the
 behaviour the Vue modules have — "newest request wins", the mapping of a 400, 404 or 409 to feedback, the order in
 which a stored token is restored — from one implementation, which `src/core` holds. There is no React UI kit: the
 hooks hand back state and actions, and the app renders them.
@@ -91,22 +91,26 @@ plain values for this render, setters for what a view writes, and the controller
 What a hook is given on the first render is what its controller keeps, as a Vue composable's setup does; the
 callbacks and the props a hook reads later (`value`, `readonly`) are read from the latest render.
 
-| Hook                                                                                     | Vue counterpart                                        |
-| ---------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| `useSearchView`, `useListView`, `useOverviewCore`                                        | `useSearchView`, `useListView`, `useOverviewCore`      |
-| `useRouteOverview`                                                                       | `useRouteOverview`                                     |
-| `useFilter({ searchObject, Constructor?, onChange, onFilter, onToggleAdv })`             | `useFilter`                                            |
-| `useDetails(service, feedback?)`                                                         | `useDetails`                                           |
-| `useForm({ service, value, readonly, isPopup, on… })`                                    | `useForm` / `FormContainer`                            |
-| `useModalForm({ service, value, itemDefaults, closeOn…, on… })`                          | `useModal` / a slice's `FormModalButton`               |
-| `useOwnedModal(Entity, { value, itemDefaults, on… })`                                    | `useOwnedModal`                                        |
-| `useOwnedCollection`, `useListInput`, `useListItemInput`                                 | the same                                               |
-| `usePooledEntity(store, item)`, `createStore`, `defineEntityStore`                       | `usePooling` / `createStore` / a slice's `defineStore` |
-| `useFeedback`, `useAppFeedback`                                                          | `useFeedback`, `$feedback`                             |
-| `useLang`                                                                                | `useLang`                                              |
-| `useAuth`, `useOnAuthenticated`, `regira.onAuthenticated`                                | the auth store, `onAuthenticated`                      |
-| `useLoginForm`, `useChangePasswordForm`, `useForgotPasswordForm`, `useResetPasswordForm` | the same                                               |
-| `useNavigateByName`                                                                      | `router.push({ name })`                                |
+| Hook                                                                                        | Vue counterpart                                        |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `useSearchView`, `useListView`, `useOverviewCore`                                           | `useSearchView`, `useListView`, `useOverviewCore`      |
+| `useRouteOverview`                                                                          | `useRouteOverview`                                     |
+| `useFilter({ searchObject, Constructor?, onChange, onFilter, onToggleAdv })`                | `useFilter`                                            |
+| `useDetails(service, feedback?)`                                                            | `useDetails`                                           |
+| `useForm({ service, value, readonly, isPopup, on… })`                                       | `useForm` / `FormContainer`                            |
+| `useModalForm({ service, value, itemDefaults, closeOn…, on… })`                             | `useModal` / a slice's `FormModalButton`               |
+| `useOwnedModal(Entity, { value, itemDefaults, on… })`                                       | `useOwnedModal`                                        |
+| `useOwnedCollection`, `useListInput`, `useListItemInput`                                    | the same                                               |
+| `usePooledEntity(store, item)`, `createStore`, `defineEntityStore`                          | `usePooling` / `createStore` / a slice's `defineStore` |
+| `preload(types, { cache? })`, `whenPreloaded()` (plain functions)                           | `usePreloader()` / `preloaderPlugin`                   |
+| `useScreen()`                                                                               | `useScreen` / `$screen`                                |
+| `usePaging({ pagingInfo, count, maxPages?, defaultPageSize?, onChange })`                   | `usePaging` / `Paging`                                 |
+| `useFeedback`, `useAppFeedback`                                                             | `useFeedback`, `$feedback`                             |
+| `useLang`                                                                                   | `useLang`                                              |
+| `useAuth`, `useOnAuthenticated`, `regira.onAuthenticated`                                   | the auth store, `onAuthenticated`                      |
+| `useLoginForm`, `useChangePasswordForm`, `useForgotPasswordForm`, `useResetPasswordForm`    | the same                                               |
+| `useNavigateByName`                                                                         | `router.push({ name })`                                |
+| `useAutocomplete({ value, data, search, … }, { onChange, onIdChange, onSelect, onQInput })` | `useAutocomplete` / `Autocomplete`                     |
 
 ### Events are callback props
 
@@ -270,6 +274,161 @@ pooled: a new one stays with the component, which keeps the first one it was giv
 `update` edits it and re-renders that component alone; to start over on another new item, or to show the same id
 from another store, remount the component with a `key`.
 
+### Preloading
+
+```ts
+regira.onAuthenticated(() => preload([Country, Currency])) // lookups the forms read, listed once per sign-in
+
+await whenPreloaded() // one PromiseSettledResult per type, a failed list included
+```
+
+`preload` lists every row of each type (`{ pageSize: 0 }`) into the pool with the service the IoC container holds under
+the type's name — the store `defineEntityStore(type)` makes reads them, and `usePooledEntity` shows them without a
+fetch. The types are kept through the pool's cleanup; `{ cache }` lands them in another pool than `defaultPoolCache`.
+One preloader serves the app: each `preload` replaces the batch the one before started, and `whenPreloaded()` settles
+once every list of the current batch has, or at once with no results before the first `preload`. Both are plain
+functions: call them from `regira.onAuthenticated`, an effect or a route loader, not in a render. `createRegira` does
+not preload, and `regira.ready` does not wait for it: what to preload, and when, depends on who signed in.
+
+### The screen and paging
+
+`useScreen()` hands back the viewport as `size` (`[width, height]`) and its breakpoints as `screen`: `isSmall` …
+`isExtraExtraLarge`, `layout` (`"xs"` … `"xxl"`) and `isSize(name)`. Every component reads one window size, kept by a
+single resize and orientationchange listener, debounced by 250 ms, which the first component to read it starts and the
+last to unmount removes; a resize re-renders the components that read it. The breakpoints are `SCREEN_SIZES`, one
+object both layers read: an app overrides one by assigning it before the first render (`SCREEN_SIZES.sm = 600`), as
+the Vue screen plugin's `sizes` option does.
+
+`usePaging` holds what the Vue `Paging` component does, and renders nothing. It hands back the page buttons around
+the current page — `pages`, `page`, `totalPages`, `firstPage`, `lastPage` — within `maxPages` buttons (9 by default),
+half of them below the sm breakpoint (`visibleMaxPages`), following the viewport. `pagedHref(p)` is the current
+location on page `p`: the rest of the query stays, page 1 drops `page`, and the hash goes, as with `pagedRoute`. It
+writes the query as `URLSearchParams` does, so a bare `?flag` comes back as `flag=` and `/` as `%2F`, where vue-router
+keeps them as they were; both decode to the same query. `handleChangePage(p)` calls `onChange` with
+`pagingInfo` and the new page; it reads the latest committed render's `pagingInfo` and `onChange`, and calls nothing
+once the component has unmounted. A `pageSize` that is not a number counts as `defaultPageSize` — give it the one the search view
+has — or `DEFAULT_PAGESIZE` (10) when left out. It reads React
+Router's location, so it renders inside a router.
+
+```ts
+function ProductPaging({ view, updateOverviewRoute }: { view: SearchViewOut<Product>; updateOverviewRoute(): void }) {
+    const paging = usePaging({
+        pagingInfo: view.pagingInfo,
+        count: view.itemsCount ?? 0,
+        onChange: (pagingInfo) => (view.setPagingInfo(pagingInfo), updateOverviewRoute()),
+    })
+    const link = (p: number, text: string) =>
+        h("a", { key: text, href: paging.pagedHref(p), onClick: (e) => (e.preventDefault(), paging.handleChangePage(p)) }, text)
+    return h(
+        "nav",
+        { "aria-label": "Pagination" },
+        link(1, "«"),
+        paging.pages.map((p) => (p === paging.page ? h("strong", { key: p }, p) : link(p, String(p)))),
+        link(paging.totalPages, "»")
+    )
+}
+```
+
+### An autocomplete
+
+`useAutocomplete` is the logic of the Vue `Autocomplete` without the component: the text, the results of a debounced
+search, the highlighted result, the keyboard, and the placement of the result panel. The owner holds the selection as
+`value` and gets each new one through `onChange`; `onIdChange` gets its key (`idSelector`), `onSelect` follows both,
+and `onQInput` gets the text after each render that changed it. Without `search`, the `data` whose text starts with the
+term is the result; `maxResults` (10) cuts it and `debounceTime` (250 ms) collapses the keystrokes inside it into one
+search. `confirmSelection` makes the arrow keys only highlight, for a selection that acts on every change; `autoSelect`
+makes a click outside with no exact match take the first result.
+
+The app renders the input and the panel. It binds `inputRef` and `resultRef`, styles the panel with `resultStyle`, and
+portals the panel to `document.body`: `resultStyle` is `position: fixed` against the viewport, beside the control (its
+`.input-group` when it sits in one), flipped to the side with room for the results, and hidden while the control is
+scrolled out of view; while the panel is open it follows the control once per frame. The input carries the combobox
+attributes — `aria-controls={listboxId}`, and `aria-activedescendant={optionId(selectedIndex)}` while a result is
+highlighted on an open panel — and each result `id={optionId(i)}`.
+
+The input's text is controlled: its `onChange` hands the typed text to `handleInput(text)`, which clears the selection
+and searches. Its keys go to `moveSelection(1)` / `moveSelection(-1)`, Enter to
+`handleSelect(selectedItem, selectedIndex)` (with `preventDefault`), Escape to `handleEscape(e)`; a click on a result
+to `handleSelect(item, i)`, and a click outside the control and its panel to `closeGently()`, which waits 250 ms so a
+click on a result lands first. After a selection the text is the owner's `value`: an owner that keeps the selection
+shows its text once its `value` arrives, before that render paints, and one that keeps none — a picker that adds the
+item elsewhere — gets an empty input back.
+
+```ts
+import { createElement as h, useEffect, useRef } from "react"
+import { createPortal } from "react-dom"
+import { useAutocomplete } from "@regira/modules/react"
+
+function BrandPicker({ brand, onBrand }: { brand?: Brand; onBrand(brand?: Brand): void }) {
+    const ac = useAutocomplete<Brand, number>(
+        { value: brand, search: (q) => brandService.list({ q }), idSelector: (b) => b?.id, displayItemFormatter: (b) => b?.title ?? "" },
+        { onChange: onBrand }
+    )
+    // a click outside the control and its panel closes it, after the delay that lets a click on a result land
+    const control = useRef<HTMLDivElement>(null)
+    const panel = useRef<HTMLDivElement | null>(null)
+    useEffect(() => {
+        const outside = (e: PointerEvent) =>
+            !control.current?.contains(e.target as Node) && !panel.current?.contains(e.target as Node) && ac.closeGently()
+        document.addEventListener("pointerdown", outside)
+        return () => document.removeEventListener("pointerdown", outside)
+    }, [ac.closeGently])
+
+    return h(
+        "div",
+        { className: "input-group", ref: control },
+        h("input", {
+            ref: ac.inputRef,
+            role: "combobox",
+            "aria-autocomplete": "list",
+            "aria-expanded": ac.isOpen,
+            "aria-controls": ac.listboxId,
+            "aria-activedescendant": ac.isOpen && ac.selectedIndex >= 0 ? ac.optionId(ac.selectedIndex) : undefined,
+            value: ac.q,
+            onChange: (e) => ac.handleInput(e.target.value),
+            onFocus: () => (ac.setFocus(true), ac.selectedItem == null && void ac.handleSearch()),
+            onBlur: () => ac.setFocus(false),
+            onKeyDown: (e) => {
+                if (e.key === "ArrowDown") ac.moveSelection(1)
+                else if (e.key === "ArrowUp") ac.moveSelection(-1)
+                else if (e.key === "Enter") (e.preventDefault(), ac.handleSelect(ac.selectedItem, ac.selectedIndex))
+                else if (e.key === "Escape") ac.handleEscape(e)
+            },
+        }),
+        // on <body>, so a scrollable modal body or an overflow:hidden card cannot clip the results; a server render has
+        // no document, so the panel mounts on the client
+        typeof document !== "undefined" &&
+            createPortal(
+                h(
+                    "div",
+                    { ref: (el: HTMLDivElement | null) => (ac.resultRef(el), (panel.current = el)), style: ac.resultStyle },
+                    h(
+                        "div",
+                        { role: "listbox", id: ac.listboxId, "aria-busy": ac.isLoading },
+                        (ac.items ?? []).map((item, i) =>
+                            h(
+                                "div",
+                                {
+                                    key: item.id,
+                                    id: ac.optionId(i),
+                                    role: "option",
+                                    "aria-selected": i == ac.selectedIndex,
+                                    onClick: () => ac.handleSelect(item, i),
+                                },
+                                ac.displayItemFormatter(item)
+                            )
+                        )
+                    )
+                ),
+                document.body
+            )
+    )
+}
+```
+
+The listbox id comes from React's `useId`, so a server-rendered combobox hydrates with the same `aria-controls`; two
+React roots on one page keep their ids apart with `createRoot`'s `identifierPrefix`.
+
 ## The box
 
 A controller keeps its state in boxes (`{ value }`) and only ever assigns them. The React layer's box bumps a version
@@ -282,6 +441,8 @@ props.
 
 ## What only the Vue modules have
 
-The UI kit (the components, the modal dialog, paging, autocomplete, tabs), the tree, the lean views, the preloader, the
-scaffold and the ejectable skins are Vue-only. So are the details page's `overviewUrl` and `hasFiche`, which read
+The UI kit (the components, the modal dialog, the paging components, the `Autocomplete` component, tabs), the screen
+plugin's `$screen`, the tree, the lean views, the scaffold and the ejectable skins are Vue-only; `useModalForm`,
+`usePaging` and `useAutocomplete` hold the logic of the modal, the paging and the autocomplete, and the app renders
+them. So are the details page's `overviewUrl` and `hasFiche`, which read
 vue-router's history and route table.

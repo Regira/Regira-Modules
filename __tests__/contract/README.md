@@ -1,7 +1,7 @@
 # Shared scenarios
 
 The logic of the Vue composables lives in `src/core` as framework-free controllers (`createFeedback`,
-`createSearchView`, `createPoolHandler`, `createDetails`, `createForm`, `createModalForm`, …), and the Vue composables
+`createSearchView`, `createPoolHandler`, `createDetails`, `createForm`, `createModalForm`, `createPreloader`, …), and the Vue composables
 and the React hooks are thin wrappers over them. A scenario here is written once and runs on every layer that wraps a
 controller, so the layers cannot drift apart.
 
@@ -22,10 +22,14 @@ controller, so the layers cannot drift apart.
 | `form.test.js`               | `createForm` / `useForm`                                                                                                              |
 | `filter.test.js`             | `isFilterActive`, `createFilter` / `useFilter`                                                                                        |
 | `modal-form.test.js`         | `createModalForm`, `createOwnedModal` / `useModal`, `useOwnedModal` (Vue) and `useModalForm`, `useOwnedModal` (React)                 |
+| `paging.test.js`             | `pageWindow`, `visibleMaxPages` / `usePaging`                                                                                         |
+| `screen.test.js`             | `screenOf`, `getWindowSize`, the shared window size / `useScreen`                                                                     |
 | `collections.test.js`        | `createOwnedCollection`, `createListInput`, `createListItemInput` / their `use…` composables                                          |
 | `pool.test.js`               | `createPoolHandler` and `PoolCache` / `usePooling`                                                                                    |
+| `preload.test.js`            | `createPreloader` / `usePreloader` (Vue) and `preload`, `whenPreloaded` (React)                                                       |
 | `describers.test.js`         | the registry of entity types, and the default namespace both layers share                                                             |
 | `lang.test.js`               | `createLangState` / `useLang`                                                                                                         |
+| `autocomplete.test.js`       | `createAutocomplete` / `useAutocomplete` (Vue and React): the selection, the search, `qInput`, the keyboard, closing; on fake timers  |
 | `auth.test.js`               | `createAuthState`, `createOnAuthenticated`, `routeAllows`, the login and password forms / the auth store and their `use…` composables |
 | `lifecycle.test.js`          | what a mounted view does over its life, on the framework drivers                                                                      |
 | `drivers.test.js`            | the core driver's own guard                                                                                                           |
@@ -50,7 +54,10 @@ route: the Vue driver mounts them under a memory router, the core driver keeps t
 `isOtherItem` / `isNewQuery` on each navigation, as a framework layer's watcher does. A collection editor gets an
 owner: the owner's prop catches up with what the editor handed it only on the owner's next render (`settle`), a parent
 bound with v-model on Vue's, a small owner object on the core's. `onAuthenticated` gets a watcher: Vue's own on the Vue
-driver, and on the core driver a small one that reads the signal again after each write to a box.
+driver, and on the core driver a small one that reads the signal again after each write to a box. An autocomplete
+gets an owner's `modelValue` and sends `qInput` from a watcher: `setProps` hands it a new value, which the core driver
+passes to `syncModelValue`, and its core driver reads `q` again after each write to a box (`syncQ`). Its Vue boxes are
+plain refs, as `useAutocomplete` kept them, not `vueBox`.
 
 | Driver  | Builds                                             | Boxes                                                                                                                                                                                             |
 | ------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -69,10 +76,12 @@ names (`onChange` as `update:modelValue`). A page's `settle` waits for the rende
 
 A driver reads values; it cannot see whether a view would update. That is the framework's own. React's is under
 `__tests__/react`: StrictMode's double mount, which components an edit re-renders, what unmounting stops, and the
-wiring `createRegira` and `start` do. Vue's stays under `__tests__/vue`: `box.test.js` holds `vueBox` to what `ref()` does, `entities/overview-reactivity.test.js` checks
+wiring `createRegira` and `start` do, and in `autocomplete.test.js` the refs, the portal, the per-frame follow and
+what stops it; `screen-paging.test.js` holds which components a resize re-renders, the one
+window listener and its removal, and the hrefs React Router builds. Vue's stays under `__tests__/vue`: `box.test.js` holds `vueBox` to what `ref()` does, `entities/overview-reactivity.test.js` checks
 that the overview's state, its `hasMore` and its feedback react, and `lang/lang-reactivity.test.js` that a language
 switch re-renders, and `auth/store-reactivity.test.js` that what reads the auth store updates, and what pinia makes of
-its members. The lifecycle scenarios render what the details page, the route overview and a collection editor
+its members, and `ui/paging.test.js` that the paging budget and the screen follow a resize. The lifecycle scenarios render what the details page, the route overview and a collection editor
 show, so a wrapper that stopped reacting there fails them too.
 
 ## Where every existing test belongs
@@ -85,6 +94,7 @@ about Vue itself (rendering, SSR, plugins, `globalProperties`, `_template` compo
 | File                                            | Tests | Group     | Module            | Status                                                                                                                           |
 | ----------------------------------------------- | ----- | --------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | `core/error-translator.test.js`                 | 3     | logic     |                   | stays                                                                                                                            |
+| `core/window-size-source.test.js`               | 11    | logic     |                   | stays: the shared source's listener and debounce, each test on a fresh module                                                    |
 | `events/event-handler.test.js`                  | 4     | logic     |                   | stays                                                                                                                            |
 | `packaging/boundaries.test.js`                  | 7     | packaging |                   | stays: reads `src/core` and the built `dist/`                                                                                    |
 | `packaging/exports.test.js`                     | 2     | packaging |                   | stays: snapshots every entry of the built `dist/` (one test per entry)                                                           |
@@ -138,7 +148,7 @@ about Vue itself (rendering, SSR, plugins, `globalProperties`, `_template` compo
 | `vue/lang/format-text.test.js`                  | 4     | logic     |                   | stays; the lang scenarios are `lang.test.js`                                                                                     |
 | `vue/lang/lang-reactivity.test.js`              | 2     | vue-only  | lang              | stays: what the drivers cannot see                                                                                               |
 | `vue/ui/app-feedback.test.js`                   | 3     | vue-only  |                   | stays                                                                                                                            |
-| `vue/ui/autocomplete.test.js`                   | 27    | vue-only  |                   | stays                                                                                                                            |
+| `vue/ui/autocomplete.test.js`                   | 57    | mixed     | autocomplete      | 19 scenario ported to `autocomplete.test.js`; 11 geometry tests are logic in `core/autocomplete-placement.test.js`; 27 DOM stay  |
 | `vue/ui/confirm-button.test.js`                 | 6     | vue-only  |                   | stays                                                                                                                            |
 | `vue/ui/date-input.test.js`                     | 4     | vue-only  |                   | stays                                                                                                                            |
 | `vue/ui/default-modal-ssr.test.js`              | 1     | vue-only  |                   | stays                                                                                                                            |
@@ -150,7 +160,7 @@ about Vue itself (rendering, SSR, plugins, `globalProperties`, `_template` compo
 | `vue/ui/icon-keys-doc.test.js`                  | 1     | vue-only  |                   | stays                                                                                                                            |
 | `vue/ui/loading.test.js`                        | 4     | vue-only  |                   | stays                                                                                                                            |
 | `vue/ui/nullable-checkbox.test.js`              | 8     | vue-only  |                   | stays                                                                                                                            |
-| `vue/ui/paging.test.js`                         | 9     | vue-only  |                   | stays: paging serves the Vue UI kit                                                                                              |
+| `vue/ui/paging.test.js`                         | 7     | mixed     | paging, screen    | the window maths ported to `paging.test.js`, the no-window size to `screen.test.js`; Vue's own rest stays                        |
 | `vue/ui/tab-container.test.js`                  | 12    | vue-only  |                   | stays                                                                                                                            |
 
 Counts are `test(` declarations; a `test.each` or a loop runs more. Paths are under `__tests__/`.

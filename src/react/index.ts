@@ -83,7 +83,14 @@ export {
 } from "./collections"
 export { PoolCache, defaultPoolCache, createStore, defineEntityStore, usePooledEntity } from "./pooling"
 export type { IPoolHandler } from "../core/entities/pooling/pool"
+export { preload, whenPreloaded, type PreloadOptions } from "./preloading"
+export type { PreloadResult } from "../core/entities/preloading/preloader"
 export type { IPoolCache, PoolCacheOptions } from "../core/entities/pooling/PoolCache"
+
+// the screen and paging
+export { useScreen, type ScreenOut } from "./screen"
+export { SCREEN_SIZES, type IScreen, type IScreenSize } from "../core/screen/screen"
+export { usePaging, type PagingIn, type PagingOut } from "./paging"
 
 // auth forms
 export {
@@ -102,3 +109,7 @@ export {
 } from "./auth-forms"
 export type { ForgotPasswordOptions } from "../core/auth/forms"
 export type { RouteAccess } from "../core/auth/route-allows"
+
+// ui: the logic of a component, without the component
+export { useAutocomplete, type AutocompleteIn, type AutocompleteCallbacks, type AutocompleteOut } from "./autocomplete"
+export type { ResultStyle, Autocomplete as AutocompleteController } from "../core/ui/autocomplete"

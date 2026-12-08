@@ -646,6 +646,110 @@ export declare function defineEntityStore<T extends IEntity>(
 export declare function usePooledEntity<T extends IEntity>(pool: IPoolHandler<T>, item: T): [T, (change: (item: T) => void) => void]
 ```
 
+### Preloading
+
+```ts
+/** one settled `list` per preloaded type, in the order the types were given (from the core) */
+export type PreloadResult = Array<PromiseSettledResult<unknown>>
+export type PreloadOptions = {
+    /** the pool the rows land in; `defaultPoolCache`, the one `defineEntityStore` reads, when left out */
+    cache?: IPoolCache
+}
+/**
+ * Lists every row of each entity type (`{ pageSize: 0 }`) into the pool, with the service the IoC container holds
+ * under the type's name, as `defineEntityStore` finds it: `preload([Country, Currency])`. The types are kept through
+ * the pool's cleanup. Each call replaces the batch the one before started. Returns `whenPreloaded()`. One preloader
+ * serves the app; call it outside a render — from `regira.onAuthenticated`, an effect or a route loader.
+ */
+export declare function preload(
+    types: Array<{
+        name: string
+    }>,
+    { cache }?: PreloadOptions
+): Promise<PreloadResult>
+/**
+ * Settles once every list of the latest `preload` has settled, a failed one included: one `PromiseSettledResult` per
+ * type, in the order they were given. Called before any `preload`, it settles at once with no results.
+ */
+export declare function whenPreloaded(): Promise<PreloadResult>
+```
+
+## Screen and paging
+
+```ts
+// from the core, re-exported unchanged
+export interface IScreenSize extends Array<number> {}
+export interface IScreen {
+    get size(): number[]
+    get isExtraSmall(): boolean
+    get isSmall(): boolean
+    get isMedium(): boolean
+    get isLarge(): boolean
+    get isExtraLarge(): boolean
+    get isExtraExtraLarge(): boolean
+    get layout(): string
+    updateSize(newSize: IScreenSize): void
+    isSize(size: string): boolean
+}
+/** the breakpoints by minimum width (xs 0, sm 576, md 768, lg 992, xl 1200, xxl 1400): one shared object, assign a key to override */
+export declare const SCREEN_SIZES: Record<string, number>
+
+export type ScreenOut = {
+    /** the viewport as [width, height], for this render */
+    size: IScreenSize
+    /** the breakpoints of `size`; `updateSize` assigns the shared size, which re-renders every component that reads it */
+    screen: IScreen
+}
+/**
+ * The viewport and its breakpoints. Every component reads the one window-size source the Vue `useScreen` reads too:
+ * the first mounted reader starts its debounced (250 ms) resize and orientationchange subscription, and the last one
+ * to unmount stops it. A resize re-renders the components that read it.
+ */
+export declare function useScreen(): ScreenOut
+
+export type PagingIn = {
+    /** the owner's paging: `page` and `pageSize`, as a search view's `pagingInfo` holds them */
+    pagingInfo: IPagingInfo
+    /** how many items there are in all */
+    count: number
+    /** the button budget on a viewport from the sm breakpoint up; half of it (rounded up) below. 9 when left out */
+    maxPages?: number
+    /** the page size when `pagingInfo.pageSize` is not a number; `DEFAULT_PAGESIZE` (10) when left out */
+    defaultPageSize?: number
+    /** `handleChangePage`: the owner's new paging info, `pagingInfo` with the chosen page */
+    onChange?(pagingInfo: IPagingInfo): void
+}
+export type PagingOut = {
+    page: number
+    totalPages: number
+    /** how many page buttons show: the budget, or fewer when there are fewer pages */
+    totalVisiblePages: number
+    firstPage: number
+    lastPage: number
+    /** the page numbers the buttons show, around `page` */
+    pages: Array<number>
+    /** the effective button budget — half of `maxPages` below the sm breakpoint */
+    visibleMaxPages: number
+    /**
+     * the current location's href on page `p`: the rest of the query stays, page 1 drops `page`, and the hash goes, as
+     * vue-router's `pagedRoute` does. The query is written as `URLSearchParams` writes it: a bare `?flag` comes back as
+     * `flag=`, and `/` as `%2F`, which decode to the same query.
+     */
+    pagedHref(p: number): string
+    /** hands the owner `pagingInfo` with page `p` through `onChange` */
+    handleChangePage(p: number): void
+}
+/**
+ * A paging control's numbers: the page buttons around the current page, within a budget that halves on a phone and
+ * follows the viewport, each page's href on the current location, and the handler that hands the owner the chosen
+ * page. Reads React Router's location, so it renders inside a router.
+ */
+export declare function usePaging({ pagingInfo, count, maxPages, defaultPageSize, onChange }: PagingIn): PagingOut
+```
+
+A `pageSize` that is not a number counts as `defaultPageSize`, `DEFAULT_PAGESIZE` (10) when left out. `handleChangePage` keeps one identity, reads the
+latest committed render's `pagingInfo` and `onChange`, and calls nothing once the component has unmounted.
+
 ## Feedback
 
 ```ts
@@ -747,6 +851,121 @@ export type ResetPasswordFormOut = {
 }
 export declare function useResetPasswordForm(input: ResetPasswordFormIn): ResetPasswordFormOut
 ```
+
+## Autocomplete
+
+```ts
+/** where the result panel goes: an inline style, `position: fixed` against the viewport */
+export type ResultStyle = {
+    position: "fixed"
+    visibility: "visible" | "hidden"
+    top: string
+    bottom: string
+    left: string
+    right: string
+    minWidth: string
+    width: "max-content"
+    maxWidth: string
+    maxHeight: string | undefined
+}
+type IDefaultKey = number | string
+export type AutocompleteIn<T = any, TKey = IDefaultKey | T> = {
+    /** the selection, as the owner holds it: what `onChange` handed it arrives here on the owner's next render */
+    value?: T
+    /** the items a search without `search` filters on "starts with"; also the results shown before the first search. `[]` when left out */
+    data?: Array<T>
+    /** 10 when left out */
+    maxResults?: number
+    /** in ms; 250 when left out. Read on the first render */
+    debounceTime?: number
+    /** a click outside with no exact match selects the first result */
+    autoSelect?: boolean
+    /**
+     * the arrow keys only highlight a result, and Enter or a click selects it — for a selection that acts on every
+     * change. Once the results are in, a result's exact text, typed, is selected by Enter or by a click outside the
+     * control. Enter with nothing to select leaves the panel open.
+     */
+    confirmSelection?: boolean
+    /** the results for a term; `data` is searched without it. Read on the first render */
+    search?(term?: string): Promise<Array<T>>
+    /** an item's key, for `onIdChange`; the item itself when left out. Read on the first render */
+    idSelector?(item?: T): TKey | undefined
+    /** an item's text, for the input and the default rendering of a result; `toString()` when left out. Read on the first render */
+    displayItemFormatter?(item?: T): string
+}
+export type AutocompleteCallbacks<T = any, TKey = IDefaultKey | T> = {
+    /** the new selection: the owner's next `value` (Vue's `update:modelValue`) */
+    onChange?(item: T | undefined): void
+    /** the new selection's key (Vue's `update:idValue`) */
+    onIdChange?(id: TKey | undefined): void
+    /** after `onChange` and `onIdChange`, for a selection that acts rather than binds (Vue's `select`) */
+    onSelect?(item: T | undefined): void
+    /** the input's text, after each render that changed it (Vue's `qInput`) */
+    onQInput?(q: string): void
+}
+export type AutocompleteOut<T = any, TKey = IDefaultKey | T> = {
+    /** the input's text */
+    q: string
+    /** this render's results; `undefined` while a search is in flight */
+    items: Array<T> | undefined
+    /** the highlighted result, `-1` for none */
+    selectedIndex: number
+    isOpen: boolean
+    isFocus: boolean
+    isLoading: boolean
+    /** this render's `value` */
+    selectedItem: T | undefined
+    selectedId: TKey | undefined
+    /** the result panel's inline style: `position: fixed` against the viewport, kept beside its control and inside the viewport */
+    resultStyle: ResultStyle
+    /** id for the results `listbox` — the input's `aria-controls` */
+    listboxId: string
+    /** id for the result at `index` — the input's `aria-activedescendant` while that result is highlighted */
+    optionId(index: number): string
+    /** the input's ref: the panel is placed against it, or against the `.input-group` it sits in */
+    inputRef(el: HTMLElement | null): void
+    /** the result panel's ref: it is measured, so that it opens on the side with room for it */
+    resultRef(el: HTMLElement | null): void
+    /** the controlled input's text */
+    setQ(q: string): void
+    setFocus(focused: boolean): void
+    displayItemFormatter(item?: T): string
+    /** the input's `onChange`: takes the typed text, clears the selection and searches */
+    handleInput(q?: string): void
+    handleChange(): void
+    /** a click on a result, or Enter (`handleSelect(selectedItem, selectedIndex)`) */
+    handleSelect(item: T | undefined, index: number): void
+    handleSearch(term?: string): Promise<void>
+    /** the input's Escape: closes an open panel and clears text that selected nothing */
+    handleEscape(e: { stopPropagation(): void; preventDefault(): void }): void
+    openResults(): void
+    closeResults(): void
+    /** a click outside: closes after 250 ms, selecting an exact match first */
+    closeGently(): void
+    /** the arrow keys: `1` down, `-1` up */
+    moveSelection(step: number): void
+    checkMatch(): void
+    clearSelection(): void
+    reset(): void
+    controller: Autocomplete<T, TKey>
+}
+/**
+ * A headless autocomplete (an ARIA combobox): the text, the results of a debounced search, the highlighted result, the
+ * keyboard, and a controlled selection the owner holds as `value` and gets back through `onChange`. It renders nothing:
+ * the app renders the input and the result panel, binds `inputRef` and `resultRef`, and styles the panel with
+ * `resultStyle`, which places it `position: fixed` beside the control — portal it to `document.body` so that no
+ * scrolling ancestor clips it. While the panel is open, it follows its control once per frame.
+ */
+export declare function useAutocomplete<T = any, TKey = IDefaultKey | T>(
+    props: AutocompleteIn<T, TKey>,
+    callbacks?: AutocompleteCallbacks<T, TKey>
+): AutocompleteOut<T, TKey>
+```
+
+`ResultStyle` is exported for typing a panel's style. `controller` is the core's autocomplete, exported as the type
+`AutocompleteController`: the same actions over
+boxes (`q`, `items`, `selectedIndex`, `isOpen`, `isFocus`, `isLoading`), plus `selectedItem()`, `setSelectedItem(value)`,
+`setSelection(item?, index?)`, `syncQ()`, `syncModelValue()` and `dispose()`, which the hook calls itself.
 
 ## Boxes
 
