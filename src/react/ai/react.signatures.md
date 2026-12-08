@@ -686,6 +686,8 @@ export type PagingIn = {
     count: number
     /** the button budget on a viewport from the sm breakpoint up; half of it (rounded up) below. 9 when left out */
     maxPages?: number
+    /** the page size when `pagingInfo.pageSize` is not a number; `DEFAULT_PAGESIZE` (10) when left out */
+    defaultPageSize?: number
     /** `handleChangePage`: the owner's new paging info, `pagingInfo` with the chosen page */
     onChange?(pagingInfo: IPagingInfo): void
 }
@@ -710,10 +712,10 @@ export type PagingOut = {
  * follows the viewport, each page's href on the current location, and the handler that hands the owner the chosen
  * page. Reads React Router's location, so it renders inside a router.
  */
-export declare function usePaging({ pagingInfo, count, maxPages, onChange }: PagingIn): PagingOut
+export declare function usePaging({ pagingInfo, count, maxPages, defaultPageSize, onChange }: PagingIn): PagingOut
 ```
 
-A `pageSize` that is not a number counts as `DEFAULT_PAGESIZE` (10). `handleChangePage` keeps one identity, reads the
+A `pageSize` that is not a number counts as `defaultPageSize`, `DEFAULT_PAGESIZE` (10) when left out. `handleChangePage` keeps one identity, reads the
 latest committed render's `pagingInfo` and `onChange`, and calls nothing once the component has unmounted.
 
 ## Feedback

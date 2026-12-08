@@ -103,7 +103,7 @@ callbacks and the props a hook reads later (`value`, `readonly`) are read from t
 | `useOwnedCollection`, `useListInput`, `useListItemInput`                                 | the same                                               |
 | `usePooledEntity(store, item)`, `createStore`, `defineEntityStore`                       | `usePooling` / `createStore` / a slice's `defineStore` |
 | `useScreen()`                                                                            | `useScreen` / `$screen`                                |
-| `usePaging({ pagingInfo, count, maxPages?, onChange })`                                  | `usePaging` / `Paging`                                 |
+| `usePaging({ pagingInfo, count, maxPages?, defaultPageSize?, onChange })`                | `usePaging` / `Paging`                                 |
 | `useFeedback`, `useAppFeedback`                                                          | `useFeedback`, `$feedback`                             |
 | `useLang`                                                                                | `useLang`                                              |
 | `useAuth`, `useOnAuthenticated`, `regira.onAuthenticated`                                | the auth store, `onAuthenticated`                      |
@@ -286,7 +286,8 @@ the current page — `pages`, `page`, `totalPages`, `firstPage`, `lastPage` — 
 half of them below the sm breakpoint (`visibleMaxPages`), following the viewport. `pagedHref(p)` is the current
 location on page `p`: the rest of the query stays, and page 1 drops `page`. `handleChangePage(p)` calls `onChange` with
 `pagingInfo` and the new page; it reads the latest committed render's `pagingInfo` and `onChange`, and calls nothing
-once the component has unmounted. A `pageSize` that is not a number counts as `DEFAULT_PAGESIZE` (10). It reads React
+once the component has unmounted. A `pageSize` that is not a number counts as `defaultPageSize` — give it the one the search view
+has — or `DEFAULT_PAGESIZE` (10) when left out. It reads React
 Router's location, so it renders inside a router.
 
 ```ts

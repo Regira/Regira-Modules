@@ -83,10 +83,11 @@ each open. Render the dialog yourself from `modal.isOpen` and `modal.item` — t
 the last reader to unmount removes. Override a breakpoint by assigning `SCREEN_SIZES.sm = 600` before the first render
 (Vue's screen plugin `sizes` option does the same to the same object).
 
-`usePaging({ pagingInfo: view.pagingInfo, count: view.itemsCount ?? 0, maxPages?, onChange })` returns the page
+`usePaging({ pagingInfo: view.pagingInfo, count: view.itemsCount ?? 0, maxPages?, defaultPageSize?, onChange })` returns the page
 buttons (`pages`, `page`, `totalPages`, `firstPage`, `lastPage`), `visibleMaxPages` (`maxPages`, default 9, halved below
 the sm breakpoint and following the viewport), `pagedHref(p)` — the current location with `page=p` (page 1 drops it,
 the rest of the query stays) — and `handleChangePage(p)`, which calls `onChange` once with `{ ...pagingInfo, page: p }`.
+A `pageSize` that is not a number counts as `defaultPageSize` (Vue's paging plugin option; 10 when left out).
 Wire `onChange` to `view.setPagingInfo` and then search: `updateOverviewRoute()` on a page with its search in the URL,
 or `view.searchHandler()`. It needs a router above it (it reads `useLocation`), and renders no buttons: the app does.
 

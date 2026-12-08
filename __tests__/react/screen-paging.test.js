@@ -137,6 +137,18 @@ describe("usePaging", () => {
         expect(p.state.pages).toHaveLength(9)
     })
 
+    test("a page size that is not a number counts as defaultPageSize, 10 when left out", async () => {
+        const given = paging({ pagingInfo: { page: 1 }, count: 100, defaultPageSize: 25 })
+        const fallback = paging({ pagingInfo: { page: 1 }, count: 100 })
+        const set = paging({ pagingInfo: { page: 1, pageSize: 50 }, count: 100, defaultPageSize: 25 })
+        render([h(given.Component, { key: 1 }), h(fallback.Component, { key: 2 }), h(set.Component, { key: 3 })])
+        await flush()
+
+        expect(given.state.totalPages).toBe(4)
+        expect(fallback.state.totalPages).toBe(10)
+        expect(set.state.totalPages).toBe(2)
+    })
+
     test("pagedHref keeps the rest of the query, and page 1 drops the page", async () => {
         const p = paging()
         render([h(p.Component, { key: 1 })], { path: "/things?page=3&q=lamp" })

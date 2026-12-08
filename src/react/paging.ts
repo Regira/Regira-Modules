@@ -13,6 +13,8 @@ export type PagingIn = {
     count: number
     /** the button budget on a viewport from the sm breakpoint up; half of it (rounded up) below. 9 when left out */
     maxPages?: number
+    /** the page size when `pagingInfo.pageSize` is not a number; `DEFAULT_PAGESIZE` (10) when left out */
+    defaultPageSize?: number
     /** `handleChangePage`: the owner's new paging info, `pagingInfo` with the chosen page */
     onChange?(pagingInfo: IPagingInfo): void
 }
@@ -38,7 +40,7 @@ export type PagingOut = {
  * follows the viewport, each page's href on the current location, and the handler that hands the owner the chosen
  * page. Reads React Router's location, so it renders inside a router.
  */
-export function usePaging({ pagingInfo, count, maxPages = 9, onChange }: PagingIn): PagingOut {
+export function usePaging({ pagingInfo, count, maxPages = 9, defaultPageSize, onChange }: PagingIn): PagingOut {
     const latest = useLatest({ pagingInfo, onChange })
     const { screen } = useScreen()
     const visibleMaxPages = visibleBudget(maxPages, screen)
@@ -47,6 +49,7 @@ export function usePaging({ pagingInfo, count, maxPages = 9, onChange }: PagingI
         pageSize: pagingInfo.pageSize,
         count,
         maxPages: visibleMaxPages,
+        defaultPageSize,
     })
 
     // the path on the current location, the router's basename (or a hash router's #) included; the query is the page's
