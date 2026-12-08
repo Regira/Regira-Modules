@@ -5,8 +5,8 @@ import { createSearchView } from "../../src/core/entities/overview/search-view"
 import { createPoolHandler } from "../../src/core/entities/pooling/pool"
 import { PoolCache } from "../../src/core/entities/pooling/PoolCache"
 
-// Phase 1, step 10 of proposals/react-alternative.md: a throwaway React layer over the same core, to settle whether a
-// box that notifies is enough before more modules move. Phase 2 replaces these hooks with the real ones.
+// A throwaway React layer over the same core, which settled that a box that notifies is enough. The React layer in
+// proposals/react-alternative.md replaces these hooks with the real ones.
 
 // ---- the throwaway layer --------------------------------------------------------------------------------------
 

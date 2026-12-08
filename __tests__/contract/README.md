@@ -23,9 +23,9 @@ written once and runs on every layer that wraps a controller, so the layers cann
 | `describers.test.js`         | the registry of entity types, and the default namespace both layers share                                                             |
 | `lang.test.js`               | `createLangState` / `useLang`                                                                                                         |
 | `auth.test.js`               | `createAuthState`, `createOnAuthenticated`, `routeAllows`, the login and password forms / the auth store and their `use…` composables |
-| `lifecycle.test.js`          | what a mounted view does over its life (step 11); on the Vue driver until React joins                                                 |
+| `lifecycle.test.js`          | what a mounted view does over its life; on the Vue driver until React joins                                                           |
 | `drivers.test.js`            | the core driver's own guard                                                                                                           |
-| `react-spike.test.js`        | a throwaway React layer over the same controllers, under StrictMode; Phase 2 replaces it                                              |
+| `react-spike.test.js`        | a throwaway React layer over the same controllers, under StrictMode; the React layer replaces it                                      |
 
 ## Drivers
 
@@ -56,7 +56,7 @@ driver, and on the core driver a small one that reads the signal again after eac
 
 `runOn(["core", "vue"], title, (driver) => { … })` lists the drivers a scenario runs on. A scenario about an input
 only one layer takes, such as the core's `feedback` sink, lists that one. `react` joins the list when that module's
-hook exists (Phase 2).
+hook exists (see `proposals/react-alternative.md`).
 
 A driver reads values; it cannot see whether a Vue view would update. That is Vue's own and stays under
 `__tests__/vue`: `box.test.js` holds `vueBox` to what `ref()` does, `entities/overview-reactivity.test.js` checks
@@ -67,8 +67,8 @@ show, so a wrapper that stopped reacting there fails them too.
 
 ## Where every existing test belongs
 
-Sorted in Phase 1, step 9. **logic** needs no Vue and runs against the core only; **scenario** is composable
-behaviour and moves here, module by module, as the module's logic moves into the core (step 12); **vue-only** is
+**logic** needs no Vue and runs against the core only; **scenario** is composable
+behaviour and moves here, module by module, as the module's logic moves into the core; **vue-only** is
 about Vue itself (rendering, SSR, plugins, `globalProperties`, `_template` components, scaffold output) and stays;
 **packaging** reads the package as it ships and stays.
 

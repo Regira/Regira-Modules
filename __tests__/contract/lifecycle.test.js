@@ -1,8 +1,8 @@
 import { test, expect, vi, afterEach } from "vitest"
 import { runOn } from "./drivers"
 
-// The lifecycle scenarios (Phase 1, step 11): what a mounted view does over its life. Vue alone never needed them;
-// they pin its behaviour before React arrives, and `react` joins the drivers in Phase 2. Only a framework driver
+// The lifecycle scenarios: what a mounted view does over its life. Vue alone never needed them; they pin its
+// behaviour before React arrives, and `react` joins the drivers with the React layer. Only a framework driver
 // mounts, so the core driver is not listed.
 
 class Product {
