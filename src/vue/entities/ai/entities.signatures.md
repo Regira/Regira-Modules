@@ -441,7 +441,8 @@ export type DetailsOut<T> = {
     isLoading: Ref<boolean>
     feedback: FeedbackOut
     // Concurrent calls are safe: only the newest writes item/feedback/isLoading, so the anonymous mount load
-    // that 401s cannot paint its banner over the retry that already succeeded (same rule as searchHandler)
+    // that 401s cannot paint its banner over the retry that already succeeded (same rule as searchHandler).
+    // A load that answers after unmount writes and reports nothing; a failure names the id it loaded
     load(): Promise<void>
 }
 ```
@@ -506,6 +507,8 @@ on an **insert**, unless `props.isPopup`, `router.replace`s the current route wi
 so a component that navigates in the same tick — a route write of its own — cancels it and leaves the URL on `/new`.
 A `@save` handler runs before the replace, so a navigation there is the one cancelled: to leave the form's route after
 an insert, pass `afterInsertRoute: (saved) => ({ name: "TicketConversation", params: { id: saved.$id } })`.
+A write that answers after the form unmounted reports to `feedback` (success, or the failure) and stops there: no
+event, no navigation.
 `props.readonly` and `props.isPopup` are read each time a handler runs, so a form whose access resolves after mount
 (a permission-gated `:readonly`) follows it.
 

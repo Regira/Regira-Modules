@@ -297,9 +297,10 @@ react.mount = {
         return { ...page, events, setToken: (value) => void props.set(value) }
     },
 
-    async details({ service, path = "/things/7" }) {
+    /** a details page; `feedback` stands in for an app-wide one */
+    async details({ service, feedback, path = "/things/7" }) {
         const p = probe(
-            () => useDetails(service),
+            () => useDetails(service, feedback),
             (details) => details.item?.$title ?? ""
         )
         const page = mount([p.Component], { path })
@@ -350,7 +351,7 @@ react.mount = {
      * an input bound to it does. Its callbacks land in `events` as [name, arg], `navigated` holds each item it went to
      * after an insert, and `setProps` changes the props as the owner's re-render does.
      */
-    async form({ service, item, props = { modelValue: item }, events = [], path = "/things/7" }) {
+    async form({ service, item, props = { modelValue: item }, events = [], feedback, path = "/things/7" }) {
         const navigated = []
         const held = holder({ ...props })
         const record = (name, arg) => events.push([name, arg])
@@ -363,6 +364,7 @@ react.mount = {
                     readonly,
                     isPopup,
                     ...callbacks(formEvents, record),
+                    feedback,
                     afterInsertRoute: (saved) => (navigated.push(saved), "/things"),
                 })
             },

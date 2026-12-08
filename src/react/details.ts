@@ -4,7 +4,7 @@ import type { FeedbackSink, FeedbackState } from "../core/feedback/feedback"
 import type { IEntity } from "../core/entities/abstractions/IEntity"
 import type { IEntityService } from "../core/entities/abstractions/IEntityService"
 import { createDetails, isOtherItem, type Details, type DetailsRoute } from "../core/entities/details/details"
-import { useController, useLatest } from "./box"
+import { useActive, useController, useLatest } from "./box"
 import { feedbackView, type FeedbackView } from "./feedback"
 import { ficheNameOf, isFicheName, isFormName, isOverviewPath, overviewNameOf } from "../core/entities/details/route-names"
 import { pageOf, pathByName, routeNames } from "./route"
@@ -39,8 +39,9 @@ export function useDetails<T extends IEntity, F extends FeedbackSink = FeedbackV
     const page = pageOf(matches)
     const routeId = String(matches[matches.length - 1]?.params.id ?? "")
     const route = useLatest({ routeId, feedback })
+    const active = useActive()
     const [details, version] = useController((box) =>
-        createDetails<T, FeedbackSink>({ box, service, routeId: () => route.current.routeId, feedback: feedback as FeedbackSink | undefined })
+        createDetails<T, FeedbackSink>({ box, service, routeId: () => route.current.routeId, feedback: feedback as FeedbackSink | undefined, active })
     )
 
     // the route this effect saw last: a ref survives StrictMode's second run of the effect, so a mount loads once

@@ -1,4 +1,4 @@
-import { useCallback, useInsertionEffect, useState, useSyncExternalStore } from "react"
+import { useCallback, useEffect, useInsertionEffect, useState, useSyncExternalStore } from "react"
 import type { Box, BoxFactory } from "../core/box"
 
 const STORE = Symbol("regira.store")
@@ -104,4 +104,18 @@ export function useLatest<T>(value: T): { current: T } {
         latest.current = value
     })
     return latest
+}
+
+/**
+ * Whether the component is mounted, for a controller to drop an answer that arrives after the view is gone. A flag the
+ * mount effect sets and its cleanup clears, not a one-way end: StrictMode mounts the same controller again after its
+ * cleanup.
+ */
+export function useActive(): () => boolean {
+    const [mounted] = useState(() => ({ current: true }))
+    useEffect(() => {
+        mounted.current = true
+        return () => void (mounted.current = false)
+    }, [mounted])
+    return () => mounted.current
 }

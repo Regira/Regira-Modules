@@ -13,6 +13,7 @@ export function createListView<T extends IEntity, SO extends ISearchObject = ISe
     defaultPageSize = DEFAULT_PAGESIZE,
     debounceDelay = DEFAULT_DEBOUNCE,
     feedback: sink,
+    active,
 }: ListViewInput<T, SO, F>): ListView<T, SO, F> {
     const {
         searchObject: searchObjectBox,
@@ -27,7 +28,7 @@ export function createListView<T extends IEntity, SO extends ISearchObject = ISe
         handleRemove,
         resetPage,
         claimWrite,
-    } = createOverviewCore<T, SO, F>({ box, service, searchObject, defaultPageSize, feedback: sink })
+    } = createOverviewCore<T, SO, F>({ box, service, searchObject, defaultPageSize, feedback: sink, active })
 
     let listGeneration = 0
 

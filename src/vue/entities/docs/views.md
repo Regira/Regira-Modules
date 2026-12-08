@@ -79,7 +79,9 @@ row) and `handleRemove` move `itemsCount` with the row, so the result count and 
 `load`, and `feedback`. The Details component renders a nested `<RouterView>` for the Fiche/Form child,
 passing `item`. `item` is `undefined` until the `onMounted` load resolves — gate the child with
 `<RouterView v-if="item" …>`. On `:id` = `new` the item comes from the service's `newEntity({})`, so defaults every
-new item needs go in an override of `newEntity` in the slice's service, which the modal path calls too.
+new item needs go in an override of `newEntity` in the slice's service, which the modal path calls too. A load that
+answers after the component unmounted changes nothing and reports nothing, also to a `feedback` passed in, and a
+failure names the id it loaded, wherever the route has gone since.
 
 ## Form — `useForm` (and `useModal`)
 
@@ -93,7 +95,9 @@ without leaving the page.
 
 After an insert, `handleSubmit` replaces the current route with one carrying the new id (skipped when
 `isPopup` is set). To go elsewhere, pass `afterInsertRoute`, which gets the saved item and returns the route that
-replaces `/new`: a navigation in a `@save` handler is cancelled by the form's own replace. A failed save lands in
+replaces `/new`: a navigation in a `@save` handler is cancelled by the form's own replace. A form that unmounts while
+a write is in flight stops when the answer comes: it still reports the outcome to its `feedback`, but emits nothing and
+does not navigate, so a user who left the form stays where they went. A failed save lands in
 `feedback`: a 400's field errors on `feedback.error` (the ProblemDetails `errors`, read with `toFeedbackError` from
 `vue/ui`, which shows a validation error in the user's language when its message is a key in the app's translation
 messages), otherwise the server's text on `feedback.message`. The form's `Feedback` lists those field errors under

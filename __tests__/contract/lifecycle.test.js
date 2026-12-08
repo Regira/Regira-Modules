@@ -20,16 +20,24 @@ const product = (values) => Object.assign(new Product(), values)
 
 /** a service whose calls wait until the test settles them, and which counts them */
 function heldService() {
-    const calls = { details: [], search: [] }
+    const calls = { details: [], search: [], save: [] }
     return {
         calls,
         details: (id) => new Promise((resolve, reject) => calls.details.push({ id, resolve, reject })),
         search: (so) => new Promise((resolve, reject) => calls.search.push({ so, resolve, reject })),
+        save: (item) => new Promise((resolve, reject) => calls.save.push({ item, resolve, reject })),
         newEntity: async () => product({}),
         toEntity: product,
     }
 }
 const flush = () => new Promise((resolve) => setTimeout(resolve))
+/** an app-wide feedback: what it was told to fail, as [title, detail], and how many times it was told of a success */
+function appFeedback() {
+    const failures = []
+    const feedback = { failures, successes: 0, pending() {}, reset() {}, fail: (...args) => failures.push(args) }
+    feedback.success = () => void feedback.successes++
+    return feedback
+}
 
 let mounted
 afterEach(() => {
@@ -124,5 +132,54 @@ runOn(["vue", "react"], "lifecycle", (driver) => {
 
         expect(mounted.collection().map((x) => x.$title)).toEqual(["first", "second"])
         expect(mounted.text()).toBe("first,second")
+    })
+
+    test("a form whose insert answers after unmount neither navigates nor emits, and its feedback learns the outcome", async () => {
+        vi.spyOn(console, "error").mockImplementation(() => {})
+        const service = { ...heldService(), toEntity: product }
+        const events = []
+        const feedback = appFeedback()
+        const form = await driver.mount.form({ service, item: product({ title: "Laptop" }), events, feedback, path: "/things/new" })
+        const submitted = form.view.call("handleSubmit")
+        await flush()
+        expect(service.calls.save).toHaveLength(1) // in flight when the form goes
+        form.unmount()
+
+        service.calls.save[0].resolve({ saved: { id: 9, title: "Laptop" }, isNew: true })
+        await submitted
+
+        expect(form.navigated).toEqual([])
+        expect(events.map(([name]) => name)).toEqual(["changeState"]) // the `pending` it sent while mounted
+        expect(feedback.successes).toBe(1) // not left at `pending`
+    })
+
+    test("a details load that fails after unmount reports nothing to an app-wide feedback", async () => {
+        vi.spyOn(console, "error").mockImplementation(() => {})
+        const service = heldService()
+        const feedback = appFeedback()
+        const page = await driver.mount.details({ service, feedback, path: "/things/7" })
+        await flush()
+        page.unmount()
+
+        service.calls.details[0].reject({ response: { status: 404 } })
+        await flush()
+
+        expect(feedback.failures).toEqual([])
+    })
+
+    test("a details failure names the id it loaded, after the route moved on", async () => {
+        vi.spyOn(console, "error").mockImplementation(() => {})
+        const service = heldService()
+        const feedback = appFeedback()
+        mounted = await driver.mount.details({ service, feedback, path: "/things/7" })
+        await flush()
+        mounted.leave() // to the overview, with the page still mounted
+        await flush()
+
+        service.calls.details[0].reject({ response: { status: 404 } })
+        await flush()
+
+        expect(feedback.failures).toHaveLength(1)
+        expect(feedback.failures[0][0]).toContain("#7")
     })
 })

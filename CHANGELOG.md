@@ -7,6 +7,12 @@ heading.
 
 ## Unreleased
 
+- `vue/entities`, `react`: a view stops acting on an answer that arrives after it unmounted. A form that was left
+  while it saved no longer navigates after the insert, nor emits `save`, `update:modelValue` or the final
+  `changeState`; it still reports the outcome to its `feedback`. An app that unmounts a form mid-save and relied on
+  that navigation no longer gets it. A details page
+  no longer reports a late failure to an app-wide `feedback`, and a failure names the id it loaded, not the route the
+  user is on by then.
 - `_template`: the scaffolded `Overview.vue` / `Details.vue`, the ejectable `LoginForm` and the app shell's
   `Forbidden.vue` / `Unauthorized.vue` come out Prettier-formatted; the `onAuthenticated` reload hook spans several
   lines, and `scaffold.mjs --no-auth` strips the whole call. The entities guides show the same code.

@@ -4,7 +4,7 @@ import type { FeedbackSink, FeedbackState } from "../core/feedback/feedback"
 import type { IEntity } from "../core/entities/abstractions/IEntity"
 import type { IEntityService, SaveResult } from "../core/entities/abstractions/IEntityService"
 import { createForm, type Form, type FormFailure, type FormEvent, type FormStates } from "../core/entities/form/form"
-import { useController, useLatest } from "./box"
+import { useActive, useController, useLatest } from "./box"
 import { toEmit } from "./events"
 import { feedbackView, type FeedbackView } from "./feedback"
 
@@ -76,6 +76,7 @@ export function useForm<T extends IEntity, F extends FeedbackSink = FeedbackView
         return { pathname: segments.join("/"), search: query ? `?${query}` : "", hash: location.hash }
     }
 
+    const active = useActive()
     const [form, version] = useController((box) =>
         createForm<T, FeedbackSink>({
             box,
@@ -89,6 +90,7 @@ export function useForm<T extends IEntity, F extends FeedbackSink = FeedbackView
                 void navigate(afterInsertRoute ? afterInsertRoute(saved) : toSavedRoute(saved), { replace: true })
             },
             feedback: input.feedback,
+            active,
         })
     )
 

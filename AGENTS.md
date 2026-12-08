@@ -16,6 +16,7 @@ Edits are **bidirectional**: change one layer, update its counterparts in the sa
 | Root `README.md` index | the module set on disk (and vice-versa) |
 | A public signature/behavior in `src/**` | every doc layer that documents it — `…signatures.md` must match the built `dist/**/*.d.ts` (`npm run build`) |
 | A `src/vue/ui` component `_template/ui/manifest.json` lists | its ejectable copy — run `npm run build` in the same change. `_template/**` is committed build output, and the manifest tells apps to import their ejected copy, so a stale one ships the bug the release says it fixed |
+| What a composable or hook over a core controller does | the other layer's docs: `src/vue/<m>/` (`README.md`, `docs/`, `ai/`) ↔ `src/react/README.md` + `src/react/ai/*.md` (§4) |
 | Any user-visible change | `CHANGELOG.md` (bullet under *Unreleased*) + the `package.json` version (§8) |
 
 If a counterpart edit is out of scope, say so explicitly rather than leaving layers inconsistent.
@@ -68,6 +69,11 @@ before VitePress, so they pick up module doc edits without a separate step.
   `src/react`, and what each built entry reaches)
   and `__tests__/packaging/exports.test.js` (every entry's runtime and declared exports, snapshotted — an existing
   entry's snapshot changes only when its public API is meant to).
+- **A change reaches both layers.** Logic that Vue and React both need — a fix, a feature, a new rule — goes into
+  `src/core`, and the Vue composable and the React hook over it pick it up in the same change, with a shared scenario
+  in `__tests__/contract/` (below). Never put such logic in a composable or a hook alone. Only what one layer has by
+  design stays in it: the Vue-only parts are listed under *What only the Vue modules have* in `src/react/README.md`,
+  and a new one is added there.
 - **A composable or hook whose logic lives in `src/core` is a thin wrapper** over a core controller
   (`createSearchView`, `createPoolHandler`, …) that keeps its state in boxes its layer passes: `ref`s for a Vue
   composable, a notifying box for a React hook. Its behaviour is tested once, as a shared scenario in
