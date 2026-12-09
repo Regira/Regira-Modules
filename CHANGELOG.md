@@ -59,6 +59,13 @@ heading.
   it; a reload of the same id keeps its item while it runs, and after a network error or a 500. For an existing app:
   `item` is `undefined` while another id loads and after a 403 or 404, so going from item 5 to a missing item 6 shows
   no item under the "not found" banner, where it showed item 5.
+- `core`, `vue/entities`, `react`: a details load answered `403` or `404` logs `Fetching details failed for #id` with
+  `console.warn`; every other failure still logs it with `console.error`, with the same message and payload. The auth
+  interceptor's `axios error` line for the same response is unchanged and still an error: it cannot tell an expected
+  refusal from a real one.
+- `core`, `vue/auth`, `react`: the login form returns `failedStatus`, the HTTP status of the last failed sign-in
+  (`401`, `429`, …), and `undefined` before a failure, after one without a response, and once a new attempt starts.
+  A form can word a rate limit (`429`) itself; the stock `LoginForm` shows no text of its own for it.
 - `core`, `vue/entities`: the warning for a navigation entry that matches no entity config asks whether the slice's
   plugin is in the `plugins` array of `src/entities/index.ts` before pointing at the key.
 - `core`, `react`: declaration comments on `IConfig.defaultPageSize` (0 or unset is 10 rows, never every row),

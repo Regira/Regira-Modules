@@ -100,12 +100,15 @@ export function createDetails<T extends IEntity, F extends FeedbackSink = Feedba
             item.value = data
             loadedId = id
         } catch (ex: any) {
-            console.error(`Fetching details failed for #${id}`, { id, ex })
+            // Optional chaining: a network/CORS failure carries no response, and reading through it here
+            // throws out of the catch block — replacing the message with an unhandled rejection.
+            const status = ex?.response?.status
+            // a row that is gone or not this user's is an answer the app expects (a stale link, a deleted row), not a
+            // fault: it logs as a warning, and every other failure as an error
+            const log = status == 403 || status == 404 ? console.warn : console.error
+            log(`Fetching details failed for #${id}`, { id, ex })
             // a superseded load still reports to the console, but its banner would sit over a newer result
             if (current()) {
-                // Optional chaining: a network/CORS failure carries no response, and reading through it here
-                // throws out of the catch block — replacing the message with an unhandled rejection.
-                const status = ex.response?.status
                 // the item is not there, or not this user's: nothing of a previous load stays on screen. A network
                 // error or a 500 on a reload keeps the item it holds
                 if (status == 403 || status == 404) {

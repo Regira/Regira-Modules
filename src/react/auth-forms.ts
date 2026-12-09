@@ -35,6 +35,8 @@ export type LoginFormOut = {
     isLockedOut: boolean
     /** the password was right but the account (or its e-mail/phone) is not confirmed yet */
     isNotAllowed: boolean
+    /** the HTTP status of the last failed sign-in (401, 429, …); `undefined` before a failure and after one without a response */
+    failedStatus: number | undefined
     handleSubmit(): Promise<void>
     handleForgotPassword(): void
 }
@@ -54,6 +56,7 @@ export function useLoginForm(input: LoginFormIn = {}): LoginFormOut {
             signingIn: form.signingIn.value,
             isLockedOut: form.isLockedOut.value,
             isNotAllowed: form.isNotAllowed.value,
+            failedStatus: form.failedStatus.value,
             handleSubmit: form.handleSubmit,
             handleForgotPassword: form.handleForgotPassword,
         }),

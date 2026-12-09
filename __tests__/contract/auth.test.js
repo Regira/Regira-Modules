@@ -623,6 +623,30 @@ runOn(["core", "vue", "react"], "login form", (driver) => {
         expect(view.read("isNotAllowed")).toBe(false)
     })
 
+    test("failedStatus holds the refused sign-in's status, and nothing for a failure without a response", async () => {
+        vi.spyOn(console, "error").mockImplementation(() => {})
+        const answers = [{ status: 429 }, { status: 401, body: { isAuthenticated: false } }, "network"]
+        const post = async (url, data) => {
+            const answer = answers.shift()
+            if (answer === "network")
+                throw Object.assign(new Error("Network Error"), { code: "ERR_NETWORK", config: { url, data: JSON.stringify(data) } })
+            throw refusal(url, data, answer)
+        }
+        mounted = await driver.loginForm({ axios: { post } })
+        expect(mounted.view.read("failedStatus")).toBeUndefined()
+
+        await mounted.view.call("handleSubmit")
+        expect(mounted.view.read("failedStatus")).toBe(429)
+        expect(mounted.view.read("isLockedOut")).toBe(false)
+
+        await mounted.view.call("handleSubmit")
+        expect(mounted.view.read("failedStatus")).toBe(401)
+
+        await mounted.view.call("handleSubmit")
+        expect(mounted.view.read("failed")).toBe(true)
+        expect(mounted.view.read("failedStatus")).toBeUndefined()
+    })
+
     test("a login that succeeds clears what the last refusal showed", async () => {
         vi.spyOn(console, "error").mockImplementation(() => {})
         let refuse = true
@@ -633,11 +657,13 @@ runOn(["core", "vue", "react"], "login form", (driver) => {
         mounted = await driver.loginForm({ axios: { post } })
         await mounted.view.call("handleSubmit")
         expect([mounted.view.read("failed"), mounted.view.read("isLockedOut"), mounted.view.read("isNotAllowed")]).toEqual([true, true, true])
+        expect(mounted.view.read("failedStatus")).toBe(401)
 
         refuse = false
         await mounted.view.call("handleSubmit")
 
         expect([mounted.view.read("failed"), mounted.view.read("isLockedOut"), mounted.view.read("isNotAllowed")]).toEqual([false, false, false])
+        expect(mounted.view.read("failedStatus")).toBeUndefined()
     })
 
     test("the logged refusal carries no password", async () => {
