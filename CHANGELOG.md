@@ -16,7 +16,7 @@ heading.
   `theme.css` class contract. Its source is the new guide `entities.filemanager.template.md`; the shell seeds its
   texts. An app that scaffolded the slice before gets it with `scaffold.mjs --attachments --force`, which also
   rewrites `data/Entity.ts` — or by copying `data/paths.ts`, `explorer/**`, the `FileManager` export in `index.ts`
-  and `saveAll` in `data/functions.ts`.
+  and `saveAll` and `download` in `data/functions.ts`.
 - `_template`: the attachments slice's save also sets an uploaded file's `newFileName` to its name, so the owner's
   `PUT` that follows states it again — a folder in the name no longer depends on the browser sending a `/` in a
   multipart file name. Its `download` saves a file under its current name (a renamed file's new one), without the

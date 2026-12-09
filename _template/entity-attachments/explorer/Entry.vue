@@ -82,7 +82,7 @@
                 <ConfirmButton
                     v-else-if="entry.kind === 'folder' && entry.count"
                     icon="delete"
-                    class="p-1"
+                    class="btn-link p-1"
                     :aria-label="$t('delete')"
                     :modal-type="ModalType.danger"
                     :modal-title="$t('delete')"

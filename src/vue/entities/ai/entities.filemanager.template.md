@@ -88,7 +88,8 @@ another owner, no permissions per folder.
 
 > **Shared slice — copied verbatim.** Like the rest of `entity-attachments`, these files are yours once scaffolded;
 > an app that scaffolded the slice before the file manager existed copies the five files below, the `FileManager`
-> export in `index.ts` and the `newFileName` line of `saveAll` in `data/functions.ts`, or rescaffolds with `scaffold.mjs --attachments --force`, which also rewrites a
+> export in `index.ts` and in `data/functions.ts` the `newFileName` line of `saveAll` and
+> `download`, or rescaffolds with `scaffold.mjs --attachments --force`, which also rewrites a
 > `data/Entity.ts` the app extended.
 
 The view's texts are seeded in the shell's `translations.json` (`newFolder`, `upload`, `create`, `close`, `rename`,
@@ -808,7 +809,7 @@ target.
                 <ConfirmButton
                     v-else-if="entry.kind === 'folder' && entry.count"
                     icon="delete"
-                    class="p-1"
+                    class="btn-link p-1"
                     :aria-label="$t('delete')"
                     :modal-type="ModalType.danger"
                     :modal-title="$t('delete')"
