@@ -52,7 +52,7 @@
                 <template v-if="pagingInfo != null">
                     <Paging
                         class="mt-2"
-                        v-show="!isLoading && itemsCount != null && itemsCount > pagingInfo.pageSize!"
+                        v-show="!isLoading && itemsCount != null && pagingInfo.pageSize! > 0 && itemsCount > pagingInfo.pageSize!"
                         v-model="pagingInfo"
                         :count="itemsCount || 0"
                         @change="updateOverviewRoute(false)"
@@ -87,7 +87,7 @@
         <template v-if="pagingInfo != null">
             <Paging
                 class="mt-2"
-                v-show="!isLoading && itemsCount != null && itemsCount > pagingInfo.pageSize!"
+                v-show="!isLoading && itemsCount != null && pagingInfo.pageSize! > 0 && itemsCount > pagingInfo.pageSize!"
                 v-model="pagingInfo"
                 :count="itemsCount || 0"
                 @change="updateOverviewRoute(false)"

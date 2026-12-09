@@ -130,8 +130,8 @@ overview has no "New" button and read-only rows, and its details form is read-on
 remains the only place writes are authorized.
 
 For child/owned collections inside a form, render the rows with **`InputSelectorInline`** — chips that
-mark _persisted_ removals `_deleted` (undoable until save, filtered out in the service's `prepareItem`
-override), remove rows added this session outright (nothing to undo; override the detection via the
+mark _persisted_ removals `_deleted` (undoable until save, then left out of the payload by the service), remove
+rows added this session outright (nothing to undo; override the detection via the
 `isNew` prop), and hand the picker slot an `exclude` list. Its delete button's title reads "Remove" or "Restore";
 pass translated ones through the `labels` prop. In a read-only form its `readonly` prop shows the chips without the
 toggle or the picker. The heavier per-row editors are `useOwnedCollection`,

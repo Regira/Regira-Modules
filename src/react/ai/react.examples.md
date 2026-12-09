@@ -23,7 +23,8 @@ const router = createBrowserRouter([
 const regira = createRegira({
     router,
     lang: { defaultLang: "en", messages },
-    auth: { axios, tokenManager: new LocalStorageTokenManager("token") },
+    // clientApp = the token audience, one of the API's configured audiences; optional: defaults to the API's audience
+    auth: { axios, tokenManager: new LocalStorageTokenManager("token"), clientApp: "MyApp" },
 })
 await regira.start()
 createRoot(document.getElementById("app")!).render(h(RegiraProvider, { regira }))
@@ -179,6 +180,9 @@ export function ProductDetails() {
 ```
 
 ## A form in a modal
+
+A slice edited only in this modal has no details pages: its routes are the overview alone,
+`...entityRoutes(productConfig, { Overview: ProductOverview })`, and the overview renders `ProductList`.
 
 ```ts
 import { useForm, useModalForm, type SaveResult } from "@regira/modules/react"
@@ -340,6 +344,55 @@ function OrderLines({ order, onChange }: { order: Order; onChange(lines: Array<O
     )
 }
 ```
+
+## Editing an owned collection's rows
+
+```ts
+import { useForm, useOwnedCollection, useListItemInput, type SaveResult } from "@regira/modules/react"
+import { EntityServiceBase } from "@regira/modules/core"
+
+// `OrderLine` carries `_deleted = false`. The API knows no `_deleted`: the service leaves the marked rows out of the
+// save, and a row absent from it is what deletes it
+class OrderService extends EntityServiceBase<Order> {
+    toEntity(item: object): Order {
+        return Object.assign(new Order(), item)
+    }
+}
+
+type LineProps = { item: OrderLine; adding?: boolean; onSave(result: SaveResult<OrderLine>): void; edit(change: () => void): void }
+
+// one row: a field edits the row in place through the owner's form; Remove marks it, and a second click undoes that
+function OrderLineRow({ item, adding, onSave, edit }: LineProps) {
+    const row = useListItemInput({ item, onSave })
+    return h(
+        "li",
+        { className: item._deleted ? "is-deleted" : undefined },
+        h("input", { type: "number", value: item.quantity, onChange: (e) => edit(() => (item.quantity = Number(e.target.value))) }),
+        adding
+            ? h("button", { type: "button", onClick: row.handleSave }, "Add")
+            : h("button", { type: "button", onClick: () => row.handleRemove(item) }, item._deleted ? "Undo" : "Remove")
+    )
+}
+
+function OrderForm({ order }: { order: Order }) {
+    const form = useForm({ service, value: order })
+    const lines = useOwnedCollection({
+        value: form.item.lines,
+        onChange: (value) => form.update((item) => (item.lines = value)),
+        createRow: () => OrderLine.create(),
+    })
+    const edit = (change: () => void) => form.update(() => change())
+    return h(
+        "ul",
+        null,
+        lines.items.map((line, i) => h(OrderLineRow, { key: line.id || `new-${i}`, item: line, onSave: lines.handleSave, edit })),
+        lines.newItem && h(OrderLineRow, { key: "add", item: lines.newItem, adding: true, onSave: lines.handleSave, edit })
+    )
+}
+```
+
+The add-row's `handleSave` appends it through `onChange` and mints the next one; a saved row's edits stay on the row
+itself, which the owner's save sends.
 
 ## A pooled store
 

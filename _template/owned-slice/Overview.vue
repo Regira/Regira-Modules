@@ -1,7 +1,7 @@
 <!-- Owned-collection editor for __Parent__.__Children__ — an editable table of scalar rows.
      Bind it in the parent Form.vue to the ARRAY: <__Child__Overview v-model="item.__children__" />
-     Removal marks `_deleted` (undoable until save); the parent's EntityService.prepareItem drops flagged
-     rows so `Related()` deletes them by omission. New rows mint negative temp ids and insert with save(). -->
+     Removal marks `_deleted` (undoable until save); the parent's service leaves marked rows out of the save,
+     so `Related()` deletes them by omission. New rows mint negative temp ids and insert with save(). -->
 <script setup lang="ts">
 import { useOwnedCollection } from "@regira/modules/vue/entities"
 import __Child__ from "./Entity"

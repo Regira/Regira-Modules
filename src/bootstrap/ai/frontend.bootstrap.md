@@ -139,6 +139,9 @@ truth is `get_package(id: "regira_modules.vue.ui", section: "ui.signatures")`.
 
 ## Reading order (start here)
 
+> **Building a React SPA?** Skip this guide: `get_package(id: "regira_modules.react", section: "react.instructions")`
+> → `react.examples` → `core.examples`.
+
 Minimum viable read: the card, then the workflow sections of `entities.instructions`. Everything below
 that is fetched by heading when the current task needs it — `get_section_toc` first, then the one heading.
 Loading a whole reference section is the exception, not the on-ramp.

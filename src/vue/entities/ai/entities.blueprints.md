@@ -30,7 +30,7 @@ export class EntityLabel extends EntityBase {
     labelType?: string
     created!: Date
     lastModified?: Date
-    _deleted?: boolean // transient UI mark — stripped before save
+    _deleted?: boolean // transient UI mark — the service leaves a marked row out on save
 
     override get $id() {
         return this.id || "new"
@@ -83,18 +83,12 @@ One folder, five small components — reusable across every labelled owner:
 <Labels v-model="item.labels" :show-summary="item.id > 0" />
 ```
 
-```ts
-// owner data/EntityService.ts — deletion by omission: the back-end Related() sync
-// replaces the whole collection, so a _deleted row must be ABSENT from the payload.
-protected override prepareItem(item: Entity): Entity {
-    item.labels = item.labels?.filter((x) => !x._deleted)
-    return super.prepareItem(item)
-}
-```
+The owner's service needs no code for removal: the back-end `Related()` sync replaces the whole collection, and
+the service's `insert` / `update` leave every `_deleted` row out of the payload, so the API deletes it by omission.
 
 - Add the owner's `Labels` includes flag to `baseQueryParams.includes` so list/search rows carry them (the Details GET loads them server-side regardless).
 - **Keep input `maxlength` aligned with the back-end `[MaxLength]`** (title 64 / value 512 in the blueprint) — a longer client limit passes the form and fails server-side.
-- The `_deleted` marking + `prepareItem` strip is the standard owned-collection contract — see [entities.patterns.md → Transient client-only fields](entities.patterns.md).
+- The `_deleted` marking, left out of the payload by the service, is the standard owned-collection contract — see [entities.patterns.md → Transient client-only fields](entities.patterns.md).
 
 ---
 
@@ -318,20 +312,7 @@ export class Party extends EntityBase {
 - **Form:** branch the subtype fields on the discriminator (`v-if="item.$isOrganization"` … `v-else`); pick the type once at create time and treat it as immutable afterwards (the back-end discriminator is `init`-only).
 - **Config:** request the owned collections up front — `baseQueryParams: { includes: ["Addresses", "ContactData", "Relationships"] }` (names = the back-end `[Flags]` members).
 - **Save:** the discriminator decides which input DTO the back-end binds (`PersonInputDto` vs `OrganizationInputDto`) — always send `partyType`, and only the fields of that subtype are honored. The API reads the discriminator only as the first JSON property unless it sets `AllowOutOfOrderMetadataProperties` (back-end _Polymorphic DTOs_); class field order is the JSON order.
-- **Owned collections:** contact data + addresses use the [Contact data & address editors](#contact-data--address-editors) component sets; relations are **two** collections (`parentRelationships`/`childRelationships`), each row nesting its own `contactData`. Strip `_deleted` rows at **every** nesting level before save:
-
-```ts
-protected override prepareItem(item: Party): Party {
-    item.addresses = item.addresses?.filter((x) => !x._deleted)
-    item.contactData = item.contactData?.filter((x) => !x._deleted)
-    // the copy is shallow: give each kept relation a new object rather than changing the form's own row
-    const keep = (relations?: PartyRelationship[]) =>
-        relations?.filter((x) => !x._deleted).map((r) => ({ ...r, contactData: r.contactData?.filter((c) => !c._deleted) }))
-    item.parentRelationships = keep(item.parentRelationships)
-    item.childRelationships = keep(item.childRelationships)
-    return super.prepareItem(item)
-}
-```
+- **Owned collections:** contact data + addresses use the [Contact data & address editors](#contact-data--address-editors) component sets; relations are **two** collections (`parentRelationships`/`childRelationships`), each row nesting its own `contactData`. The service leaves `_deleted` rows out of the payload at **every** nesting level (a relation's own `contactData` too), on copies, so the form keeps its marks — no `prepareItem` override is needed for it.
 
 ---
 
@@ -353,7 +334,7 @@ export class ContactDetails extends EntityBase {
     value!: string
     dataType?: string // display hint, client-detected
     description?: string
-    _deleted?: boolean // transient UI mark — stripped before save
+    _deleted?: boolean // transient UI mark — the service leaves a marked row out on save
 
     override get $id() {
         return this.id || "new"
@@ -438,14 +419,8 @@ component renders through it, so the format changes in one place.
 <AddressesOverview v-model="item.addresses" />
 ```
 
-```ts
-// owner data/EntityService.ts — deletion by omission, same contract as every owned collection
-protected override prepareItem(item: Entity): Entity {
-    item.contactData = item.contactData?.filter((x) => !x._deleted)
-    item.addresses = item.addresses?.filter((x) => !x._deleted)
-    return super.prepareItem(item)
-}
-```
+The owner's service needs no code for removal — same contract as every owned collection: the service leaves
+`_deleted` rows out of the payload, and the back-end `Related()` sync deletes them by omission.
 
 - Add the owner's includes flags (`ContactData`, `Addresses`) to `baseQueryParams.includes` when the
   **overview list** renders them; detail forms get them without config (Details eager-loads all flags).
@@ -466,8 +441,8 @@ EntityBase` client class (`$title` = `value`, `_deleted` mark), `getDataType(val
 `isPhone`/`isEmail`/`isUrl` on every edit, and a component set around `useOwnedCollection` — `Overview`
 with an always-present add-row input, `ActionButton` rendering the detected type as a working `tel:` /
 `mailto:` / link (clipboard fallback), `ContactDataIcon`. Bind `<ContactDataOverview
-v-model="item.contactData" />` in the owner form and strip `_deleted` rows in the owner service's
-`prepareItem` — the back-end `Related()` sync deletes by omission.
+v-model="item.contactData" />` in the owner form; the owner's service leaves `_deleted` rows out of the
+payload by itself, and the back-end `Related()` sync deletes them by omission.
 
 **See:** `get_package(id: "regira_modules.vue.entities", section: "blueprints", heading: "Contact data & address editors")`.
 
@@ -479,8 +454,8 @@ Copy the address half of the **Contact data & address editors blueprint**: an `A
 client class mirroring the back-end `AddressBase` fields, a `formatter.ts` owning the display string, and a
 component set around `useOwnedCollection` — `Overview` (draggable rows), `AddressDisplay`,
 `AddressButton` wrapping the shipped `GMapButton` so every address opens in Google Maps, and a `Form` for
-the field editor. Bind `<AddressesOverview v-model="item.addresses" />` in the owner form; strip `_deleted`
-rows in `prepareItem`; pass `createRow: () => Address.create()` where rows are minted.
+the field editor. Bind `<AddressesOverview v-model="item.addresses" />` in the owner form (the service leaves
+`_deleted` rows out on save); pass `createRow: () => Address.create()` where rows are minted.
 
 **See:** `get_package(id: "regira_modules.vue.entities", section: "blueprints", heading: "Contact data & address editors")`.
 
@@ -491,8 +466,8 @@ rows in `prepareItem`; pass `createRow: () => Address.create()` where rows are m
 Copy the **Labels editor blueprint**: an `EntityLabel extends EntityBase` client class (`$title` =
 `value`, `_deleted` mark), a small component set (draggable `Overview` + `InlineInput` rows +
 read-only `ListItem`/`Summary`), client-side `getLabelType(value)` detection on every edit, and
-`<Labels v-model="item.labels" />` in the owner form. Strip `_deleted` rows in the owner service's
-`prepareItem` — the back-end `Related()` sync deletes by omission.
+`<Labels v-model="item.labels" />` in the owner form. The owner's service leaves `_deleted` rows out of the
+payload by itself — the back-end `Related()` sync deletes them by omission.
 
 **See:** `get_package(id: "regira_modules.vue.entities", section: "blueprints", heading: "Labels editor")`;
 back-end: `get_package(id: "Regira.Entities", section: "blueprints", heading: "EntityLabels")`.
@@ -531,8 +506,8 @@ back-end: `get_package(id: "Regira.Entities", section: "blueprints", heading: "R
 Copy the **Polymorphic entity blueprint**: one flattened class with the union of subtype fields plus
 the discriminator (`partyType`); `$title`/getters branch on it; the form shows subtype fields via
 `v-if`; the discriminator is chosen at create time and never changed. Always send it on save — it
-selects the input DTO server-side. Owned collections (incl. nested ones) strip `_deleted` at every
-level in `prepareItem`.
+selects the input DTO server-side. The service leaves `_deleted` rows of owned collections out of the
+payload at every level, nested ones included.
 
 **See:** `get_package(id: "regira_modules.vue.entities", section: "blueprints", heading: "Polymorphic entity")`;
 back-end: `get_package(id: "Regira.Entities", section: "blueprints", heading: "Stakeholders")`.

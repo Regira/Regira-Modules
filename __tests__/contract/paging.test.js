@@ -42,9 +42,15 @@ describe("pageWindow", () => {
     test("a page size that is not a number falls back to the default page size", () => {
         expect(window({ pageSize: undefined, count: 25 }).totalPages).toBe(3)
         expect(window({ pageSize: "many", count: 25 }).totalPages).toBe(3)
-        expect(window({ pageSize: 0, count: 25 }).totalPages).toBe(3)
         expect(window({ pageSize: undefined, count: 25, defaultPageSize: 5 }).totalPages).toBe(5)
         expect(window({ pageSize: "5", count: 25 }).totalPages).toBe(5)
+    })
+
+    test("a page size of 0 is every row: one page, and none without rows", () => {
+        expect(window({ pageSize: 0, count: 25 })).toMatchObject({ totalPages: 1, totalVisiblePages: 1, pages: [1] })
+        expect(window({ pageSize: "0", count: 25 }).totalPages).toBe(1)
+        expect(window({ pageSize: 0, count: 0 })).toMatchObject({ totalPages: 0, pages: [] })
+        expect(window({ pageSize: undefined, count: 25, defaultPageSize: 0 }).totalPages).toBe(1)
     })
 
     test("no page is the first page", () => {

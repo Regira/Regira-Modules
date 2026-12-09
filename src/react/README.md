@@ -14,6 +14,11 @@ Requirements: React 19 (`react`, `react-dom`) and React Router 8 with a **data r
 install them. The entity model, the services, the HTTP helpers and the formatters come from
 [`@regira/modules/core`](../core/README.md).
 
+The library is tested against React and React DOM 19.3, React Router 8.5, axios 1.16, date-fns 4.1, TypeScript 6.0 and
+Vite 8.3, type-checked with `strict` on, `skipLibCheck` off and `moduleResolution: "bundler"`, which reads the package's
+`exports` subpaths. An app builds on Vite's defaults; JSX needs `"jsx": "react-jsx"`; `@vitejs/plugin-react` adds
+Fast Refresh.
+
 ## Setting up an app
 
 One `Regira` per app holds what the Vue plugins hold app-wide: the language, who is signed in, and the app-wide
@@ -46,7 +51,8 @@ createRoot(document.getElementById("app")!).render(h(RegiraProvider, { regira })
 the regira. `start()` loads the messages and starts
 auth in the order the Vue auth plugin installs it: the bearer header, a check of the stored token, a timer that checks
 it again before it expires, the route guard, and the interceptor that asks for a sign-in after a `401`. Rendering
-before `start()` settles is fine: a page is not guarded until the stored token has been checked (`regira.ready`).
+before `start()` settles is fine: a page is not guarded until the stored token has been checked (`regira.ready`, which
+a component reads as `useAuth().ready` and re-renders when it flips).
 An app without auth leaves `auth` out; `onAuthenticated` handlers then run once, as with auth installed `enabled: false`.
 
 `regira.dispose()` undoes `start()`: it stops the timer, the route guard and the subscriptions, takes the bearer header
@@ -77,7 +83,8 @@ code-split page keeps its `handle` on the route and loads the rest:
 `entityRoutes(config, { Overview, Details?, Fiche?, Form }, access?)` builds a slice's routes, named as in Vue:
 `${key}Overview` on `/${routePrefix}`, `${key}Details` on `/${routePrefix}/:id`, and below it `${key}Fiche`
 (`details`) and `${key}Form` (`edit`); `/:id` alone goes to the form. `Details` renders an `<Outlet />`; it is one when
-left out.
+left out. A slice edited in a modal from its overview passes no `Form`, and gets the overview route alone:
+`entityRoutes(config, { Overview })`; it then takes no `Details` or `Fiche` either.
 
 The guard runs after each navigation, as React Router has no guard that runs before one. On a page not marked
 `allowAnonymous`, a signed-out visitor sets `authRequired` — what a sign-in prompt shows for — and a signed-in user the
@@ -347,7 +354,8 @@ half of them below the sm breakpoint (`visibleMaxPages`), following the viewport
 location on page `p`: the rest of the query stays, page 1 drops `page`, and the hash goes, as with `pagedRoute`.
 `handleChangePage(p)` calls `onChange` with `pagingInfo` and the new page; it reads the latest committed render's
 `pagingInfo` and `onChange`, and calls nothing once the component has unmounted. A `pageSize` that is not a number
-counts as `defaultPageSize` — give it the one the search view has — or `DEFAULT_PAGESIZE` (10) when left out. It reads
+counts as `defaultPageSize` — give it the one the search view has — or `DEFAULT_PAGESIZE` (10) when left out, and a
+page size of `0` is every row, on one page. It reads
 React Router's location, so it renders inside a router.
 
 ```ts
@@ -540,3 +548,8 @@ The UI kit (the components, the modal dialog, the paging components, the `Autoco
 plugin's `$screen`, the tree, the lean views, the scaffold and the ejectable skins are Vue-only; `useModalForm`,
 `usePaging` and `useAutocomplete` hold the logic of the modal, the paging and the autocomplete, and the app renders
 them.
+
+The other way round, `regira.ready` and `useAuth().ready` are React's own. They mark the end of `regira.start()`, the
+React app's setup step: the Vue auth plugin checks the stored token while it installs, and a Vue app's own readiness is
+the app module's `$isReady`, a status the app sets itself. `entityRoutes` is React's own as well: a Vue slice writes its
+routes in its own `createRoutes()`, and one edited in a modal leaves the details routes out there.

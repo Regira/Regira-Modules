@@ -34,17 +34,17 @@ const config: IConfig = {
 answers `false` the overview drops its "New" button and passes `readonly` to its rows, and the details page passes
 it to the form; absent, everyone may. It hides buttons only — the API still authorizes every write.
 
-`defaultPageSize` seeds each overview's page size; the overview composables fall back to 10 when it is `0`
-or unset. `pageSize: 0` at the service layer (`service.list`/`search`) returns **all rows, capped by the
-server's `MaxPageSize`** (100 under `UseDefaults()`); for a pager-less "show all" overview set
-`defaultPageSize` to a large value up to that cap. For datasets larger than `MaxPageSize`, use the
-`Autocomplete` selector (server-side search) rather than a truncated page.
+`defaultPageSize` seeds the service's and each overview's page size; unset, it is 10. `0` asks for **every row,
+capped by the server's `MaxPageSize`** (100 under `UseDefaults()`), on one page: a pager-less "show all" overview
+sets `defaultPageSize: 0`, as `pageSize: 0` does for a single `service.list`/`search`. For datasets larger than
+`MaxPageSize`, use the `Autocomplete` selector (server-side search) rather than a truncated page.
 
 ## URL derivation
 
 The `*Url` fields are **relative** paths resolved against the axios `baseURL` (set from app config at
 startup). Omitted, each defaults off `api`: `searchUrl` to the counted `api + "/search"` endpoint, the others to `api`
-itself; a server without `/search` sets `searchUrl: api`. A service builds, e.g., `GET {listUrl}?{query}` and
+itself; a server without `/search` sets `searchUrl: api`. The service keeps what it resolved to itself, so the config
+object a slice shares stays as the app wrote it. A service builds, e.g., `GET {listUrl}?{query}` and
 `PUT {saveUrl}/{$id}` — see [services.md](services.md#http-contract).
 
 ## `key` vs `Entity.name`

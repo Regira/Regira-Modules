@@ -4,13 +4,13 @@ import type { IScreen } from "../screen/screen"
 export type PageWindowInput = {
     /** the current page; `1` when left out */
     page?: number
-    /** the page size; `defaultPageSize` when it is not a number */
+    /** the page size; `defaultPageSize` when it is not a number. `0` is every row: one page */
     pageSize?: number
     /** how many items there are in all */
     count: number
     /** the button budget: how many page buttons the window shows at most */
     maxPages: number
-    /** the page size when `pageSize` is not a number; `DEFAULT_PAGESIZE` (10) when left out */
+    /** the page size when `pageSize` is not a number (`0`: every row); `DEFAULT_PAGESIZE` (10) when left out */
     defaultPageSize?: number
 }
 export type PageWindow = {
@@ -29,9 +29,11 @@ export type PageWindow = {
  * end, and none when there are no pages (or `count` is not a number).
  */
 export function pageWindow({ page: current, pageSize, count, maxPages, defaultPageSize = DEFAULT_PAGESIZE }: PageWindowInput): PageWindow {
-    const size = (!isNaN(parseInt(pageSize + "")) ? pageSize : undefined) || defaultPageSize
+    const parsed = parseInt(pageSize + "")
+    const size = isNaN(parsed) ? defaultPageSize : parsed
     const page = current || 1
-    const totalPages = Math.ceil(count / size)
+    // a page size of 0 asks for every row, which is one page (none when there are no rows)
+    const totalPages = size > 0 ? Math.ceil(count / size) : Math.min(Math.ceil(count), 1)
     const totalVisiblePages = Math.min(totalPages, maxPages)
 
     let firstPage = Math.max(page - Math.floor(totalVisiblePages / 2), 1)

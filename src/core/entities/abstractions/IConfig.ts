@@ -18,6 +18,7 @@ export interface IConfig extends Record<string, any> {
 
     /** the slice's URL path, without the leading "/": one segment ("products") or several ("admin/products") */
     routePrefix: string
+    /** sent on list/search/searchUnion only; details() needs none: the API's Details loads every registered include */
     baseQueryParams?: Record<string, unknown>
     initialQuery?: Record<string, unknown>
 
@@ -27,12 +28,16 @@ export interface IConfig extends Record<string, any> {
     icon?: string
 
     /**
-     * rows per page for overviews; 0 or unset falls back to DEFAULT_PAGESIZE (10) — unlike the preloader's pageSize 0,
-     * it never means every row: call service.list({ pageSize: 0 }) for that
+     * rows per page for the service and the overviews; unset falls back to DEFAULT_PAGESIZE (10), and `0` asks for every
+     * row (the API still caps a request at its MaxPageSize)
      */
     defaultPageSize: number
 
     api: string
+    /**
+     * the per-operation URLs; one left unset resolves off `api` when the service is made. The service keeps what it
+     * resolved to itself: this object stays as the app wrote it
+     */
     detailsUrl?: string
     listUrl?: string
     /**

@@ -69,7 +69,10 @@ export interface Regira {
     authSession: AuthSession
     /** the app-wide feedback */
     feedback: FeedbackState
-    /** auth started: the stored token was checked. Until then a page is not guarded, as no one is signed in yet */
+    /**
+     * auth started: the stored token was checked. Until then a page is not guarded, as no one is signed in yet. A
+     * component reads it as `useAuth().ready`, and re-renders when it flips
+     */
     ready: Box<boolean>
 
     /**
@@ -187,7 +190,7 @@ export function createRegira({ router, lang: langOptions, auth: authOptions }: R
             authState.authRequired.value = true
             return
         }
-        if (!routeAllows(current, authView(authState))) {
+        if (!routeAllows(current, authView(authState, ready.value))) {
             const { pathname, search, hash } = router.state.location
             // the guard runs in the router's subscription: an error there would stop the router notifying the rest
             try {
@@ -304,6 +307,11 @@ export function createRegira({ router, lang: langOptions, auth: authOptions }: R
 
 /** what a component reads of the auth state on this render */
 export interface AuthView {
+    /**
+     * auth started: the stored token was checked (`regira.ready`). Until then no one is signed in yet, so a view that
+     * shows who is signed in, or sends a visitor to sign in, waits for it
+     */
+    ready: boolean
     enabled: boolean
     setEnabled(value: boolean): void
     authData: IAuthData
@@ -331,8 +339,9 @@ export interface AuthView {
     logout(): void
 }
 
-export function authView(state: AuthState): AuthView {
+export function authView(state: AuthState, ready: boolean): AuthView {
     return {
+        ready,
         enabled: state.enabled.value,
         setEnabled: (value) => void (state.enabled.value = value),
         authData: state.authData.value,

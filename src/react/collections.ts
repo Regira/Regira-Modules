@@ -111,7 +111,10 @@ export type ListItemInputIn<T> = {
 export type ListItemInputOut<T> = {
     item: T
     handleSave(): void
-    /** toggles the row's `_deleted` mark, which the owner's save sends: an owned row is never spliced out */
+    /**
+     * toggles the row's `_deleted` mark: an owned row is never spliced out. The API knows no `_deleted`: the owner's
+     * service leaves the marked rows out of the save, and an absent row is what deletes it
+     */
     handleRemove(item: T): void
 }
 

@@ -72,8 +72,8 @@ async addAttachment(itemId: number, file: Blob): Promise<EntityAttachment> {
 }
 ```
 
-The base `prepareItem` only strips **top-level** `_`-prefixed keys — it does not filter soft-deleted
-children, so override it to drop `_deleted` attachments (and other owned rows) before save — see
+Attachments marked `_deleted` (and other owned rows) need no override: the base `insert` / `update` leave them
+out of the payload, at every depth, so the API deletes them by omission — see
 [services.md](services.md#entityservicebaset) for `prepareItem` / `processItem`.
 
 ## Upload / download UI — file fields

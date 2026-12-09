@@ -59,6 +59,23 @@ runOn(["core", "vue", "react"], "route overview", (driver) => {
             expect(page.pagingInfo()).toEqual({ page: 1, pageSize: DEFAULT_PAGESIZE })
         })
 
+        test("a URL without a page size keeps the one the view's paging started with: 0 is every row", async () => {
+            const page = (mounted = await driver.routeOverview({ url: "/tickets", searchObject: {}, pagingInfo: { page: 1, pageSize: 0 } }))
+
+            expect(page.pagingInfo()).toEqual({ page: 1, pageSize: 0 })
+
+            await page.view.call("updateOverviewRoute")
+            await page.settle()
+
+            expect(page.query().pageSize).toBe("0")
+        })
+
+        test("a page size of 0 in the URL is read back as 0", async () => {
+            const page = await overview("/tickets?pageSize=0", {})
+
+            expect(page.pagingInfo()).toEqual({ page: 1, pageSize: 0 })
+        })
+
         test("leaving for another page searches nothing", async () => {
             const page = await overview("/tickets?q=printer", new TicketSearchObject())
 

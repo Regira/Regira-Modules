@@ -10,6 +10,10 @@ export type RouteState = { name?: unknown; fullPath: string }
 export type RouteOverviewInput<SO extends ISearchObject = ISearchObject> = {
     pagingInfo: Box<IPagingInfo>
     searchObject: Box<SO>
+    /**
+     * the page size of a URL that names none; left out, the page size `pagingInfo` started with, so a view made with
+     * `defaultPageSize: 0` (every row) keeps it
+     */
     defaultPageSize?: number
     handler(): Promise<void>
     /** the current route's query */
@@ -75,7 +79,7 @@ export function isNewQuery(next: RouteState, previous: RouteState): boolean {
 export function createRouteOverview<SO extends ISearchObject = ISearchObject>({
     pagingInfo,
     searchObject,
-    defaultPageSize = DEFAULT_PAGESIZE,
+    defaultPageSize,
     handler,
     query,
     navigate,
@@ -83,6 +87,7 @@ export function createRouteOverview<SO extends ISearchObject = ISearchObject>({
     // the search object the view started with: the types a query value is read back as, also for a key a later
     // search object no longer holds
     const initial = searchObject.value
+    const pageSizeOfUrlWithout = defaultPageSize ?? pagingInfo.value?.pageSize ?? DEFAULT_PAGESIZE
     function updateOverviewRoute(resetPaging = false): void {
         if (resetPaging && pagingInfo != null) {
             pagingInfo.value = {
@@ -101,7 +106,7 @@ export function createRouteOverview<SO extends ISearchObject = ISearchObject>({
                         ...(pagingInfo.value ?? {}),
                     }).map(([key, value]) => [key, toRouteValue(value)])
                 ),
-                defaultPageSize
+                pageSizeOfUrlWithout
             )
         )
     }
@@ -114,8 +119,8 @@ export function createRouteOverview<SO extends ISearchObject = ISearchObject>({
         if (!pi.page) {
             pi.page = 1
         }
-        if ((pi.pageSize == null || isNaN(pi.pageSize)) && defaultPageSize > 0) {
-            pi.pageSize = defaultPageSize
+        if (pi.pageSize == null || isNaN(pi.pageSize)) {
+            pi.pageSize = pageSizeOfUrlWithout
         }
         if (searchObject.value != null && !(keepInitial && Object.keys(so).length === 0)) {
             searchObject.value = typeQueryValues(so, searchObject.value, initial) as SO

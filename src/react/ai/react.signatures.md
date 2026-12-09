@@ -5,7 +5,7 @@ guess — look up here first. The core types they name (`IEntity`, `IEntityServi
 `IAuthData`, …) are in [core.signatures.md](../../core/ai/core.signatures.md).
 
 The entry also re-exports, unchanged from the core: `FeedbackStatus`, `FormStates`, and the types `Box`,
-`FormFailure`, `ModalItemDefaults`, `IPoolHandler`, `IPoolCache`, `PoolCacheOptions`, `ForgotPasswordOptions` and
+`FormFailure`, `SaveResult`, `ModalItemDefaults`, `IPoolHandler`, `IPoolCache`, `PoolCacheOptions`, `ForgotPasswordOptions` and
 `RouteAccess`.
 
 ## The app: `createRegira`, the state it holds, and `AuthView`
@@ -60,7 +60,10 @@ export interface Regira {
     authSession: AuthSession
     /** the app-wide feedback */
     feedback: FeedbackState
-    /** auth started: the stored token was checked. Until then a page is not guarded, as no one is signed in yet */
+    /**
+     * auth started: the stored token was checked. Until then a page is not guarded, as no one is signed in yet. A
+     * component reads it as `useAuth().ready`, and re-renders when it flips
+     */
     ready: Box<boolean>
     /**
      * Loads the messages, and starts auth: the bearer header, a check of the stored token, the timer that checks it
@@ -85,6 +88,11 @@ export interface Regira {
 export declare function createRegira({ router, lang: langOptions, auth: authOptions }?: RegiraOptions): Regira
 /** what a component reads of the auth state on this render */
 export interface AuthView {
+    /**
+     * auth started: the stored token was checked (`regira.ready`). Until then no one is signed in yet, so a view that
+     * shows who is signed in, or sends a visitor to sign in, waits for it
+     */
+    ready: boolean
     enabled: boolean
     setEnabled(value: boolean): void
     authData: IAuthData
@@ -144,7 +152,10 @@ export interface LangView {
 }
 /** the app's language: a switch re-renders every component that uses it */
 export declare function useLang(): LangView
-/** who is signed in: re-renders on a sign-in, a sign-out, a refresh and a navigation (for `isRequired`) */
+/**
+ * who is signed in: re-renders on a sign-in, a sign-out, a refresh, a navigation (for `isRequired`) and when auth has
+ * started (`ready`)
+ */
 export declare function useAuth(): AuthView
 /** the app-wide feedback */
 export declare function useAppFeedback(): FeedbackView
@@ -169,11 +180,13 @@ export declare function useNavigateByName(): NavigateByName
 /**
  * What a route's `handle` carries: the name the Vue `createRoutes()` gives the same page (`${key}Overview`, …), and
  * who may see it. A mark of a route stands for its children until one of them says otherwise, as Vue's route meta does.
+ * The guard calls `policy` with the whole `AuthView`, so a role check is a policy too:
+ * `handle: { policy: (auth: AuthView) => auth.hasRole("Administrator") }`.
  */
-export type RouteHandle<S = AuthCheck> = RouteAccess<S> & {
+export type RouteHandle<S = AuthView> = RouteAccess<S> & {
     name?: string
 }
-/** what a route's `policy` and `permissions` are checked against: the auth state */
+/** what `routeAllows` needs of the auth it checks a route's `permissions` against; an `AuthView` has it */
 export type AuthCheck = {
     hasPermission(permission: string): boolean
 }
@@ -201,18 +214,25 @@ export type NamedRoute = {
 }
 /** the URL of a named route in `routes`; throws for a name no route has */
 export declare function pathByName(routes: Array<RouteObject>, { name, params, search, hash }: NamedRoute): string
-export type EntityRouteComponents = {
-    Overview: ComponentType
-    /** the page around the fiche and the form, rendering an `<Outlet />`; an `<Outlet />` alone when left out */
-    Details?: ComponentType
-    /** the read-only summary on `…/:id/details`; no such route when left out */
-    Fiche?: ComponentType
-    Form: ComponentType
-}
+/**
+ * The pages of a slice: with a `Form`, the overview and the details routes; without one, the overview alone, for an
+ * entity edited in a modal from its overview, which then takes no `Details` or `Fiche` either.
+ */
+export type EntityRouteComponents =
+    | {
+          Overview: ComponentType
+          /** the page around the fiche and the form, rendering an `<Outlet />`; an `<Outlet />` alone when left out */
+          Details?: ComponentType
+          /** the read-only summary on `…/:id/details`; no such route when left out */
+          Fiche?: ComponentType
+          Form: ComponentType
+      }
+    | { Overview: ComponentType; Details?: never; Fiche?: never; Form?: never }
 /**
  * An entity slice's routes, named as the Vue `createRoutes()` names them: `${key}Overview` on `/${routePrefix}`, and
  * `${key}Details` on `/${routePrefix}/:id` with `${key}Fiche` (`details`) and `${key}Form` (`edit`) below it; `:id`
- * alone goes to the form. `access` marks both routes, for the route guard.
+ * alone goes to the form. Without a `Form`, the overview route alone: the slice is edited in a modal. `access` marks
+ * the routes, for the route guard.
  */
 export declare function entityRoutes(
     config: Pick<IConfig, "key" | "routePrefix">,
@@ -291,7 +311,11 @@ export declare function useOverviewCore<T extends IEntity, SO extends ISearchObj
 export declare function useSearchView<T extends IEntity, SO extends ISearchObject = ISearchObject, F extends FeedbackSink = FeedbackView>(
     input: SearchViewIn<T, SO, F>
 ): SearchViewOut<T, SO, F>
-/** an unpaged list over the service; it fetches nothing on mount, so the view starts the first fetch */
+/**
+ * one page of the list over the service (page 1, `defaultPageSize` or 10 rows, and every row with `defaultPageSize: 0`;
+ * a `pageSize` in the search object is overwritten by the paging). It fetches nothing on mount, so the view starts the
+ * first fetch
+ */
 export declare function useListView<T extends IEntity, SO extends ISearchObject = ISearchObject, F extends FeedbackSink = FeedbackView>(
     input: ListViewIn<T, SO, F>
 ): ListViewOut<T, SO, F>
@@ -299,6 +323,7 @@ export type RouteOverviewIn<SO extends ISearchObject = ISearchObject> = {
     /** the boxes the URL is bound to: a search view's own, `useRouteOverview({ ...view.controller, handler })` */
     pagingInfo: Box<IPagingInfo>
     searchObject: Box<SO>
+    /** the page size of a URL that names none; left out, the page size `pagingInfo` started with */
     defaultPageSize?: number
     /** the search; it runs on mount and after each navigation to another query on this page */
     handler(): Promise<void>
@@ -620,7 +645,10 @@ export type ListItemInputIn<T> = {
 export type ListItemInputOut<T> = {
     item: T
     handleSave(): void
-    /** toggles the row's `_deleted` mark, which the owner's save sends: an owned row is never spliced out */
+    /**
+     * toggles the row's `_deleted` mark: an owned row is never spliced out. The API knows no `_deleted`: the owner's
+     * service leaves the marked rows out of the save, and an absent row is what deletes it
+     */
     handleRemove(item: T): void
 }
 /** one row's editor in a list */
@@ -775,7 +803,7 @@ export type PagingOut = {
 export declare function usePaging({ pagingInfo, count, maxPages, defaultPageSize, onChange }: PagingIn): PagingOut
 ```
 
-A `pageSize` that is not a number counts as `defaultPageSize`, `DEFAULT_PAGESIZE` (10) when left out. `handleChangePage` keeps one identity, reads the
+A `pageSize` that is not a number counts as `defaultPageSize`, `DEFAULT_PAGESIZE` (10) when left out, and a page size of `0` is every row, on one page. `handleChangePage` keeps one identity, reads the
 latest committed render's `pagingInfo` and `onChange`, and calls nothing once the component has unmounted.
 
 ## Feedback

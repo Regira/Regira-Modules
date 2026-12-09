@@ -5,7 +5,7 @@ import { EntityBase } from "@regira/modules/vue/entities"
 export class __Child__ extends EntityBase {
     id: number = 0 // real for existing rows; useOwnedCollection mints a negative temp id for new rows
     __parent__Id?: number // FK back to the parent (set server-side / on add)
-    _deleted?: boolean // marked-for-removal — the parent's EntityService.prepareItem drops these before save
+    _deleted?: boolean // marked-for-removal — the parent's service leaves these out of the save
 
     // TODO: replace these two placeholder scalars with your real fields — rename here AND in Overview.vue in the same pass
     description = ""

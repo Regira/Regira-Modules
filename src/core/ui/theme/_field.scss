@@ -243,6 +243,8 @@
 // ---- the suggestion panel ----
 
 .autocomplete-items {
+    z-index: var(--rg-dropdown-z, 99999);
+    overflow-y: auto;
     background-color: var(--bs-body-bg);
     border: var(--bs-border-width) solid var(--rg-accent-border);
     border-radius: var(--rg-radius);

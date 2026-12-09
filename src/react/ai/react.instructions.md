@@ -17,13 +17,55 @@ has no UI kit, no scaffold and no ejectable skins: an app renders what the hooks
   router has; `usePaging` reads `useLocation` / `useHref`, so it renders inside a router.
 - Import from `@regira/modules/react` and `@regira/modules/core` only — never a `vue/*` entry.
 
+### The tested set
+
+The library is tested against this set: an app on it type-checks with `skipLibCheck` off and builds with Vite. `axios`
+and `date-fns` are peers too; `vue`, `vue-router` and `pinia` stay out.
+
+```json
+"dependencies": {
+    "@regira/modules": "^6.7.0",
+    "axios": "^1.16.1",
+    "date-fns": "^4.1.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router": "^8.5.3"
+},
+"devDependencies": {
+    "typescript": "^6.0.3",
+    "vite": "^8.3.4",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0"
+}
+```
+
+`tsconfig.json` `compilerOptions` (`moduleResolution: "bundler"` reads the package's `exports` subpaths):
+
+```json
+{
+    "target": "ES2020",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2020", "DOM", "DOM.Iterable"],
+    "strict": true,
+    "noEmit": true,
+    "isolatedModules": true
+}
+```
+
+An app builds on Vite's defaults, with no `vite.config.ts`. JSX needs `"jsx": "react-jsx"` in `compilerOptions`;
+Vite builds it without a config. `@vitejs/plugin-react` adds Fast Refresh in dev and is not part of the tested set.
+
 ## The app
 
 1. Make the router, then `const regira = createRegira({ router, lang, auth })`, once, outside React.
 2. `await regira.start()` — loads the messages; with `auth`, the bearer header, a check of the stored token, the token
    timer, the route guard and the 401 interceptor, in the Vue plugin's order. Rendering first is fine. With the guard
    on, it rejects when the router has no route named `forbidden` (or `auth.forbiddenRoute`): add one,
-   `handle: { name: "forbidden", allowAnonymous: true }`.
+   `handle: { name: "forbidden", allowAnonymous: true }`. An anonymous visitor on a protected page is not redirected:
+   the guard only sets `useAuth().authRequired`, and the app renders its sign-in prompt from it (example _Sign-in
+   prompt_). `useAuth().ready` turns true once the stored token was checked: a view that shows who is signed in
+   renders nothing for it before then, and re-renders when it flips.
 3. Render `h(RegiraProvider, { regira })`: it renders the router. Every hook needs it above; `useRegira()` hands a
    component the regira.
 
@@ -36,7 +78,9 @@ that arrived while hidden. `regira.dispose()` undoes `start()`, the axios interc
 
 `{ path, Component, handle: { name: "ProductForm", allowAnonymous?, permissions?, policy? } }`. Use
 `entityRoutes(config, { Overview, Details?, Fiche?, Form }, access?)` for a slice: it names `${key}Overview`,
-`${key}Details`, `${key}Fiche`, `${key}Form` as the Vue `createRoutes()` does. Navigate by name with
+`${key}Details`, `${key}Fiche`, `${key}Form` as the Vue `createRoutes()` does. A slice edited in a modal from its
+overview passes no `Form` (and so no `Details` or `Fiche`): `entityRoutes(config, { Overview })` gives the overview route
+alone. Navigate by name with
 `useNavigateByName()({ name, params, search, hash })`; build a URL with `regira.pathByName(…)`. The guard sends a
 signed-in user the route refuses to the route named `forbidden` (`auth.forbiddenRoute`), so the app needs one, marked
 `allowAnonymous`. A name is read from the route's own `handle`, never from what `lazy` returns: a code-split page
@@ -83,7 +127,7 @@ returns the page buttons (`pages`, `page`, `totalPages`, `firstPage`, `lastPage`
 default 9, halved below the sm breakpoint and following the viewport), `pagedHref(p)` — the current location with
 `page=p` (page 1 drops it, the rest of the query stays, the hash goes) — and `handleChangePage(p)`, which calls
 `onChange` once with `{ ...pagingInfo, page: p }`. A `pageSize` that is not a number counts as `defaultPageSize` —
-pass the one the search view uses — or 10 when left out.
+pass the one the search view uses — or 10 when left out; a page size of `0` is every row, on one page.
 Wire `onChange` to `view.setPagingInfo` and then search: `updateOverviewRoute()` on a page with its search in the URL,
 or `view.searchHandler()`. It needs a router above it (it reads `useLocation`), and renders no buttons: the app does.
 
@@ -99,10 +143,11 @@ drops the class (`$id`, `$title`, getters stop answering; `requireId` throws) an
 `useSearchView` / `useListView` fetch nothing on mount. Start the first fetch with `useRouteOverview` (search in the
 URL) or `useOnAuthenticated(() => view.searchHandler())` — not both, and not an extra `useEffect` beside them.
 `useDetails` loads on mount and when `:id` moves on the same page; not fetched yet is `!isLoaded`, not found
-`isLoaded && !item` (`isLoading` is a request in flight). Under StrictMode a hand-written `useEffect` fetch runs twice
-in development; "newest wins" keeps the result right. A hook whose component has unmounted drops an answer that
-arrives later: a view reports nothing to a `feedback` it was given, and a form reports the outcome to its `feedback`
-but calls no callback and does not navigate.
+`isLoaded && !item` (`isLoading` is a request in flight). A details answer, and a save's, already carry what the API's
+Details loads (every registered include): no `includes` needed. Under StrictMode a hand-written `useEffect` fetch runs
+twice in development; "newest wins" keeps the result right. A hook whose component has unmounted drops an answer that
+arrives later: a view reports nothing to a `feedback` it was given, and a form reports the outcome to its `feedback` but
+calls no callback and does not navigate.
 
 ## A details page's route and the online state
 
