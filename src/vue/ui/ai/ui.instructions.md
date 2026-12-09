@@ -250,7 +250,9 @@ it before writing a new component.
   display text split around the match (`{ text, match }[]`), so a custom result (two lines, an avatar) keeps the
   highlight. The `footer` slot, given `{ q, items, close }`, adds a row under the results that stays in view: actions
   on the typed text, such as "Create '…'" or "Browse all". Call `close()` before acting; the panel stays open on a
-  search that found nothing, so the footer is reachable then too.
+  search that found nothing, so the footer is reachable then too. The panel is on `<body>`, out of Tab's reach (a
+  modal keeps Tab inside the dialog), so footer actions are mouse and touch shortcuts: keep a focusable equivalent
+  beside the input (the scaffold's InputSelector has its new-row and browse buttons).
 - **`Autocomplete`'s panel lines up with the field, not the input.** It is at least as wide as the closest `.rg-anchor`
   around the input, else the closest `.input-group`, else the input. A field holding more than the input group (chips
   plus the input that adds the next one) carries `rg-anchor`.

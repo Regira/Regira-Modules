@@ -50,6 +50,20 @@
 
 // ---- the entity list: Bootstrap rows drawn as a table ----
 
+// the containment style.css also gives the list (no gutter bleed, cells that may shrink so text-truncate clips),
+// repeated so the theme stands alone
+.entity-list {
+    > .row {
+        margin-inline: 0;
+    }
+    [class*="col"] {
+        min-width: 0;
+    }
+}
+.entity-list__header,
+.entity-list__row {
+    border-bottom: var(--bs-border-width) solid var(--rg-surface-border);
+}
 .entity-list__header {
     font-size: 0.75rem;
     font-weight: 600;

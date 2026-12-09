@@ -1,7 +1,9 @@
 // The theme's tokens. Every one falls back to a Bootstrap 5.3 variable or a neutral value, so the theme follows the app's
 // Bootstrap theme — `data-bs-theme="dark"` included — and an app re-tunes it by overriding a token in its own theme.scss,
 // which loads after this file. `--rg-accent` and `--rg-accent-bg` are the library's own tokens (style.css declares them
-// too); they are repeated here so that the theme also works in an app that loads no style.css (a React app).
+// too); they are repeated here, like the structural rules the partials repeat from style.css (a chip's box, the list's
+// containment and row borders, the suggestion footer's stickiness), so that the theme also works in an app that loads
+// no style.css (a React app).
 :root {
     --rg-accent: var(--bs-primary, #0d6efd);
     --rg-accent-bg: color-mix(in srgb, var(--rg-accent) 8%, transparent);

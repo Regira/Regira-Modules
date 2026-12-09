@@ -815,6 +815,22 @@ describe("generated InputSelector — create and browse", () => {
         expect(opened).toEqual([{ browse: "acm" }])
     })
 
+    test("Create is not offered while a row is selected: the button before the search edits that row", async () => {
+        // the panel opens on a selection too (↓ with confirm-selection, a double click), with the row's title as q
+        const state = reactive({ id: 5, model: { id: 5, $title: "Row 5" } })
+        mount(state)
+        await flush()
+
+        expect(picker.canCreate).toBe(false)
+        expect(picker.canBrowse).toBe(true)
+
+        state.model = undefined
+        state.id = undefined
+        await flush()
+
+        expect(picker.canCreate).toBe(true)
+    })
+
     test("a read-only control offers neither", async () => {
         mount(reactive({ id: 5, model: { id: 5, $title: "Row 5" } }), { readonly: true })
         await flush()

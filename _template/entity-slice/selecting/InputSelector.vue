@@ -53,7 +53,9 @@
         </slot>
         <slot>
             <!-- the suggestions offer "Create '…'" and "Browse all": each needs the button it opens, so a slot that
-                 replaces that button turns its offer off -->
+                 replaces that button turns its offer off. Create only while nothing is selected: the button before the
+                 search edits the selected row then, and the panel can open on a selection (↓, a double click). Both
+                 are shortcuts — that button and the browse button reach the same from the keyboard. -->
             <Autocomplete
                 class="form-control"
                 v-model="item"
@@ -61,7 +63,7 @@
                 :readonly="readonly"
                 :placeholder="placeholder"
                 :confirm-selection="confirmSelection"
-                :can-create="canEdit && !readonly && !$slots.prepend"
+                :can-create="canEdit && !readonly && !$slots.prepend && item == null"
                 :can-browse="!readonly && !$slots.append"
                 @select="handleSelect"
                 @create="handleCreate"
@@ -151,8 +153,8 @@ function handleSelect(selected?: Entity) {
     }
 }
 
-// "Create '…'" opens the form on a new row that holds the typed text; saving it selects it. Typing has cleared the
-// selection by then, so the button before the search is the "new" one.
+// "Create '…'" opens the form on a new row that holds the typed text; saving it selects it. It is offered only while
+// nothing is selected, so the button before the search is the "new" one.
 const formButton = ref<InstanceType<typeof FormModalButton>>()
 const createDefaults = ref<Record<string, any>>()
 async function handleCreate(q: string) {

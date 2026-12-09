@@ -53,8 +53,10 @@ chips inside the border, two-line suggestions with a footer, modals that go full
 buttons as a sticky footer, and touch-sized controls under a coarse pointer. Light and dark follow `data-bs-theme`.
 
 It contains no framework code — a Vue app, a React app and plain markup use the same file — and it restyles only
-through Bootstrap's CSS variables and the class hooks in L1, never `!important`, so everything in it is overridable
-from `theme.scss`. Without it the same markup renders as plain Bootstrap. Its tokens, on `:root`:
+through Bootstrap's CSS variables and the class hooks in L1 — no `!important` except a phone modal's `min-height`, which
+overrides `DefaultModal`'s inline style — so everything in it is overridable
+from `theme.scss`. It also carries the structural rules it builds on, so it works without `style.css` too. Without it
+the same markup renders as plain Bootstrap. Its tokens, on `:root`:
 
 | Token                 | Default                                         | Used by                                                   |
 | --------------------- | ----------------------------------------------- | --------------------------------------------------------- |
@@ -65,7 +67,7 @@ from `theme.scss`. Without it the same markup renders as plain Bootstrap. Its to
 | `--rg-radius`         | `0.5rem`                                        | controls and buttons (also sets `--bs-border-radius`)     |
 | `--rg-surface-radius` | `0.75rem`                                       | surfaces and modals (also sets `--bs-border-radius-lg`)   |
 | `--rg-surface-bg`     | `var(--bs-body-bg)`                             | `.rg-surface`                                             |
-| `--rg-surface-border` | `var(--bs-border-color-translucent)`            | surfaces, fields, dividers                                |
+| `--rg-surface-border` | `var(--bs-border-color)`                        | surfaces, fields, dividers                                |
 | `--rg-surface-shadow` | a 1–3 px soft shadow                            | `.rg-surface`                                             |
 | `--rg-overlay-shadow` | a large soft shadow                             | modals, the suggestion panel                              |
 | `--rg-page-bg`        | `var(--bs-tertiary-bg)`                         | `body`                                                    |

@@ -65,6 +65,16 @@
         border-radius: calc(var(--rg-radius) * 0.75);
     }
 }
+// Bootstrap squares an input-group child's inner corners and pulls it 1px left with selectors of (0,6,0) and (0,7,0)
+// (`.input-group:not(.has-validation) > :not(:last-child):not(…)…`). These repeat its own `:not()` chain to outrank it
+// without `!important`, so the lead keeps its round corners and the actions stay where `margin-left: auto` puts them.
+.rg-field.input-group:not(.has-validation) > .btn.rg-field__lead:not(:last-child):not(.dropdown-toggle):not(.dropdown-menu):not(.form-floating) {
+    border-radius: calc(var(--rg-radius) * 0.75);
+}
+.rg-field.input-group
+    > .rg-field__actions:not(:first-child):not(.dropdown-menu):not(.valid-tooltip):not(.valid-feedback):not(.invalid-tooltip):not(.invalid-feedback) {
+    margin-left: auto;
+}
 .rg-field__actions {
     display: flex;
     align-items: center;
@@ -118,6 +128,7 @@
 
     > .rg-field {
         flex: 1 1 10rem;
+        width: auto;
         min-width: 8rem;
         min-height: calc(var(--rg-control-height) - 0.5rem);
         padding: 0;
@@ -127,20 +138,22 @@
     > .rg-field:focus-within {
         box-shadow: none;
     }
-    > .rg-field > .rg-field__lead {
-        display: none;
-    }
 }
 
 // ---- chips ----
 
 .rg-chip {
+    // the structure style.css also gives a chip, repeated so the theme stands alone (an app without style.css)
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    white-space: nowrap;
+    border: var(--bs-border-width) solid var(--rg-surface-border);
     gap: 0.375rem;
     padding: 0.125rem 0.125rem 0.125rem 0.25rem;
     font-size: 0.875rem;
     line-height: 1.5;
     background-color: var(--bs-tertiary-bg);
-    border-color: var(--rg-surface-border);
     border-radius: 50rem;
 
     > .btn {
@@ -185,7 +198,7 @@
     }
     &.is-deleted {
         color: var(--bs-danger-text-emphasis);
-        background-color: var(--bs-danger-bg-subtle);
+        background-color: var(--rg-deleted-bg, var(--bs-danger-bg-subtle));
         border-color: var(--bs-danger-border-subtle);
 
         .rg-chip__remove {
@@ -198,6 +211,12 @@
         border-style: dashed;
         border-color: var(--rg-accent-border);
     }
+}
+
+.rg-chip__title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 // ---- a read-only value: text and links, no field ----
@@ -270,6 +289,10 @@
     color: var(--rg-muted);
 }
 .rg-autocomplete__footer {
+    position: sticky;
+    bottom: 0;
+    background-color: var(--bs-body-bg);
+    border-top: var(--bs-border-width) solid var(--rg-surface-border);
     display: flex;
     flex-wrap: wrap;
     align-items: center;
