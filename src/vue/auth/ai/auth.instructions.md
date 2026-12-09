@@ -416,9 +416,12 @@ components and composables exist for all of it — use them instead of hand-roll
 - **Gate `LoginModal` with `v-if="showLogin"`** (the canonical `App.vue` does): unmounting removes the
   mask and dialog atomically. Keeping it mounted and toggling visibility can strand the leave-transition,
   leaving an invisible full-screen mask that swallows every click.
-- `useLoginForm(props, emit)` → `{ username, password, failed, signingIn, isLockedOut, isNotAllowed, handleSubmit, handleForgotPassword }`.
+- `useLoginForm(props, emit)` → `{ username, password, failed, signingIn, isLockedOut, isNotAllowed, failedStatus, handleSubmit, handleForgotPassword }`.
   `isLockedOut` and `isNotAllowed` mirror the `401` body of the last attempt; `isNotAllowed` is a right password on
   an account that is not confirmed yet, and the stock `LoginForm` then asks the user to follow the mailed link.
+  `failedStatus` is the last failed attempt's HTTP status (`undefined` when the request got no answer). The stock
+  `LoginForm` has no text for a status; a rate limit (`429`) is the app's own wording, in its own form:
+  `failed && failedStatus === 429`.
 - `useForgotPasswordForm(props, emit, { siteUrl })` → `{ username, isLoading, isFormValid, isSuccess, handleSubmit }`.
 - `useChangePasswordForm(emit)` / `useResetPasswordForm({ token }, emit)` → password fields + match/validity
   state + `handleSubmit` (see [auth.signatures.md](auth.signatures.md)).

@@ -23,7 +23,11 @@ afterEach(() => {
 
 runOn(["core", "vue", "react"], "details", (driver) => {
     const page = async (service, id) => (mounted = await driver.details({ service, id }))
-    const quiet = () => vi.spyOn(console, "error").mockImplementation(() => {})
+    /** silences what a failed load logs: an error, or a warning for a 403/404 */
+    const quiet = () => {
+        vi.spyOn(console, "warn").mockImplementation(() => {})
+        return vi.spyOn(console, "error").mockImplementation(() => {})
+    }
 
     describe("feedback", () => {
         test("a failed load reports it", async () => {
@@ -44,6 +48,26 @@ runOn(["core", "vue", "react"], "details", (driver) => {
             await flush()
 
             expect(view.read("feedback.message")).toBe(`Fetching item #7 failed: ${reason}`)
+        })
+
+        test("a 404 logs a warning, and a server error an error", async () => {
+            const error = quiet()
+            const warn = vi.mocked(console.warn)
+            const notFound = { response: { status: 404 } }
+            const serverError = { response: { status: 500 } }
+            let failure = notFound
+            const { view } = await page(makeService(() => Promise.reject(failure)))
+            await flush()
+
+            expect(warn).toHaveBeenCalledWith("Fetching details failed for #7", expect.objectContaining({ ex: notFound }))
+            expect(error).not.toHaveBeenCalled()
+
+            warn.mockClear()
+            failure = serverError
+            await view.call("load")
+
+            expect(error).toHaveBeenCalledWith("Fetching details failed for #7", expect.objectContaining({ ex: serverError }))
+            expect(warn).not.toHaveBeenCalled()
         })
 
         test("a successful retry clears the previous failure", async () => {

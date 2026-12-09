@@ -834,6 +834,8 @@ export type LoginFormOut = {
     isLockedOut: boolean
     /** the password was right but the account (or its e-mail/phone) is not confirmed yet */
     isNotAllowed: boolean
+    /** the HTTP status of the last failed sign-in (401, 429, …); `undefined` before a failure and after one without a response */
+    failedStatus: number | undefined
     handleSubmit(): Promise<void>
     handleForgotPassword(): void
 }
@@ -894,6 +896,10 @@ export type ResetPasswordFormOut = {
 }
 export declare function useResetPasswordForm(input: ResetPasswordFormIn): ResetPasswordFormOut
 ```
+
+`useLoginForm`'s `isLockedOut` and `isNotAllowed` read the `401` body of the last attempt; `failedStatus` is that
+attempt's HTTP status, and `undefined` when the request got no answer. The hook has no text for any status: a rate
+limit (`429`) reads as `failed` with `failedStatus === 429`, and its message is the app's own wording.
 
 ## Autocomplete
 

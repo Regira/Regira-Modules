@@ -63,6 +63,8 @@ export function useLoginForm(props: LoginFormProps, emit: LoginFormEmits) {
         isLockedOut: form.isLockedOut as Ref<boolean>,
         /** the password was right but the account (or its e-mail/phone) is not confirmed yet */
         isNotAllowed: form.isNotAllowed as Ref<boolean>,
+        /** the HTTP status of the last failed sign-in (401, 429, …); `undefined` before a failure and after one without a response */
+        failedStatus: form.failedStatus as Ref<number | undefined>,
 
         handleSubmit: form.handleSubmit,
         handleForgotPassword: form.handleForgotPassword,
