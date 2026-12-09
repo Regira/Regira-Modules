@@ -341,15 +341,15 @@ export function load(icons: Record<string, string> | Array<Array<string>>): void
 // <Icon :name="config.key" /> and Tab.create({ icon: "Intervention" }) name an entity's icon.
 // Registered keys, source "bs" (the default; "fa" defines a smaller subset):
 //   address, admin, alert, attachment, ban, bank, birthday, box, boxes, building, calendar, cancel, car, chat,
-//   chatLeft, chatRight, check, checked, clear, client, clone, close, closeSq, code, collapse, collection,
-//   columns, connect, contact, copy, country, csv, dashboard, date, delete, details, docTable, docx, down,
-//   download, edit, email, error, euro, exit, expand, export, fiche, file, filter, folder, form, from, git, globe,
-//   home, import, info, internet, invoice, ip, key, language, list, locked, look, mail, manage, map, markdown,
-//   maximize, message, minimize, minus, mobilePhone, move, multiline, new, notes, noUser, pay, pdf, people,
-//   peppol, phone, popOut, question, receipt, report, restore, save, search, security, select, selected, settings,
-//   sidebarLeft, sidebarRight, singleline, statistics, submit, tag, tenant, times, timespan, title, to, today,
-//   tools, transport, tree, truck, unchecked, unlocked, up, upload, user, vCard, warning, website, wrench, xlsx,
-//   xml, zip
+//   chatLeft, chatRight, check, checked, clear, client, clone, close, closeSq, code, collapse, collection, columns,
+//   connect, contact, copy, country, csv, dashboard, date, delete, details, docTable, docx, down, download, edit,
+//   email, error, euro, exit, expand, export, fiche, file, filter, folder, folderNew, folderOpen, form, from, git,
+//   globe, home, import, info, internet, invoice, ip, key, language, list, locked, look, mail, manage, map,
+//   markdown, maximize, message, minimize, minus, mobilePhone, move, multiline, new, notes, noUser, pay, pdf,
+//   people, peppol, phone, popOut, question, receipt, report, restore, save, search, security, select, selected,
+//   settings, sidebarLeft, sidebarRight, singleline, statistics, submit, tag, tenant, times, timespan, title, to,
+//   today, tools, transport, tree, truck, unchecked, unlocked, up, upload, user, vCard, warning, website, wrench,
+//   xlsx, xml, zip
 ```
 
 ## Screen

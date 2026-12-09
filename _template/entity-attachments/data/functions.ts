@@ -133,12 +133,13 @@ export async function insertWithAttachments<T extends { id: number; attachments?
         attachments.forEach((x) => delete x.attachment?._file) // uploaded: drop the staged file (its preview URL goes on the next re-map)
         // the file upload carries no order — the follow-up parent update sends the array in display order
         // and the server assigns SortOrder from position (saveAll assigned the ids, so the Related() sync
-        // updates instead of re-inserting). It only conveys order, so it must never invalidate the
-        // completed insert: a "failed" insert would make the user resubmit and create a duplicate record.
+        // updates instead of re-inserting); it also states each new file's name (saveAll set newFileName).
+        // It only conveys order and names, so it must never invalidate the completed insert: a "failed"
+        // insert would make the user resubmit and create a duplicate record.
         try {
             return (await update(saved)) ?? saved
         } catch (ex) {
-            console.warn("attachment order could not be persisted — saving the record again will retry it", { ex })
+            console.warn("attachment order and names could not be persisted — saving the record again will retry it", { ex })
             return saved
         }
     } finally {
@@ -169,9 +170,15 @@ async function saveAll(api: string, item: { id: number; attachments?: Array<Enti
                     ? await useAxios().upload(`${api}/${item.id}/files/${x.id}`, [x.attachment!._file!], { method: "PUT" })
                     : await useAxios().upload(`${api}/${item.id}/files`, [x.attachment!._file!])
             Object.assign(x, { id: saved.id, objectId: saved.objectId, attachmentId: saved.attachmentId })
+            // the owner's PUT that follows states the name again — a folder in it (`contracts/nda.pdf`) then does not
+            // depend on the browser sending a "/" in a multipart file name untouched
+            if (name) x.newFileName = name
         })
     )
 }
+// Saves under the row's current name (a stored row's edited newFileName), without its folder: a browser turns the "/"
+// of a path into "_" in a download's name.
 export async function download(item: Entity) {
-    await saveAs(item.attachment?._file ?? (await useAxios().getFile(item.uri!)), item.fileName)
+    const name = (item.id > 0 ? item.newFileName || item.fileName : item.fileName)?.split(/[\\/]/).pop()
+    await saveAs(item.attachment?._file ?? (await useAxios().getFile(item.uri!)), name)
 }

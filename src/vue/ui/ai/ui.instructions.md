@@ -181,10 +181,10 @@ it before writing a new component.
   everywhere one is accepted.
 - **The registered keys are a fixed list — an unregistered one renders nothing** (with a console warning,
   easily lost in a busy log). Every `bs` key is listed in `ui.signatures` → _Icons_; the installed type
-  declarations carry both sets (`node_modules/@regira/modules/dist/vue/ui/icons/bootstrap-icons.d.ts`, 124, and
-  `fontawesome-icons.d.ts`, 57) — pick from a list rather than guessing a plausible name, or pass the raw
+  declarations carry both sets (`node_modules/@regira/modules/dist/vue/ui/icons/bootstrap-icons.d.ts`, 126, and
+  `fontawesome-icons.d.ts`, 67) — pick from a list rather than guessing a plausible name, or pass the raw
   class. The `fa` set is a **subset with different coverage**, not a mirror — `admin`, `calendar`, `settings`,
-  `tag`, `list` and ~60 more exist only under `bs`, and `iconPlugin({ source: "fa" })` re-seeds the shared map,
+  `tag`, `list` and 54 more exist only under `bs`, and `iconPlugin({ source: "fa" })` re-seeds the shared map,
   so switching source silently blanks every key the `fa` set does not define. Register your own with
   `iconPlugin`'s `icons` option instead of adding a raw class per call site.
 - **An icon-only button has no name of its own.** The glyph is `aria-hidden`, so an `IconButton`, a

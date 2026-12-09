@@ -19,8 +19,9 @@ class Vehicle extends EntityBase {
 
 A file is a `Blob`; an attachment wraps one. The `entity-attachments` module exports the helpers that turn
 files into savable attachments and round-trip them with the host (`createEntity`, `useEntityAttachments`,
-`insertWithAttachments`, `updateWithAttachments`, `download`) plus the reusable `Overview` component (imported as
-`EntityAttachments`) and the model `Entity` (imported as `EntityAttachment`).
+`insertWithAttachments`, `updateWithAttachments`, `download`) plus two views of the same rows — the reusable `Overview`
+list (imported as `EntityAttachments`) and the `FileManager` (folders) — and the model `Entity` (imported as
+`EntityAttachment`).
 
 ## The attachment service
 
@@ -95,6 +96,28 @@ host's save: a stored row `PUT`s it to `{api}/{id}/files/{linkId}`, then the hos
 name, which follows the new file until the user edits it. The file goes out before the host's `PUT`, so when the API
 refuses that `PUT` the file is already stored, as an added file would be, and discarding the form does not restore the
 old one. When the API refuses the file's own upload, nothing is stored and the host's `PUT` is not sent.
+
+### Files in folders
+
+The slice also exports `FileManager`, which shows the same rows as folders: browse, create, rename and move folders,
+move and rename files, upload into a folder (drop on the pane or on a folder row), delete and restore. Swap the tag
+in the files tab — it binds the same array and is saved by the same overrides:
+
+```html
+<FileManager v-model="item.attachments" :readonly="readonly" />
+```
+
+A file's folder is part of its name: the API stores `contracts/2026/nda.pdf` as the file name, and a new name
+re-files it without touching the stored bytes. The folders are derived from those paths, so there is no folder record
+and no API change. Two consequences: a folder created in the form and still empty at the save is not stored, and a
+move or a folder rename is a name change on every row it touches, sent by the host's `PUT` like any rename. Paths stay
+unique (a collision becomes `nda (2).pdf`), names compare without regard to case, and a change that would make a path
+longer than 256 characters — the API's limit, folders included — is refused. The file manager never reorders the rows,
+so keep the list view where the order matters (a product's main picture first).
+
+The view uses the library's class contract (`rg-surface`, `entity-list__row`, `rg-avatar`, `is-deleted`), so it takes
+the look of `@regira/modules/theme.css` when the app loads it. Its icons — `folder`, `folderOpen`, `folderNew`, the
+file types, `restore` — are registered in both icon sets.
 
 ## Download URLs
 

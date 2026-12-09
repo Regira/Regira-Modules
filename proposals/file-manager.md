@@ -2,7 +2,12 @@
 
 As of 2026-12-08. Sources: `Regira-Modules`, branch `wip` at `7744465` (6.7.0, unreleased): `_template/entity-attachments/`, `_template/scaffold.mjs`, `scripts/build-entity-template.mjs`, `src/vue/entities/ai/` and `docs/`, `src/vue/ui`, `src/core/http`, `__tests__/template/`; and the back end, `Regira-Packages` at `2aff410` (release 6.6.3): `src/Common.Entities/Attachments`, `src/Common.Entities/Mapping/Models`, `src/Entities.EFcore/Attachments`, `src/Entities.Web/Attachments`, `src/Entities.Mediator/Handlers/AttachmentHandlers.cs`. Nothing was run against a live API; the two points that need that are listed under *Risks*.
 
-**Status: proposal, nothing implemented. Four decisions are open (see *Decisions*).**
+**Status: Phase 1 implemented in 6.7.0, with the recommended option taken for each decision: beside the list, the
+path logic in the slice (`data/paths.ts`), empty folders form-only, and a second guide,
+`entities.filemanager.template.md`. The view renders the class contract of `theme.css` (`rg-surface`,
+`entity-list__row`, `rg-avatar`, `is-deleted`) instead of a scoped style block with `rg-file-manager` classes, so it
+mints no class of its own. Step 9, the manual pass against a real API, is still to do. Phases 2 and 3 are not
+started.**
 
 ## Recommendation
 

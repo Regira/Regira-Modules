@@ -7,6 +7,22 @@ heading.
 
 ## Unreleased
 
+- `_template`: New: the attachments slice's `FileManager` shows an entity's files as folders — browse, create, rename
+  and move folders, move and rename files, upload into a folder (drop on the pane, a folder row or a breadcrumb), and
+  delete or restore a folder with every file in it. A file's folder is part of its name (`contracts/2026/nda.pdf`), so
+  it needs no API change, and it binds the same `v-model`, stages the same way and is saved by the same overrides as
+  the list: `<FileManager v-model="item.attachments" :readonly="readonly" />`. Paths stay unique (`nda (2).pdf`),
+  names compare without regard to case, and a change past the API's 256 characters is refused. It renders the
+  `theme.css` class contract. Its source is the new guide `entities.filemanager.template.md`; the shell seeds its
+  texts. An app that scaffolded the slice before gets it with `scaffold.mjs --attachments --force`, which also
+  rewrites `data/Entity.ts` — or by copying `data/paths.ts`, `explorer/**`, the `FileManager` export in `index.ts`
+  and `saveAll` in `data/functions.ts`.
+- `_template`: the attachments slice's save also sets an uploaded file's `newFileName` to its name, so the owner's
+  `PUT` that follows states it again — a folder in the name no longer depends on the browser sending a `/` in a
+  multipart file name. Its `download` saves a file under its current name (a renamed file's new one), without the
+  folder; it used the name as last stored.
+- `vue/ui`: new icon keys `folderOpen` and `folderNew` in both sets; the Font Awesome set adds `folder`, `restore`,
+  `pdf`, `docx`, `xlsx`, `zip`, `csv` and `xml`, which the Bootstrap set already had.
 - New: `@regira/modules/theme.css`, an opt-in finished look over Bootstrap 5 for the entity views and modals — a
   tinted page with lists and forms on white surfaces, every selector one field with its actions and chips inside the
   border, two-line suggestions, full-screen modals on phones with a modal form's buttons as a sticky footer, and

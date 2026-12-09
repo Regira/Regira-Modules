@@ -89,7 +89,8 @@ guide → Install: a hand-written `index.html` would be kept, and one without th
 ## Attachments (`--attachments`)
 
 `entity-attachments/` is the shared offline file slice — an add / rename / replace / remove list plus a drop zone
-(`useOwnedCollection` over `EntityAttachment` rows), committed on the parent's save. Scaffold it once per
+(`useEntityAttachments` over `EntityAttachment` rows), committed on the parent's save — and `explorer/`, the
+`FileManager`, which shows the same rows as folders (a file's folder is part of its name). Scaffold it once per
 app — naming an entity does that and wires the slice up in one go:
 
 ```bash
@@ -102,9 +103,10 @@ Into a slice it generates, it writes the `attachments?: Array<EntityAttachment>`
 the user removed actually disappear on save, and it is the step that gets missed by hand. Against a slice
 that already exists it prints those edits instead, since those files are yours.
 
-Left to you either way: the `<EntityAttachments>` tab in the form — ⚠️ it renders its **own**
-`FormSection`, so it goes in a tab or beside the form's section, never inside one — the `files` /
-`addNewFile(s)` / `replaceFile` translations, and the back-end registration (`WithAttachments` + `HasAttachments<>`).
+Left to you either way: the `<EntityAttachments>` (list) or `<FileManager>` (folders) tab in the form — ⚠️ either
+renders its **own** `FormSection`, so it goes in a tab or beside the form's section, never inside one — the
+translations (the shell seeds `files` / `addNewFile(s)` / `replaceFile` and the file manager's keys; an older shell
+lacks the latter), and the back-end registration (`WithAttachments` + `HasAttachments<>`).
 `setup.ts` needs no change: the helpers upload through `useAxios()`.
 
 ## Ejected UI skins (`--ui <Component>`)

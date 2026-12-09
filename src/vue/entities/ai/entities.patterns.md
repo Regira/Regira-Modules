@@ -1142,6 +1142,21 @@ override toEntity(item: object): Owner {
 <!-- import { Overview as EntityAttachments } from "../../entity-attachments" -->
 ```
 
+**Files in folders — the slice's `FileManager`.** The API stores a file's client name as a path
+(`contracts/2026/nda.pdf`), and writing another name re-files it, so folders need no API change: the slice's
+`FileManager` derives the folder tree from the rows' paths and turns browse, create, rename and move into edits of
+`newFileName` / `fileName`. It binds the same `v-model`, stages the same way and is saved by the same overrides, so a
+host switches by changing the tag:
+
+```vue
+<template #files><FileManager v-model="item.attachments" :readonly="readonly" /></template>
+<!-- import { FileManager } from "../../entity-attachments" -->
+```
+
+Keep the list for a few ordered pictures (it owns drag-to-reorder; the file manager never reorders). An empty
+folder lives in the form only, until a file lands in it. Its rules (unique paths, case-insensitive names, the
+256-character limit) and source: [entities.filemanager.template.md](entities.filemanager.template.md).
+
 ### Files in the creating request
 
 The flush helpers save the owner first and upload each file after it, so a new owner with files is several

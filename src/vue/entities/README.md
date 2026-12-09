@@ -91,5 +91,5 @@ Also required at runtime but not Regira modules: **Pinia** (stores) and **vue-ro
 3. [Config](docs/config.md) — `IConfig` fields, URL derivation, descriptors
 4. [Views](docs/views.md) — overview, details, form, filter composables
 5. [Built-in features](docs/built-in-features.md) — pooling, preloading, navigation, trees, utilities
-6. [Attachments](docs/attachments.md) — file upload/download UI: the attachment service, file fields, download URLs
+6. [Attachments](docs/attachments.md) — file upload/download UI: the attachment service, the list and the file manager (folders), download URLs
 7. [Checklist](docs/checklist.md) — add a new entity, step by step

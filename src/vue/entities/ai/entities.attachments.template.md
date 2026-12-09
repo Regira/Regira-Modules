@@ -35,6 +35,12 @@ attempted, discarding the form's changes undoes a replace. A save uploads the fi
 the API refuses that `PUT` (a validation error on an owner field), the stored file is already replaced and discarding
 the form does not restore it — the same holds for an added file, which is stored before that `PUT` too.
 
+**Two views of the same rows.** `Overview` (below) is a list: the tool for a few ordered pictures, with
+drag-to-reorder. `FileManager` shows the files as **folders** — a file's folder is part of its name
+(`contracts/2026/nda.pdf`) — with create, rename and move of folders and upload into one; its source and rules are in
+[entities.filemanager.template.md](entities.filemanager.template.md). Both bind `v-model="item.attachments"`, stage the
+same way and are saved by the same helpers, so a host picks one by its tag in the form tab.
+
 > **Shared slice — no per-entity tokens.** Unlike an entity slice, this is copied verbatim (one folder per
 > app). You do not customize its files; you customize which entities _use_ it (the 3-line host wiring below).
 > The one exception is an extra field on the link (a featured flag or a caption, on the API's derived link DTO): add
@@ -253,12 +259,13 @@ export async function insertWithAttachments<T extends { id: number; attachments?
         attachments.forEach((x) => delete x.attachment?._file) // uploaded: drop the staged file (its preview URL goes on the next re-map)
         // the file upload carries no order — the follow-up parent update sends the array in display order
         // and the server assigns SortOrder from position (saveAll assigned the ids, so the Related() sync
-        // updates instead of re-inserting). It only conveys order, so it must never invalidate the
-        // completed insert: a "failed" insert would make the user resubmit and create a duplicate record.
+        // updates instead of re-inserting); it also states each new file's name (saveAll set newFileName).
+        // It only conveys order and names, so it must never invalidate the completed insert: a "failed"
+        // insert would make the user resubmit and create a duplicate record.
         try {
             return (await update(saved)) ?? saved
         } catch (ex) {
-            console.warn("attachment order could not be persisted — saving the record again will retry it", { ex })
+            console.warn("attachment order and names could not be persisted — saving the record again will retry it", { ex })
             return saved
         }
     } finally {
@@ -289,11 +296,17 @@ async function saveAll(api: string, item: { id: number; attachments?: Array<Enti
                     ? await useAxios().upload(`${api}/${item.id}/files/${x.id}`, [x.attachment!._file!], { method: "PUT" })
                     : await useAxios().upload(`${api}/${item.id}/files`, [x.attachment!._file!])
             Object.assign(x, { id: saved.id, objectId: saved.objectId, attachmentId: saved.attachmentId })
+            // the owner's PUT that follows states the name again — a folder in it (`contracts/nda.pdf`) then does not
+            // depend on the browser sending a "/" in a multipart file name untouched
+            if (name) x.newFileName = name
         })
     )
 }
+// Saves under the row's current name (a stored row's edited newFileName), without its folder: a browser turns the "/"
+// of a path into "_" in a download's name.
 export async function download(item: Entity) {
-    await saveAs(item.attachment?._file ?? (await useAxios().getFile(item.uri!)), item.fileName)
+    const name = (item.id > 0 ? item.newFileName || item.fileName : item.fileName)?.split(/[\\/]/).pop()
+    await saveAs(item.attachment?._file ?? (await useAxios().getFile(item.uri!)), name)
 }
 ```
 
@@ -419,6 +432,7 @@ export { default as Entity } from "./data/Entity"
 export * from "./data/functions"
 export { default as Overview } from "./overview/Overview.vue"
 export { default as ListItem } from "./overview/ListItem.vue"
+export { default as FileManager } from "./explorer/FileManager.vue" // the folder view: entities.filemanager.template.md
 export { default as Attachment } from "./attachments/Entity"
 ```
 
@@ -484,6 +498,10 @@ override toEntity(item: object): Owner {
 <!-- details/Form.vue — attachments get their own tab -->
 <template #files><EntityAttachments v-model="item.attachments" :readonly="readonly" /></template>
 <!-- import { Overview as EntityAttachments } from "../../entity-attachments" -->
+
+<!-- or the same rows as folders (entities.filemanager.template.md) -->
+<template #files><FileManager v-model="item.attachments" :readonly="readonly" /></template>
+<!-- import { FileManager } from "../../entity-attachments" -->
 ```
 
 An extra field on the link goes in the `extra` slot, beside each row:

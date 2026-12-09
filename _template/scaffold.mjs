@@ -65,7 +65,8 @@
 //   --ui <Component>    copy a UI-kit component's reference skin into the app for free restyling; the copy
 //                       imports only public @regira/modules/... API, so behavior keeps flowing from the library
 //   --attachments       this entity owns files: scaffold the shared entity-attachments slice (offline
-//                       add/rename/replace/remove + drop zone, committed on the parent's save) and wire it into the
+//                       add/rename/replace/remove + drop zone, committed on the parent's save; a list view and a
+//                       file manager with folders) and wire it into the
 //                       slice — the attachments field, the insert/update overrides, the prepareItem filter
 //                       that drops rows marked for deletion, and the toEntity lift of the rows into
 //                       EntityAttachment. Only the form tab is left to place.
@@ -1397,15 +1398,23 @@ function scaffoldShell() {
 // ---------------------------------------------------- attachments slice impl
 // What the generator cannot decide for you: where the tab goes, the translations, and the back-end.
 function attachmentsTodo() {
+    // the translation keys the file manager (explorer/**) adds to the shell's translations.json
+    const fileManagerKeys = ["newFolder", "upload", "create", "close", "rename", "moveTo", "fileCount", "emptyFolder", "notSavedYet", "deleteFolder", "dropFilesHere", "nameInvalid", "pathTooLong", "moveIntoSelf"]
     console.log(`  Still yours to place: the form tab.`)
     console.log(
         `    details/Form.vue   <template #files><EntityAttachments v-model="item.attachments" :readonly="readonly" /></template>   // import { Overview as EntityAttachments } from "../../entity-attachments"`
     )
     console.log(
-        `    ⚠️ It renders its OWN <FormSection> — put it in a tab or beside the form's section, never inside one, or you get a titled panel within a titled panel.`
+        `    or the same rows as folders: <template #files><FileManager v-model="item.attachments" :readonly="readonly" /></template>   // import { FileManager } from "../../entity-attachments" (entities.filemanager.template.md)`
+    )
+    console.log(
+        `    ⚠️ Either view renders its OWN <FormSection> — put it in a tab or beside the form's section, never inside one, or you get a titled panel within a titled panel.`
     )
     console.log(
         `    public/data/translations.json  the shell ships "files", "addNewFile(s)" (literal key, parentheses included) and "replaceFile" in English (a shell scaffolded before "replaceFile" lacks it: add "replaceFile": { "en": "Replace file" }) — add the other languages from config.json → langs`
+    )
+    console.log(
+        `    FileManager's texts are in the shell too: ${fileManagerKeys.join(", ")} — a shell scaffolded before the file manager lacks them: copy them from _template/app-shell/public/data/translations.json`
     )
     console.log(`    back-end: register the owner's files (WithAttachments + HasAttachments<>).`)
     console.log(

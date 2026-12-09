@@ -45,7 +45,8 @@
   deviation to declare: feedback (`useFeedback` + `<Feedback>`), tabs (`TabContainer` + `Tab.create`),
   modals (`DefaultModal` / `FormModalButton`), paging (`Paging`), loading (`LoadingContainer`), relation
   pickers (`Autocomplete` / `InputSelector`), owned/join chips (`InputSelectorInline` + `_deleted`),
-  file attachments (`entity-attachments` + `FileDropZone`), debug (`<Debug>`), breakpoints (`useScreen`).
+  file attachments (`entity-attachments` + `FileDropZone`: a list view, or `FileManager` for files in folders), debug
+  (`<Debug>`), breakpoints (`useScreen`).
 
 ## Page vs modal
 

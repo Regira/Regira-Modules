@@ -6,6 +6,8 @@
 // Sources:
 //   - src/vue/entities/ai/entities.template.md  → the `(c)` skeletons + short boilerplate (placeholder `Foo`)
 //   - src/vue/entities/ai/entities.examples.md  → the longer boilerplate (UnitType slice, Part 1)
+//   - entities.shell.template.md → _template/app-shell/**; entities.attachments.template.md and
+//     entities.filemanager.template.md → _template/entity-attachments/**
 //
 // Transforms applied to every file:
 //   - `@/regira/…`  →  `@regira/modules/…`   (safety net: the docs use the published npm
@@ -137,10 +139,23 @@ if (!shellWritten) {
 }
 console.log(`✓ Wrote ${shellWritten} files to _template/app-shell/`)
 
-// ---- Attachments slice (entities.attachments.template.md → _template/entity-attachments/**) ----
-// A shared slice: no per-entity tokens (copied verbatim by scaffold.mjs --attachments).
+// ---- Attachments slice (entities.attachments.template.md + entities.filemanager.template.md → _template/entity-attachments/**) ----
+// A shared slice: no per-entity tokens (copied verbatim by scaffold.mjs --attachments). Two guides write into it — the
+// list view and the shared files, and the file manager (explorer/**, data/paths.ts) — so an agent wiring the list
+// does not load the file manager's source. A path both guides claim is an error, not a silent overwrite.
 const attOutDir = resolve(root, "_template/entity-attachments")
 const attBlocks = extractBlocks(readFileSync(resolve(aiDir, "entities.attachments.template.md"), "utf8"))
+const fmBlocks = extractBlocks(readFileSync(resolve(aiDir, "entities.filemanager.template.md"), "utf8"))
+const claimedTwice = Object.keys(fmBlocks).filter((path) => path in attBlocks)
+if (claimedTwice.length) {
+    console.error(`✗ Both attachments guides define: ${claimedTwice.join(", ")}`)
+    process.exit(1)
+}
+if (!Object.keys(fmBlocks).length) {
+    console.error("✗ No file manager blocks found in entities.filemanager.template.md")
+    process.exit(1)
+}
+Object.assign(attBlocks, fmBlocks)
 rmSync(attOutDir, { recursive: true, force: true })
 let attWritten = 0
 for (const [path, body] of Object.entries(attBlocks)) {
