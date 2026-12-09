@@ -305,6 +305,8 @@
         --bs-btn-font-size: 0.875rem;
         --bs-btn-color: var(--rg-accent);
         --bs-btn-hover-bg: var(--rg-accent-bg);
+        // the arrow keys focus these: a ring in the accent, inside the footer's padding
+        --bs-btn-focus-box-shadow: 0 0 0 0.15rem var(--rg-focus-ring);
         display: inline-flex;
         align-items: center;
         gap: 0.375rem;

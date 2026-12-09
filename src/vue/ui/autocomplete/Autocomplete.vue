@@ -47,8 +47,9 @@
                     </slot>
                 </div>
             </div>
-            <!-- actions under the results (create from the typed text, browse all): sticky at the panel's foot -->
-            <div v-if="$slots.footer" class="rg-autocomplete__footer">
+            <!-- actions under the results (create from the typed text, browse all): sticky at the panel's foot; ↓ past
+                 the last result focuses the first, the arrow keys move between them and ↑ goes back to the input -->
+            <div v-if="$slots.footer" class="rg-autocomplete__footer" @keydown="handleFooterKeydown">
                 <slot name="footer" :q="q" :items="items" :close="closeResults"></slot>
             </div>
         </div>
@@ -91,6 +92,7 @@ const {
     closeGently,
     closeResults,
     moveSelection,
+    handleFooterKeydown,
     handleInput,
     handleChange,
     handleSelect,
@@ -124,6 +126,10 @@ function highlightParts(item: T): Array<{ text: string; match: boolean }> {
 
 function handleFocus() {
     isFocus.value = true
+    // an open panel is already searched: the focus is back from its footer
+    if (isOpen.value) {
+        return
+    }
     const id = (props.idSelector && props.idSelector(selectedItem.value)) || "new"
     if (id == "new" || selectedItem.value == null) {
         handleSearch()

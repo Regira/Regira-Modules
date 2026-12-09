@@ -44,7 +44,17 @@ export type AutocompleteInput<T = any, TKey = IDefaultKey | T> = {
     beforeOpen?(hasItems: boolean): void
     /** the results listbox's id; one from the shared sequence ({@link nextListboxId}) without it */
     listboxId?: string
+    /** how many actions the panel's footer holds now; ↓ past the last result moves into them. None without it */
+    footerSize?(): number
+    /**
+     * moves the focus to the footer action at `index`, or back to the input at `-1` — there only while the focus is
+     * still in the panel, so a click elsewhere keeps where it went. Called before the panel closes
+     */
+    focusFooter?(index: number): void
 }
+
+/** what a key pressed on a footer action gives the handler */
+export type FooterKey = { key: string; preventDefault(): void; stopPropagation(): void }
 
 export type Autocomplete<T = any, TKey = IDefaultKey | T> = {
     q: Box<string>
@@ -53,6 +63,8 @@ export type Autocomplete<T = any, TKey = IDefaultKey | T> = {
     isOpen: Box<boolean>
     isFocus: Box<boolean>
     isLoading: Box<boolean>
+    /** the footer action that has the focus, `-1` while the input has it */
+    footerIndex: Box<number>
     /** id for the results `listbox` — the input's `aria-controls` */
     listboxId: string
     /** id for the result at `index` — the input's `aria-activedescendant` while that result is highlighted */
@@ -76,7 +88,14 @@ export type Autocomplete<T = any, TKey = IDefaultKey | T> = {
     closeResults(): void
     /** closes the panel after 250 ms, selecting an exact match (or the first result with `autoSelect`) first */
     closeGently(): void
+    /** the arrow keys on the input: `1` down, `-1` up. ↓ past the last result, or with none, moves into the footer's actions */
     moveSelection(step: number): void
+    /**
+     * a key on a footer action: → and ↓ move to the next action, ← to the previous, Home and End to the first and last,
+     * ↑ back to the input; Escape closes the panel as it does on the input, Tab and Shift+Tab close it with the focus
+     * back on the input. Enter and Space are left to the action itself
+     */
+    handleFooterKeydown(e: FooterKey): void
     checkMatch(allowAutoSelect?: boolean): void
     setSelection(item?: T, index?: number): void
     clearSelection(): void
@@ -108,6 +127,8 @@ export function createAutocomplete<T = any, TKey = IDefaultKey | T>({
     scrollToOption,
     beforeOpen,
     listboxId = nextListboxId(),
+    footerSize,
+    focusFooter,
 }: AutocompleteInput<T, TKey>): Autocomplete<T, TKey> {
     const initial = props()
     const q = box("")
@@ -116,6 +137,7 @@ export function createAutocomplete<T = any, TKey = IDefaultKey | T>({
     const isOpen = box(false)
     const isFocus = box(false)
     const isLoading = box(false)
+    const footerIndex = box(-1)
     // the combobox → listbox wiring: a panel teleported elsewhere is tied to its input by these ids
     const optionId = (index: number): string => `${listboxId}-${index}`
 
@@ -251,6 +273,12 @@ export function createAutocomplete<T = any, TKey = IDefaultKey | T>({
         }
         const results = items.value ?? []
         const newSelectedIndex = selectedIndex.value + step
+        // past the last result (or with none, a search in flight included), the footer's actions come next: the panel
+        // is on <body>, out of Tab's reach, so the arrow keys are how a keyboard gets there
+        if (step > 0 && isOpen.value && newSelectedIndex >= results.length && (footerSize?.() ?? 0) > 0) {
+            moveFooterFocus(0)
+            return
+        }
         if (newSelectedIndex >= 0 && newSelectedIndex < results.length) {
             if (props().confirmSelection) {
                 selectedIndex.value = newSelectedIndex
@@ -259,6 +287,43 @@ export function createAutocomplete<T = any, TKey = IDefaultKey | T>({
             }
             scrollToOption?.(newSelectedIndex)
         }
+    }
+    function moveFooterFocus(index: number): void {
+        footerIndex.value = index
+        focusFooter?.(index)
+    }
+    function handleFooterKeydown(e: FooterKey): void {
+        const last = (footerSize?.() ?? 0) - 1
+        const at = footerIndex.value
+        switch (e.key) {
+            case "ArrowDown":
+            case "ArrowRight":
+                moveFooterFocus(Math.max(0, Math.min(at + 1, last)))
+                break
+            case "ArrowLeft":
+                moveFooterFocus(Math.max(0, at - 1))
+                break
+            case "Home":
+                moveFooterFocus(0)
+                break
+            case "End":
+                moveFooterFocus(Math.max(0, last))
+                break
+            case "ArrowUp":
+                // back on the input, with the result the arrow keys left highlighted
+                moveFooterFocus(-1)
+                break
+            case "Escape":
+                handleEscape(e)
+                return
+            case "Tab":
+                // the panel is on <body>: Tab from here would leave the control (and a modal around it) behind
+                closeResults()
+                break
+            default:
+                return
+        }
+        e.preventDefault()
     }
     function clearSelection(): void {
         selectedIndex.value = -1
@@ -275,6 +340,11 @@ export function createAutocomplete<T = any, TKey = IDefaultKey | T>({
     }
     function closeResults(): void {
         dropSearches()
+        // a footer action that had the focus hands it back to the input while the panel is still open, so a focus
+        // handler that searches on a closed panel does not open it again
+        if (footerIndex.value >= 0) {
+            moveFooterFocus(-1)
+        }
         isOpen.value = false
     }
     let closing: ReturnType<typeof setTimeout> | undefined
@@ -334,6 +404,7 @@ export function createAutocomplete<T = any, TKey = IDefaultKey | T>({
         isOpen,
         isFocus,
         isLoading,
+        footerIndex,
         listboxId,
         optionId,
         selectedItem,
@@ -350,6 +421,7 @@ export function createAutocomplete<T = any, TKey = IDefaultKey | T>({
         closeResults,
         closeGently,
         moveSelection,
+        handleFooterKeydown,
         checkMatch,
         setSelection,
         clearSelection,

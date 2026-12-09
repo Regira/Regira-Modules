@@ -427,7 +427,7 @@ function BrandPicker({ brand, onBrand }: { brand?: Brand; onBrand(brand?: Brand)
             "aria-activedescendant": ac.isOpen && ac.selectedIndex >= 0 ? ac.optionId(ac.selectedIndex) : undefined,
             value: ac.q,
             onChange: (e) => ac.handleInput(e.target.value),
-            onFocus: () => (ac.setFocus(true), ac.selectedItem == null && void ac.handleSearch()),
+            onFocus: () => (ac.setFocus(true), !ac.isOpen && ac.selectedItem == null && void ac.handleSearch()),
             onBlur: () => ac.setFocus(false),
             onKeyDown: (e) => {
                 if (e.key === "ArrowDown") ac.moveSelection(1)
@@ -466,6 +466,14 @@ function BrandPicker({ brand, onBrand }: { brand?: Brand; onBrand(brand?: Brand)
     )
 }
 ```
+
+A row of actions under the results — "Create '…'" from the typed text, "Browse all" — goes inside the panel as a
+`div` with `className: "rg-autocomplete__footer"` and `onKeyDown: ac.handleFooterKeydown`; each action calls
+`ac.closeResults()` before it acts. The panel is on `<body>`, out of Tab's reach, so the arrow keys get there: ↓ past
+the last result (or with none) focuses the footer's first enabled action, →/↓, ←, Home and End move between them, ↑
+goes back to the input, Escape closes the panel, and Tab closes it with the focus back on the input. That is why
+`onFocus` above searches only on a closed panel. `ac.footerIndex` is the focused action, `-1` while the input has the
+focus.
 
 The listbox id comes from React's `useId`, so a server-rendered combobox hydrates with the same `aria-controls`; two
 React roots on one page keep their ids apart with `createRoot`'s `identifierPrefix`.

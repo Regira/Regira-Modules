@@ -162,8 +162,11 @@ inside it. `entity-list--scroll-x` is the per-list opt-in for the rare row that 
   around the match, so a custom two-line result keeps the highlight. A `footer` slot, given `{ q, items, close }`,
   adds a row under the results that stays in view as they scroll: actions on the typed text, such as creating a row
   from it or browsing every match. While a search has found nothing the panel stays open, so the footer is still there.
-  The panel lives on `<body>`, where Tab does not reach it (in a modal, Tab stays inside the dialog), so treat the
-  footer's actions as shortcuts: keep a focusable control beside the input that does the same.
+  The panel lives on `<body>`, where Tab does not reach it (in a modal, Tab stays inside the dialog), so the arrow
+  keys do: ↓ past the last result, or with no results, focuses the footer's first action; ←/→ (and ↓), Home and End
+  move between its actions; ↑ goes back to the input; Enter and Space act; Escape closes the panel; Tab and Shift+Tab
+  close it with the focus back on the input. A custom skin over `useAutocomplete` binds `handleFooterKeydown` to
+  `@keydown` on its `.rg-autocomplete__footer`, inside the element bound as `resultEl`.
 - `Autocomplete`'s panel is at least as wide as the control around the input: the closest `.rg-anchor`, else the
   closest `.input-group`, else the input itself. Put `rg-anchor` on a field that holds more than the input group —
   chips and the input that adds the next one — and the panel lines up with the whole field.

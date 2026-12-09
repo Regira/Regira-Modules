@@ -311,7 +311,7 @@ export function mountsFor(view) {
          * useAutocomplete over `props`, in a mounted component whose props are shallowly reactive, as a component's are;
          * its events land in `events` as [name, arg]. `setProps` changes them as the owner does, on the next tick.
          */
-        async autocomplete({ props, events = [] }) {
+        async autocomplete({ props, events = [], dom }) {
             const reactiveProps = shallowReactive(props)
             let state
             const app = createApp(
@@ -323,6 +323,8 @@ export function mountsFor(view) {
                 })
             )
             app.mount(document.createElement("div"))
+            // the elements the component binds with ref="inputEl" / ref="resultEl"
+            if (dom) (state.inputEl.value = dom.input), (state.resultEl.value = dom.result)
             await nextTick()
             return {
                 view: view(state),

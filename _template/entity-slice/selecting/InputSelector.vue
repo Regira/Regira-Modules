@@ -54,8 +54,8 @@
         <slot>
             <!-- the suggestions offer "Create '…'" and "Browse all": each needs the button it opens, so a slot that
                  replaces that button turns its offer off. Create only while nothing is selected: the button before the
-                 search edits the selected row then, and the panel can open on a selection (↓, a double click). Both
-                 are shortcuts — that button and the browse button reach the same from the keyboard. -->
+                 search edits the selected row then, and the panel can open on a selection (↓, a double click). ↓ past
+                 the last suggestion reaches both from the keyboard, as do that button and the browse button. -->
             <Autocomplete
                 class="form-control"
                 v-model="item"

@@ -459,6 +459,47 @@ describe("Autocomplete component", () => {
         expect(input.getAttribute("aria-expanded")).toBe("false")
     })
 
+    test("the keyboard reaches the footer and comes back to the input without searching again", async () => {
+        const host = document.createElement("div")
+        document.body.appendChild(host)
+        const search = vi.fn(async (term) => ["Alpha", "Albert"].filter((x) => x.toLowerCase().startsWith((term ?? "").toLowerCase())))
+        createApp({
+            render: () =>
+                h(Autocomplete, { search, debounceTime: 0 }, { footer: () => [h("button", { class: "create" }, "Create"), h("button", { class: "browse" }, "Browse")] }),
+        })
+            .directive("clickOutside", {})
+            .mount(host)
+        await nextTick()
+        const input = host.querySelector("input")
+        const panel = document.getElementById(input.getAttribute("aria-controls")).closest(".autocomplete-items")
+        const key = (el, key) => el.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }))
+
+        input.focus()
+        await settle()
+        const searches = search.mock.calls.length
+        expect(input.getAttribute("aria-expanded")).toBe("true")
+
+        ;["ArrowDown", "ArrowDown", "ArrowDown"].forEach((k) => key(input, k))
+        await nextTick()
+        expect(document.activeElement).toBe(panel.querySelector(".create"))
+
+        key(document.activeElement, "ArrowRight")
+        expect(document.activeElement).toBe(panel.querySelector(".browse"))
+
+        key(document.activeElement, "ArrowUp")
+        await settle()
+        expect(document.activeElement).toBe(input)
+        expect(input.getAttribute("aria-expanded")).toBe("true")
+        expect(search.mock.calls.length).toBe(searches)
+
+        key(input, "ArrowDown")
+        key(document.activeElement, "Escape")
+        await settle()
+        expect(document.activeElement).toBe(input)
+        expect(input.getAttribute("aria-expanded")).toBe("false")
+        expect(search.mock.calls.length).toBe(searches)
+    })
+
     test("renders no footer row without a footer slot", async () => {
         const host = document.createElement("div")
         document.body.appendChild(host)

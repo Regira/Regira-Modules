@@ -16,6 +16,11 @@ heading.
 - `vue/ui`: `Autocomplete`'s default slot also gets `parts`, the display text split around the match, and a new
   `footer` slot (`{ q, items, close }`) adds a row under the results that stays in view. The panel lines up with the
   closest `.rg-anchor` around the input before an `.input-group` (also `useAutocomplete` in `react`).
+- `vue/ui`, `react`: the keyboard reaches an autocomplete's footer. ↓ past the last result, or with none, focuses
+  its first action; the arrow keys, Home and End move between its actions, ↑ goes back to the input, Escape closes
+  the panel, and Tab closes it with the focus back on the input. `useAutocomplete` hands back `handleFooterKeydown`
+  (bind it on the `.rg-autocomplete__footer`) and `footerIndex`. `Autocomplete`'s input no longer searches again
+  when it gets the focus while its panel is open.
 - `vue/ui`: `DefaultModal`'s buttons carry `rg-modal__close` / `rg-modal__cancel` / `rg-modal__submit`, and its header
   and footer spacing moved from `py-*` utilities into restyleable rules. `InputSelectorInline` renders one field with
   its chips inside (`rg-field--multi`, `rg-chip`, `is-new` on a chip added since the last save), read-only as plain

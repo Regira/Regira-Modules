@@ -412,6 +412,12 @@ export function useAutocomplete<T = any, TKey = number | string | T>(props, { em
 // AutocompleteOut.handleEscape(e: KeyboardEvent): void — bind to @keydown.esc: closes an open panel, clears text
 // that selected nothing, drops a pending closeGently, and stops the key and its default action there, so a modal
 // around the control stays open until the next Escape
+// AutocompleteOut.moveSelection(step): void — bind to @keydown.down (1) / @keydown.up (-1); ↓ past the last result
+// (or with none) focuses the first action in the `.rg-autocomplete__footer` inside resultEl
+// AutocompleteOut.handleFooterKeydown(e: KeyboardEvent): void — bind to @keydown on that footer: →/↓, ←, Home, End
+// move between its actions, ↑ focuses the input, Escape closes the panel, Tab / Shift+Tab close it with the focus
+// on the input; Enter and Space are left to the action. AutocompleteOut.footerIndex: Ref<number> — the footer
+// action that has the focus, -1 while the input has it
 // AutocompleteOut.resultOffset is @deprecated — always { top: 0, left: 0 }; read the placement from resultStyle
 ```
 

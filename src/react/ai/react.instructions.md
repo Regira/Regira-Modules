@@ -138,10 +138,15 @@ component. Vue's events map explicitly: `update:modelValue` → `onChange`, `upd
   `aria-controls={ac.listboxId}`, `aria-activedescendant` = `ac.optionId(ac.selectedIndex)` while open with
   `selectedIndex >= 0`; `value={ac.q}` and `onChange={(e) => ac.handleInput(e.target.value)}` — pass the typed text,
   don't read it back from a render. Keys: ArrowDown/ArrowUp → `moveSelection(±1)`, Enter →
-  `preventDefault()` + `handleSelect(ac.selectedItem, ac.selectedIndex)`, Escape → `handleEscape(e)`.
+  `preventDefault()` + `handleSelect(ac.selectedItem, ac.selectedIndex)`, Escape → `handleEscape(e)`. `onFocus`
+  searches only while `!ac.isOpen`: the focus comes back from the footer onto an open panel.
 - the panel: `ref={ac.resultRef}`, `style={ac.resultStyle}`, portalled to `document.body` (`createPortal`); inside it a
   `role="listbox"` with `id={ac.listboxId}`, each result `role="option"`, `id={ac.optionId(i)}`,
   `aria-selected={i == ac.selectedIndex}`, `onClick={() => ac.handleSelect(item, i)}`.
+- a footer (optional): a `.rg-autocomplete__footer` inside the panel with `onKeyDown={ac.handleFooterKeydown}`, holding
+  actions on `ac.q` that call `ac.closeResults()` first. ↓ past the last result (or with none) focuses its first
+  enabled action; →/↓, ←, Home, End move between them, ↑ goes back to the input, Escape closes, Tab closes with the
+  focus on the input. `ac.footerIndex` is the focused action, `-1` while the input has the focus.
 - a click outside the control and the panel → `ac.closeGently()` (a `pointerdown` listener on `document`).
 
 Only the newest search shows: `debounceTime` collapses the keystrokes inside it into one search, a search that answers

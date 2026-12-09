@@ -1,7 +1,7 @@
 import { ref, computed, watch, nextTick, onMounted, onUnmounted, type Ref, type StyleValue } from "vue"
 import type { BoxFactory } from "../../../core/box"
 import { createAutocomplete, type AutocompleteEvent } from "../../../core/ui/autocomplete"
-import { followAnchor, measureResult, placeResult } from "../../../core/ui/autocomplete-dom"
+import { focusFooterAction, followAnchor, footerActions, measureResult, placeResult } from "../../../core/ui/autocomplete-dom"
 
 type IDefaultKey = number | string
 type IOffset = { top: number; left: number }
@@ -77,6 +77,8 @@ export type AutocompleteOut<T = any, TKey = IDefaultKey | T> = {
     isOpen: Ref<boolean>
     isFocus: Ref<boolean>
     isLoading: Ref<boolean>
+    /** the footer action that has the focus, `-1` while the input has it */
+    footerIndex: Ref<number>
     inputEl: Ref<(HTMLElement & { value: string }) | undefined>
     /** the result panel; bind it (`ref="resultEl"`) so the placement can measure the panel it positions */
     resultEl: Ref<HTMLElement | undefined>
@@ -99,7 +101,13 @@ export type AutocompleteOut<T = any, TKey = IDefaultKey | T> = {
     /** closes the panel; a search still in flight fills nothing */
     closeResults(): void
     closeGently(e?: PointerEvent): void
+    /** bind to `@keydown.down` / `@keydown.up`: `1` down, `-1` up; ↓ past the last result moves into the footer's actions */
     moveSelection(step: number): void
+    /**
+     * bind to `@keydown` on the `.rg-autocomplete__footer` inside `resultEl`: the arrow keys, Home and End move between
+     * its actions and ↑ goes back to the input; Escape closes the panel, Tab closes it with the focus back on the input
+     */
+    handleFooterKeydown(e: KeyboardEvent): void
     checkMatch(): void
     clearSelection(): void
     reset(): void
@@ -131,6 +139,8 @@ export function useAutocomplete<T = any, TKey = IDefaultKey | T>(
         // a search in flight keeps the previous measurement: measuring the loading row instead would bounce the
         // panel between above and below on every keystroke
         beforeOpen: (hasItems) => (hasItems ? updateMeasurements() : layoutTick.value++),
+        footerSize: () => footerActions(resultEl.value).length,
+        focusFooter: (index) => focusFooterAction(inputEl.value, resultEl.value, index),
     })
     const q = ac.q as Ref<string>
     const items = ac.items as Ref<Array<T> | undefined>
@@ -193,6 +203,7 @@ export function useAutocomplete<T = any, TKey = IDefaultKey | T>(
         isOpen,
         isFocus: ac.isFocus as Ref<boolean>,
         isLoading: ac.isLoading as Ref<boolean>,
+        footerIndex: ac.footerIndex as Ref<number>,
         inputEl,
         resultEl,
         resultOffset,
@@ -209,6 +220,7 @@ export function useAutocomplete<T = any, TKey = IDefaultKey | T>(
         closeGently: ac.closeGently,
         handleEscape: ac.handleEscape,
         moveSelection: ac.moveSelection,
+        handleFooterKeydown: ac.handleFooterKeydown,
         checkMatch: ac.checkMatch,
         clearSelection: ac.clearSelection,
         reset: ac.reset,

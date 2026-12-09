@@ -173,8 +173,8 @@ then clear and browse inside the same border. Under its suggestions it offers "C
 new row holding the typed text in its `title` and selects it once it is saved, and "Browse all", which opens the
 selector modal searching for the typed text. An entity whose label lives in another field changes the one line in
 `handleCreate`. A `prepend` or `append` slot that replaces the edit or browse button turns that offer off, and Create
-is offered only while nothing is selected. Both are shortcuts for the new-row and browse buttons, which keyboard users
-reach with Tab. The
+is offered only while nothing is selected. A keyboard reaches both with ↓ past the last suggestion, moves between
+them with ←/→ and goes back to the search with ↑; the new-row and browse buttons, which Tab reaches, do the same. The
 selector modal's footer shows the row Select will hand back as a chip that clears it, beside Cancel and Select.
 
 A form opened in a modal carries `rg-form--popup`: with `@regira/modules/theme.css` loaded, its buttons move below

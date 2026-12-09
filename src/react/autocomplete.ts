@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useState } from "react"
 import type { Box } from "../core/box"
 import { createAutocomplete, type Autocomplete, type AutocompleteEvent, type AutocompleteOptions, type ResultStyle } from "../core/ui/autocomplete"
-import { followAnchor, measureResult, placeResult } from "../core/ui/autocomplete-dom"
+import { focusFooterAction, followAnchor, footerActions, measureResult, placeResult } from "../core/ui/autocomplete-dom"
 import { useController, useLatest } from "./box"
 
 type IDefaultKey = number | string
@@ -50,6 +50,8 @@ export type AutocompleteOut<T = any, TKey = IDefaultKey | T> = {
     isOpen: boolean
     isFocus: boolean
     isLoading: boolean
+    /** the footer action that has the focus, `-1` while the input has it */
+    footerIndex: number
     /** this render's `value` */
     selectedItem: T | undefined
     selectedId: TKey | undefined
@@ -81,8 +83,13 @@ export type AutocompleteOut<T = any, TKey = IDefaultKey | T> = {
     closeResults(): void
     /** a click outside: closes after 250 ms, selecting an exact match first */
     closeGently(): void
-    /** the arrow keys: `1` down, `-1` up */
+    /** the arrow keys: `1` down, `-1` up; ↓ past the last result moves into the footer's actions */
     moveSelection(step: number): void
+    /**
+     * the `onKeyDown` of a `.rg-autocomplete__footer` inside the result panel: the arrow keys, Home and End move between
+     * its actions and ↑ goes back to the input; Escape closes the panel, Tab closes it with the focus back on the input
+     */
+    handleFooterKeydown(e: { key: string; preventDefault(): void; stopPropagation(): void }): void
     checkMatch(): void
     clearSelection(): void
     reset(): void
@@ -151,6 +158,8 @@ export function useAutocomplete<T = any, TKey = IDefaultKey | T>(
             // between above and below on every keystroke. The placement follows on the render that opens it.
             beforeOpen: (hasItems) => hasItems && measure(),
             listboxId: `rg-autocomplete-${id}`,
+            footerSize: () => footerActions(dom.result).length,
+            focusFooter: (index) => focusFooterAction(dom.input, dom.result, index),
         })
         const place = () => {
             const next = placeResult(dom.input, { resultHeight: dom.resultHeight, isOpen: ac.isOpen.value })
@@ -215,6 +224,7 @@ export function useAutocomplete<T = any, TKey = IDefaultKey | T>(
             isOpen,
             isFocus: ac.isFocus.value,
             isLoading: ac.isLoading.value,
+            footerIndex: ac.footerIndex.value,
             selectedItem: props.value,
             selectedId: ac.idSelector(props.value),
             resultStyle: resultStyle.value,
@@ -234,6 +244,7 @@ export function useAutocomplete<T = any, TKey = IDefaultKey | T>(
             closeResults: ac.closeResults,
             closeGently: actions.closeGently,
             moveSelection: ac.moveSelection,
+            handleFooterKeydown: ac.handleFooterKeydown,
             checkMatch: actions.checkMatch,
             clearSelection: ac.clearSelection,
             reset: ac.reset,

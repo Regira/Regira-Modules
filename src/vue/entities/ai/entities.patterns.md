@@ -452,8 +452,9 @@ Render it with `<Feedback :feedback="feedback" />` (styling + the 400 field-map 
 > typed text. The typed text goes into the new row's `title`; an entity whose label lives in another field changes
 > that one line in `handleCreate` (`selecting/InputSelector.vue`). The new row also starts from `itemDefaults`. A
 > `prepend` or `append` slot that replaces the edit or browse button turns that offer off, and a read-only control
-> offers neither. Create is offered only while nothing is selected. Both are shortcuts: the panel is out of Tab's
-> reach, and the new-row button before the search and the browse button after it do the same from the keyboard. The selector modal's footer shows the row **Select** will hand back, as a chip that clears it.
+> offers neither. Create is offered only while nothing is selected. ↓ past the last suggestion moves the focus onto
+> them, ←/→ between them and ↑ back to the search; the new-row button before the search and the browse button after
+> it do the same. The selector modal's footer shows the row **Select** will hand back, as a chip that clears it.
 
 > **⚠️ Delete semantics differ.** The multi-`Selector` and `InputSelector multiple` **hard-remove** on their delete
 > icon — the row leaves the array immediately, so they cannot deliver the marked-deleted UX (visible, undoable until

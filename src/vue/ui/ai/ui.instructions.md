@@ -251,8 +251,12 @@ it before writing a new component.
   highlight. The `footer` slot, given `{ q, items, close }`, adds a row under the results that stays in view: actions
   on the typed text, such as "Create '…'" or "Browse all". Call `close()` before acting; the panel stays open on a
   search that found nothing, so the footer is reachable then too. The panel is on `<body>`, out of Tab's reach (a
-  modal keeps Tab inside the dialog), so footer actions are mouse and touch shortcuts: keep a focusable equivalent
-  beside the input (the scaffold's InputSelector has its new-row and browse buttons).
+  modal keeps Tab inside the dialog), so the arrow keys reach the footer: ↓ past the last result (or with none)
+  focuses its first enabled button, link or input, ←/→ (and ↓), Home and End move between them, ↑ goes back to the
+  input, Enter and Space act, Escape closes the panel, and Tab or Shift+Tab closes it with the focus back on the
+  input. A custom skin over `useAutocomplete` binds `handleFooterKeydown` to `@keydown` on its
+  `.rg-autocomplete__footer` inside `resultEl`. The input's focus handler searches only while the panel is closed, so
+  the focus coming back from the footer leaves the results alone.
 - **`Autocomplete`'s panel lines up with the field, not the input.** It is at least as wide as the closest `.rg-anchor`
   around the input, else the closest `.input-group`, else the input. A field holding more than the input group (chips
   plus the input that adds the next one) carries `rg-anchor`.
