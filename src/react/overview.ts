@@ -8,11 +8,11 @@ import { createSearchView } from "../core/entities/overview/search-view"
 import { createListView } from "../core/entities/overview/list-view"
 import { createRouteOverview, isNewQuery, type RouteQuery, type RouteState } from "../core/entities/overview/route-overview"
 import type { ListView, ListViewInput, OverviewCore, OverviewCoreInput, SearchView, SearchViewInput } from "../core/entities/overview/types"
-import { useController, useLatest } from "./box"
+import { useActive, useController, useLatest } from "./box"
 import { feedbackView, type FeedbackView } from "./feedback"
 import { pageOf } from "./route"
 
-type Input<I> = Omit<I, "box" | "feedback">
+type Input<I> = Omit<I, "box" | "feedback" | "active">
 
 export type OverviewCoreIn<T extends IEntity, SO extends ISearchObject = ISearchObject, F extends FeedbackSink = FeedbackView> = Input<
     OverviewCoreInput<T, SO>
@@ -99,7 +99,8 @@ function overviewOut<T extends IEntity, SO extends ISearchObject, F extends Feed
 export function useOverviewCore<T extends IEntity, SO extends ISearchObject = ISearchObject, F extends FeedbackSink = FeedbackView>(
     input: OverviewCoreIn<T, SO, F>
 ): OverviewCoreOut<T, SO, F> {
-    const [controller, version] = useController((box) => createOverviewCore<T, SO, FeedbackSink>({ ...input, box }))
+    const active = useActive()
+    const [controller, version] = useController((box) => createOverviewCore<T, SO, FeedbackSink>({ ...input, box, active }))
     return useMemo(() => overviewOut(controller, input.feedback), [controller, version, input.feedback])
 }
 
@@ -107,7 +108,8 @@ export function useOverviewCore<T extends IEntity, SO extends ISearchObject = IS
 export function useSearchView<T extends IEntity, SO extends ISearchObject = ISearchObject, F extends FeedbackSink = FeedbackView>(
     input: SearchViewIn<T, SO, F>
 ): SearchViewOut<T, SO, F> {
-    const [controller, version] = useController((box) => createSearchView<T, SO, FeedbackSink>({ ...input, box }))
+    const active = useActive()
+    const [controller, version] = useController((box) => createSearchView<T, SO, FeedbackSink>({ ...input, box, active }))
     return useMemo(
         () => ({
             ...overviewOut<T, SO, F>(controller, input.feedback),
@@ -125,7 +127,8 @@ export function useSearchView<T extends IEntity, SO extends ISearchObject = ISea
 export function useListView<T extends IEntity, SO extends ISearchObject = ISearchObject, F extends FeedbackSink = FeedbackView>(
     input: ListViewIn<T, SO, F>
 ): ListViewOut<T, SO, F> {
-    const [controller, version] = useController((box) => createListView<T, SO, FeedbackSink>({ ...input, box }))
+    const active = useActive()
+    const [controller, version] = useController((box) => createListView<T, SO, FeedbackSink>({ ...input, box, active }))
     return useMemo(
         () => ({
             ...overviewOut<T, SO, F>(controller, input.feedback),

@@ -135,6 +135,10 @@ function ProductForm({ product, onSaved }: { product: Product; onSaved(item?: Pr
 }
 ```
 
+A write that answers after the component unmounted still reports the outcome to the form's `feedback`, but calls no
+callback and does not navigate: the user left the form. A view reports nothing about a late load or search to a `feedback` it
+was given.
+
 ### An overview in the URL
 
 `useRouteOverview` binds a search view's boxes to the query string: the first search reads it on mount, and a

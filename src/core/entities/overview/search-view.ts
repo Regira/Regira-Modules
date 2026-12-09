@@ -14,6 +14,7 @@ export function createSearchView<T extends IEntity, SO extends ISearchObject = I
     debounceDelay = DEFAULT_DEBOUNCE,
     append = false,
     feedback: sink,
+    active,
 }: SearchViewInput<T, SO, F>): SearchView<T, SO, F> {
     const {
         searchObject: searchObjectBox,
@@ -28,7 +29,7 @@ export function createSearchView<T extends IEntity, SO extends ISearchObject = I
         handleRemove,
         resetPage,
         claimWrite,
-    } = createOverviewCore<T, SO, F>({ box, service, searchObject, defaultPageSize, feedback: sink })
+    } = createOverviewCore<T, SO, F>({ box, service, searchObject, defaultPageSize, feedback: sink, active })
 
     const pageSizeOf = () => pagingInfo.value?.pageSize || 0
     const appending = () => append && pageSizeOf() > 0

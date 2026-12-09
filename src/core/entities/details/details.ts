@@ -13,6 +13,8 @@ export type DetailsInput<T extends IEntity, F extends FeedbackSink = FeedbackSta
     routeId(): string
     /** where the controller reports; a feedback of its own when left out */
     feedback?: F
+    /** whether the view is still there; once it is not, an answer that arrives is dropped. Always, when left out */
+    active?(): boolean
 }
 export type Details<T extends IEntity, F extends FeedbackSink = FeedbackState> = {
     item: Box<T | undefined>
@@ -37,6 +39,7 @@ export function createDetails<T extends IEntity, F extends FeedbackSink = Feedba
     service,
     routeId,
     feedback: sink,
+    active = () => true,
 }: DetailsInput<T, F>): Details<T, F> {
     const item = box<T | undefined>(undefined)
     const isLoading = box(false)
@@ -50,6 +53,8 @@ export function createDetails<T extends IEntity, F extends FeedbackSink = Feedba
     let latestLoadId = 0
     async function load() {
         const loadId = ++latestLoadId
+        // a load the view is gone for, like one a newer load replaced, writes nothing and reports nothing
+        const current = () => loadId === latestLoadId && active()
         // A load starts from a clean slate: a details page typically fails once while anonymous (deep link,
         // token still being restored) and is retried after login, and without this the retry succeeds behind
         // the previous failure's banner — a correctly loaded page showing an error.
@@ -57,32 +62,34 @@ export function createDetails<T extends IEntity, F extends FeedbackSink = Feedba
         if (isNew()) {
             try {
                 const created = await service.newEntity({})
-                if (loadId !== latestLoadId) return
+                if (!current()) return
                 item.value = created
             } finally {
                 // Switching to `new` supersedes an in-flight detail fetch, whose guarded `finally` then
                 // leaves the spinner to the load that replaced it — this one. Without clearing it here the
                 // flag that fetch raised would never come down, and the spinner would sit on a loaded form.
-                if (loadId === latestLoadId) isLoading.value = false
+                if (current()) isLoading.value = false
             }
             return
         }
+        // read before the fetch: by the time it fails the route may be another page's, and the failure names this id
+        const id = routeId()
         isLoading.value = true
         try {
             // archived-inclusive: the server 404s an archived row, and the form is the only surface that can
             // restore one. Row security (tenant/owner filters) is unaffected — this widens by the archived flag alone.
-            const data = await service.details(routeId(), { archived: ArchivedFilter.included })
-            if (loadId !== latestLoadId) return
+            const data = await service.details(id, { archived: ArchivedFilter.included })
+            if (!current()) return
             item.value = data
         } catch (ex: any) {
-            console.error(`Fetching details failed for #${routeId()}`, { id: routeId(), ex })
+            console.error(`Fetching details failed for #${id}`, { id, ex })
             // a superseded load still reports to the console, but its banner would sit over a newer result
-            if (loadId === latestLoadId) {
+            if (current()) {
                 // Optional chaining: a network/CORS failure carries no response, and reading through it here
                 // throws out of the catch block — replacing the message with an unhandled rejection.
                 const status = ex.response?.status
                 feedback.fail(
-                    feedbackText(feedbackTexts.fetchingItemFailed, { id: routeId() }),
+                    feedbackText(feedbackTexts.fetchingItemFailed, { id }),
                     status == 403
                         ? feedbackText(feedbackTexts.notAllowed)
                         : status == 404
@@ -92,7 +99,7 @@ export function createDetails<T extends IEntity, F extends FeedbackSink = Feedba
             }
         } finally {
             // a superseded load leaves the spinner to the one that replaced it
-            if (loadId === latestLoadId) isLoading.value = false
+            if (current()) isLoading.value = false
         }
     }
 

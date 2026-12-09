@@ -4,7 +4,7 @@ import useFeedback, { type FeedbackOut } from "../../ui/feedback"
 import type { IEntity } from "../../../core/entities/abstractions/IEntity"
 import type { IEntityService, SaveResult } from "../../../core/entities/abstractions/IEntityService"
 import { createForm, FormStates, type FormEvent } from "../../../core/entities/form/form"
-import { vueBox } from "../../box"
+import { vueActive, vueBox } from "../../box"
 
 export { FormStates } from "../../../core/entities/form/form"
 export interface FormEmits<T extends IEntity> {
@@ -91,6 +91,7 @@ export function useForm<T extends IEntity>({ entityService, props, emit, feedbac
         emit: (...event: FormEvent<T>) => (emit as (...args: unknown[]) => void)(...event),
         navigateAfterInsert: (saved) => router.replace(afterInsertRoute ? afterInsertRoute(saved) : toSavedRoute(saved)),
         feedback,
+        active: vueActive(),
     })
 
     watch(() => props.modelValue, form.onModelValueChange)

@@ -141,6 +141,31 @@ describe("StrictMode's double mount", () => {
     })
 })
 
+describe("unmounting", () => {
+    // Vue's overviews report to a feedback of their own, so only React's can reach one that outlives the view
+    test("a search that fails after unmount reports nothing to the feedback it was given", async () => {
+        vi.spyOn(console, "error").mockImplementation(() => {})
+        const failures = []
+        const feedback = { pending() {}, success() {}, reset() {}, fail: (...args) => failures.push(args) }
+        const searches = []
+        const service = { search: () => new Promise((_, reject) => searches.push(reject)), toEntity: product }
+        function List() {
+            const view = useSearchView({ service, searchObject: {}, feedback })
+            useRouteOverview({ ...view.controller, handler: () => view.searchHandler() })
+            return null
+        }
+        const page = render([List])
+        await flush()
+        expect(searches).toHaveLength(1) // in flight when the view goes
+        page.root.unmount()
+
+        searches[0]({ response: { status: 500 } })
+        await flush()
+
+        expect(failures).toEqual([])
+    })
+})
+
 describe("a filter over a route overview", () => {
     test("a reset hands the view a cleared search object, which the URL and the next search take", async () => {
         const service = heldService()

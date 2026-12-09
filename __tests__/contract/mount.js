@@ -189,9 +189,10 @@ export function mountsFor(view) {
             return { ...mounted, view: view(mounted.state), events, setToken: (value) => void (props.token = value) }
         },
 
-        async details({ service, path = "/things/7" }) {
+        /** a details page; `feedback` stands in for an app-wide one */
+        async details({ service, feedback, path = "/things/7" }) {
             const probe = counted(
-                () => useDetails(service),
+                () => useDetails(service, feedback),
                 (details) => details.item.value?.$title ?? ""
             )
             const mounted = await mount([probe.component], { path })
@@ -239,7 +240,7 @@ export function mountsFor(view) {
          * bound to it does. Its events land in `events` as [name, arg], `navigated` holds each item it went to after an
          * insert, and `setProps` changes the props as the owner's re-render does.
          */
-        async form({ service, item, props = { modelValue: item }, events = [], path = "/things/7" }) {
+        async form({ service, item, props = { modelValue: item }, events = [], feedback, path = "/things/7" }) {
             const navigated = []
             const reactiveProps = reactive(props)
             const probe = counted(
@@ -248,6 +249,7 @@ export function mountsFor(view) {
                         entityService: service,
                         props: reactiveProps,
                         emit: (name, arg) => events.push([name, arg]),
+                        feedback,
                         afterInsertRoute: (saved) => (navigated.push(saved), { name: "ThingOverview" }),
                     }),
                 (form) => form.item.value?.$title ?? ""

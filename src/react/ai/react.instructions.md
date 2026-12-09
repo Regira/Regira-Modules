@@ -94,7 +94,9 @@ drops the class (`$id`, `$title`, getters stop answering; `requireId` throws) an
 `useSearchView` / `useListView` fetch nothing on mount. Start the first fetch with `useRouteOverview` (search in the
 URL) or `useOnAuthenticated(() => view.searchHandler())` — not both, and not an extra `useEffect` beside them.
 `useDetails` loads on mount and when `:id` moves on the same page. Under StrictMode a hand-written `useEffect` fetch
-runs twice in development; "newest wins" keeps the result right.
+runs twice in development; "newest wins" keeps the result right. A hook whose component has unmounted drops an
+answer that arrives later: a view reports nothing to a `feedback` it was given, and a form reports the outcome to its
+`feedback` but calls no callback and does not navigate.
 
 ## A details page's route and the online state
 

@@ -10,6 +10,7 @@ export function createOverviewCore<T extends IEntity, SO extends ISearchObject =
     searchObject,
     defaultPageSize = DEFAULT_PAGESIZE,
     feedback: sink,
+    active = () => true,
 }: OverviewCoreInput<T, SO, F>): OverviewCore<T, SO, F> & OverviewCoreInternals {
     const searchObjectBox = box<SO>(searchObject)
     const pagingInfo = box<IPagingInfo>(new PagingInfo(defaultPageSize || DEFAULT_PAGESIZE))
@@ -23,11 +24,11 @@ export function createOverviewCore<T extends IEntity, SO extends ISearchObject =
     // a save started from a row settles while a filter change is still fetching, and its ungated
     // `isLoading = false` would clear the spinner the fetch still owns (and its banner sit over the fetch's).
     // Only the shared state is gated; the caller's own return value is always delivered, so `handleSave` /
-    // `handleRemove` still apply to the list whatever else is in flight.
+    // `handleRemove` still apply to the list whatever else is in flight. Once the view is gone, no call is the newest.
     let latestWriteId = 0
     function claimWrite() {
         const writeId = ++latestWriteId
-        return () => writeId === latestWriteId
+        return () => writeId === latestWriteId && active()
     }
 
     async function applySave(item: T): Promise<SaveResult<T> | undefined> {

@@ -5,7 +5,7 @@ import type { IEntity } from "../../../core/entities/abstractions/IEntity"
 import type { IEntityService } from "../../../core/entities/abstractions/IEntityService"
 import { createDetails, isOtherItem } from "../../../core/entities/details/details"
 import { ficheNameOf, isFicheName, isFormName, isOverviewPath, overviewNameOf } from "../../../core/entities/details/route-names"
-import { vueBox } from "../../box"
+import { vueActive, vueBox } from "../../box"
 
 export type DetailsOut<T extends IEntity> = {
     item: Ref<T | undefined>
@@ -27,7 +27,13 @@ export function useDetails<T extends IEntity>(entityService: IEntityService<T>, 
     const router = useRouter()
     const routeId = computed(() => router.currentRoute.value.params.id as string)
     // the load, its guards and its feedback are the core's; the values that read vue-router's shape stay here
-    const details = createDetails<T, FeedbackOut>({ box: vueBox, service: entityService, routeId: () => routeId.value, feedback })
+    const details = createDetails<T, FeedbackOut>({
+        box: vueBox,
+        service: entityService,
+        routeId: () => routeId.value,
+        feedback,
+        active: vueActive(),
+    })
     const isNew = computed(details.isNew)
     const item = details.item as Ref<T | undefined>
     const isLoading = details.isLoading as Ref<boolean>
