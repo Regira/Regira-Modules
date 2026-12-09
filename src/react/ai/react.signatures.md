@@ -336,7 +336,10 @@ export type DetailsOut<T extends IEntity, F extends FeedbackSink = FeedbackView>
     page: string | undefined
     isForm: boolean
     isFiche: boolean
+    /** a request is in flight */
     isLoading: boolean
+    /** the latest load has finished, succeeded or failed. Not fetched yet = !isLoaded; not found = isLoaded && !item */
+    isLoaded: boolean
     feedback: F
     load(): Promise<void>
     controller: Details<T, FeedbackSink>
@@ -782,6 +785,7 @@ latest committed render's `pagingInfo` and `onChange`, and calls nothing once th
 export interface FeedbackView extends FeedbackSink {
     status: FeedbackStatus
     message: string
+    /** a refused save or remove: the server's field map (toFeedbackError), entity-level messages under "" — render it beside message */
     error: FeedbackError | undefined
     /** busy flag — `status === FeedbackStatus.pending`, so a view can disable its buttons without re-deriving it */
     isPending: boolean

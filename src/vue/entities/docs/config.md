@@ -22,7 +22,7 @@ const config: IConfig = {
     api,
     detailsUrl: api,
     listUrl: api,
-    searchUrl: api + "/search", // dedicated search endpoint; use `api` when there is none
+    searchUrl: api + "/search", // the counted search endpoint (the default); use `api` when there is none
     saveUrl: api,
     deleteUrl: api,
 }
@@ -43,8 +43,8 @@ server's `MaxPageSize`** (100 under `UseDefaults()`); for a pager-less "show all
 ## URL derivation
 
 The `*Url` fields are **relative** paths resolved against the axios `baseURL` (set from app config at
-startup). The common convention is to base them all on `api`, with `searchUrl` pointing at a dedicated
-`/search` endpoint when one exists. A service builds, e.g., `GET {listUrl}?{query}` and
+startup). Omitted, each defaults off `api`: `searchUrl` to the counted `api + "/search"` endpoint, the others to `api`
+itself; a server without `/search` sets `searchUrl: api`. A service builds, e.g., `GET {listUrl}?{query}` and
 `PUT {saveUrl}/{$id}` — see [services.md](services.md#http-contract).
 
 ## `key` vs `Entity.name`

@@ -7,6 +7,7 @@ import { useController } from "./box"
 export interface FeedbackView extends FeedbackSink {
     status: FeedbackStatus
     message: string
+    /** a refused save or remove: the server's field map (toFeedbackError), entity-level messages under "" — render it beside message */
     error: FeedbackError | undefined
     /** busy flag — `status === FeedbackStatus.pending`, so a view can disable its buttons without re-deriving it */
     isPending: boolean

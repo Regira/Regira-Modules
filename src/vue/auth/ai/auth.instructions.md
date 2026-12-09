@@ -500,9 +500,10 @@ The route is anonymous — `{ path: "/sign-up", name: "signUp", component: SignU
   page (_Confirm page_ below), on an origin the API lists (`Regira.Security` → security.instructions → _Mailed
   links: allowed origins_). Sign-in does not wait for the confirmation unless the API sets
   `SignIn.RequireConfirmedEmail` or `RequireConfirmedAccount`, which `Regira.Security.Authentication.Web` honours
-  from 6.6.0. Then drop the `login` call after the post and tell the visitor to follow the mailed link: signing in
-  answers `401` with `isNotAllowed` until they do, which `useLoginForm` returns as `isNotAllowed` and the stock
-  `LoginForm` shows as "not confirmed yet".
+  from 6.6.0. Then drop the `login` call after the post and tell the visitor to follow the mailed link (a lost mail
+  needs a resend endpoint of the API's own: `Regira.Security` → security.instructions → _`UserControllerBase<TUser>` —
+  route `users`_): signing in answers `401` with `isNotAllowed` until they do, which `useLoginForm` returns as
+  `isNotAllowed` and the stock `LoginForm` shows as "not confirmed yet".
 
 ### Confirm page
 

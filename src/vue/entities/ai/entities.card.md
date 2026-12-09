@@ -202,15 +202,16 @@ page?)` (from `@regira/modules/vue/entities`) is positional, and is for the over
   on simple and complex entities alike; `list()` has no count. ⚠️ **`useSearchView`/`useListView` do not fetch
   on mount** — the scaffolded overview's first search comes from `useRouteOverview`; a hand-written view owns
   it (`onAuthenticated(() => searchHandler(true))`, and nothing on mount beside it). `useRouteOverview` re-parses the
-  search object from the URL on every search: values come back as strings (`"true"`, `"5"`), a repeated key as
-  `string[]` (one value: a plain string), so compare loosely or normalise (`entities.signatures` §5). A filter the
+  search object from the URL on every search, typed after the values the search object holds: a key holding an
+  array comes back as an array (one value: `["12"]`), a number or boolean as one; a key it holds no value for comes
+  back as the query's string(s) (`entities.signatures` §5). A filter the
   view sets in code (a "mine" view's `userId`) is replaced by the URL's copy as well: set it in a handler of your own,
   pass it as `useRouteOverview({ handler })` and call that same handler from the scaffold's `onAuthenticated` hook (it
   calls `searchHandler(false)` directly), or use `useSearchView` without `useRouteOverview`.
   `pageSize: 0` returns all rows capped by the server's `MaxPageSize`. A list that grows on scroll ("Show more", infinite
   scroll) is `useSearchView({ append: true })` + `loadMore()`/`hasMore`, with `<LoadMore :has-more="hasMore" :load="loadMore" />`
-  (`vue/ui`) under the rows. In `IConfig`, set **only** `searchUrl` (`api + "/search"`) — every other
-  `*Url` defaults off `api`, and `saveUrl` must stay the resource base or updates 404 while inserts pass.
+  (`vue/ui`) under the rows. In `IConfig`, `searchUrl` defaults to `api + "/search"` and every other
+  `*Url` to `api` — `saveUrl` must stay the resource base or updates 404 while inserts pass.
 - **Forms show state through feedback.** `useForm` drives it, but only a rendered
   `<Feedback :feedback="feedback" />` shows it; any save you call yourself gets its own `useFeedback()`.
   A form with 2+ related collections splits into `TabContainer` tabs; overview rows use flexible

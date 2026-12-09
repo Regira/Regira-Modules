@@ -335,7 +335,8 @@ const { items, count } = await service.searchUnion(
 
 Add methods that reuse the injected axios and `config.api`. `this.axios` is the IoC `"axios"` instance — the one
 `initAxios` built, with the app's `baseURL` and auth header — so a relative URL and a `FormData` body work as they do
-through `useAxios()`:
+through `useAxios()`. It is typed as a plain `AxiosInstance`, though: for a download or an upload, import `getFile` /
+`upload` from `@regira/modules/core`; they use the same shared instance:
 
 ```ts
 export class EntityService extends EntityServiceBase<Entity> {
@@ -574,7 +575,8 @@ not `service.search`) and bind the picked list — same model, richer control.
 A link such as `/interventions/new?vehicleId=3` (a "new intervention" button on a vehicle) starts the new row on
 that vehicle. `Form.vue` knows the route, so set the FK there, for a new item only — and on every item it is given,
 since the Details page loads the item again (after a sign-in behind the login modal, say) and `useForm` takes the new
-one. Defaults every new row shares belong in the service's `newEntity` override instead.
+one. Defaults every new row shares belong in the service's `newEntity` override instead (`entities.signatures` → §6
+_Defaults for a new item_).
 
 ```ts
 // details/Form.vue, after useForm(...)
@@ -1588,13 +1590,18 @@ import { useAuthStore } from "@regira/modules/vue/auth"
 const WRITERS: Record<string, Array<string>> = {
     Department: ["Administrator"],
     Employee: ["Administrator", "Manager"],
-    // an entity the API only ever writes itself (notifications, audit rows) is simply absent → nobody writes it
+    // [] → any signed-in user writes, as the API filter's empty array; absent → nobody writes it (the API writes it itself)
 }
 
 export function useAccess() {
     const store = useAuthStore()
     // hasRole probes "role" / "roles" / the ClaimTypes.Role URI — see auth.instructions
-    return { canWrite: (key: string) => (WRITERS[key] ?? []).some((r) => store.hasRole(r)) }
+    return {
+        canWrite: (key: string) => {
+            const roles = WRITERS[key]
+            return roles != null && (roles.length === 0 ? store.isAuthenticated : roles.some((r) => store.hasRole(r)))
+        },
+    }
 }
 ```
 

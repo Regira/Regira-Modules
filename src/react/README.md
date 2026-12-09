@@ -142,7 +142,10 @@ was given.
 ### An overview in the URL
 
 `useRouteOverview` binds a search view's boxes to the query string: the first search reads it on mount, and a
-navigation to another query on the same page (Back included) searches again.
+navigation to another query on the same page (Back included) searches again. What it reads back is typed after the
+values the view's search object holds: a key holding an array comes back as an array, one value included
+(`?categoryId=12` → `["12"]`); a number or boolean, and the items of an array holding one, as that type; any other key
+as the query's string(s).
 
 ```ts
 function ProductOverview() {

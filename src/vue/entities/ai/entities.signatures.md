@@ -54,7 +54,7 @@ export abstract class EntityBase implements IEntity {
 import type { IEntityService } from "@regira/modules/vue/entities"
 export interface IEntityService<T extends IEntity = IEntity> {
     details(id: number | string, so?: ISearchObject): Promise<T | undefined> // `{ archived: ArchivedFilter.included }` resolves an archived row
-    list(so?: object): Promise<Array<T>>
+    list(so?: object): Promise<Array<T>> // a positive pageSize is clamped to the server's MaxPageSize (100 under UseDefaults()), without an error: use search() and compare count to detect a short list
     search(so?: object): Promise<SearchResult<T>>
     searchUnion(searchObjects: Array<object>, extra?: IPagingInfo | ISortByInfo): Promise<SearchResult<T>>
     save(item: T): Promise<SaveResult<T>>
@@ -77,7 +77,8 @@ export type DeleteResult<T> = { item: T; affected?: number; duration?: number }
 ```
 
 > **Note:** `SavedResult` (`{ item }`) ≠ `SaveResult` (`{ saved }`). The server returns `SavedResult`;
-> `save()`/`insert()`/`update()` repackage it into `SaveResult`. Bind overview/form results to `saved`.
+> `save()` repackages it into `SaveResult` (`insert()`/`update()` return the item alone). Bind overview/form results
+> to `saved`.
 
 ```ts
 import { EntityServiceBase } from "@regira/modules/vue/entities"
@@ -183,8 +184,8 @@ export class DefaultSearchObject extends SearchObjectBase {}
 > The overview composables (`useSearchView`, `useListView`) add the paging only: they send the search object
 > spread flat with `pagingInfo`. An overview the user sorts declares `sortBy?: string | Array<string>` (one with its own
 > includes, `includes?: Array<string>`) on its `SearchObject`, and the composables send it with the filters.
-> `useRouteOverview` restores it from the URL, where one sort comes back as a plain string: read it with
-> `[s].flat()[0]` (§5). A sort every request needs belongs in
+> `useRouteOverview` restores it from the URL, where one sort comes back as a plain string unless the search object
+> holds an array for it (`sortBy = []`): read it with `[s].flat()[0]` (§5). A sort every request needs belongs in
 > `baseQueryParams` (§4). `new PagingInfo(pageSize?, page?)` is for the overview composable's
 > `pagingInfo` ref, **not** for `search()` — there is no nested `{ paging: … }` shape.
 
@@ -236,11 +237,11 @@ export interface IConfig extends Record<string, any> {
     detailsTitle?: string
     description?: string
     icon?: string
-    defaultPageSize: number
-    api: string // base path; every *Url below defaults to `api` when omitted
+    defaultPageSize: number // rows per overview page; 0 or unset → DEFAULT_PAGESIZE (10), never every row: service.list({ pageSize: 0 }) for that
+    api: string // base path; every *Url below except searchUrl defaults to `api` when omitted
     detailsUrl?: string
     listUrl?: string
-    searchUrl?: string // set it to `api + "/search"` for the counted /search endpoint every Regira controller exposes (the scaffold config does)
+    searchUrl?: string // defaults to `api + "/search"`, the counted endpoint every Regira controller exposes; `searchUrl: api` for a server without it
     saveUrl?: string
     deleteUrl?: string
 }
@@ -388,9 +389,11 @@ export function useRouteOverview({ pagingInfo, searchObject, defaultPageSize, ha
 ```
 
 ⚠️ **`useRouteOverview` owns the search object.** Every search it runs first replaces `searchObject.value` with a
-plain object parsed from the route query, so the values come back as **strings** (`"true"`, `"5"`, ISO dates —
-the API binds them; a strict `=== true` in the view does not match), a repeated key as `string[]` (one value: a
-plain string), and the instance is no longer your
+plain object parsed from the route query, typed after the values the search object holds — its current one, then
+the one the view started with: a key holding an array comes back as an array, one value included (`?categoryId=12` →
+`["12"]`); a number or boolean, and the items of an array holding a number or boolean, as that type. Any other key
+comes back as the query's **string** (`"5"`, ISO dates — the API binds them), a repeated one as `string[]`. Declare a
+default (`categoryId: number[] = []`, `open = true`) for a key to come back typed. The instance is no longer your
 `SearchObject` class. The one exception is the first search on mount: a URL with no search parameters keeps
 the search object the view passed to `useSearchView`, so its defaults apply. Once the user filters,
 `updateOverviewRoute` writes the whole search object — defaults included — to the URL (a `Date` as ISO-8601
@@ -431,14 +434,15 @@ export interface OverviewEmits<T extends IEntity, SO extends ISearchObject = ISe
 import { useDetails } from "@regira/modules/vue/entities"
 export function useDetails<T extends IEntity>(entityService: IEntityService<T>, feedback?: FeedbackOut): DetailsOut<T>
 export type DetailsOut<T> = {
-    item: Ref<T | undefined> // undefined until the onMounted load resolves — guard with v-if="item"
+    item: Ref<T | undefined> // undefined until the onMounted load resolves, while another id loads, and after a 403/404 — guard with v-if="item"
     routeId: ComputedRef<string> // the route's :id, "new" on an insert; a change on the same route re-runs load(), except one that leaves "new"
     isNew: ComputedRef<boolean>
     overviewUrl?: RouteRecordRaw | string
     isForm: ComputedRef<boolean>
     isFiche: ComputedRef<boolean>
     hasFiche: ComputedRef<boolean>
-    isLoading: Ref<boolean>
+    isLoading: Ref<boolean> // a request is in flight
+    isLoaded: Ref<boolean> // the latest load has finished, succeeded or failed. Not fetched yet = !isLoaded; not found = isLoaded && !item
     feedback: FeedbackOut
     // Concurrent calls are safe: only the newest writes item/feedback/isLoading, so the anonymous mount load
     // that 401s cannot paint its banner over the retry that already succeeded (same rule as searchHandler).

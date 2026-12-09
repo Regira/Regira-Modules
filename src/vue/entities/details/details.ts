@@ -17,7 +17,10 @@ export type DetailsOut<T extends IEntity> = {
     isFiche: ComputedRef<boolean>
     hasFiche: ComputedRef<boolean>
 
+    /** a request is in flight */
     isLoading: Ref<boolean>
+    /** the latest load has finished, succeeded or failed. Not fetched yet = !isLoaded; not found = isLoaded && !item */
+    isLoaded: Ref<boolean>
     feedback: FeedbackOut
 
     load(): Promise<void>
@@ -37,6 +40,7 @@ export function useDetails<T extends IEntity>(entityService: IEntityService<T>, 
     const isNew = computed(details.isNew)
     const item = details.item as Ref<T | undefined>
     const isLoading = details.isLoading as Ref<boolean>
+    const isLoaded = details.isLoaded as Ref<boolean>
 
     function getOverviewUrl() {
         const prevUrl = router.options.history.state.back?.toString()
@@ -75,6 +79,7 @@ export function useDetails<T extends IEntity>(entityService: IEntityService<T>, 
         hasFiche,
 
         isLoading,
+        isLoaded,
         feedback,
 
         load: details.load,

@@ -24,11 +24,11 @@ export abstract class EntityServiceBase<T extends IEntity> implements IEntitySer
                     `app.use(servicesPlugin, { configure: (sp) => sp.add("axios", () => initAxios({ api })) }).`
             )
         }
-        // Resolve the per-operation URLs off config.api when not set explicitly.
-        // A dedicated search endpoint (config.searchUrl = api + "/search") is set per entity when one exists.
+        // Resolve the per-operation URLs off config.api when not set explicitly. Search defaults to the counted
+        // `{api}/search` endpoint every Regira entity controller serves; the others to `api` itself.
         config.detailsUrl ??= config.api
         config.listUrl ??= config.api
-        config.searchUrl ??= config.api
+        config.searchUrl ??= config.api ? `${config.api.replace(/\/+$/, "")}/search` : config.api
         config.saveUrl ??= config.api
         config.deleteUrl ??= config.api
         this.defaultPageSize = config.defaultPageSize ?? DEFAULT_PAGESIZE

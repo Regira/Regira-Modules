@@ -61,6 +61,11 @@ is a boolean: a key a new `Constructor` (default `DefaultSearchObject`) has hold
 `undefined` or `[]`. `handleUpdate(next?)` calls `onChange` with a shallow copy, `handleReset` with every key
 `undefined`, each then `onFilter`; `handleFilter` calls `onFilter` alone; `handleToggle` calls `onToggleAdv`.
 
+A search object `useRouteOverview` reads from the URL is a plain object typed after the values the view's search object
+holds (its current one, then the one it started with): a key that holds an array comes back as an array, one value
+included (`?categoryId=12` → `["12"]`); a number or boolean, and the items of an array holding one, come back as that
+type; any other key keeps the query's string, or an array of strings for a repeated key.
+
 The handlers read the **last render's** `searchObject`: an edit that searches in the same event passes the edited
 object, `filter.handleUpdate({ ...view.searchObject, q })`; as an event handler, bind `() => filter.handleUpdate()`.
 Run the search from the view in `onFilter` (`updateOverviewRoute(true)`, `view.searchHandler(true)`):
@@ -93,10 +98,11 @@ drops the class (`$id`, `$title`, getters stop answering; `requireId` throws) an
 
 `useSearchView` / `useListView` fetch nothing on mount. Start the first fetch with `useRouteOverview` (search in the
 URL) or `useOnAuthenticated(() => view.searchHandler())` — not both, and not an extra `useEffect` beside them.
-`useDetails` loads on mount and when `:id` moves on the same page. Under StrictMode a hand-written `useEffect` fetch
-runs twice in development; "newest wins" keeps the result right. A hook whose component has unmounted drops an
-answer that arrives later: a view reports nothing to a `feedback` it was given, and a form reports the outcome to its
-`feedback` but calls no callback and does not navigate.
+`useDetails` loads on mount and when `:id` moves on the same page; not fetched yet is `!isLoaded`, not found
+`isLoaded && !item` (`isLoading` is a request in flight). Under StrictMode a hand-written `useEffect` fetch runs twice
+in development; "newest wins" keeps the result right. A hook whose component has unmounted drops an answer that
+arrives later: a view reports nothing to a `feedback` it was given, and a form reports the outcome to its `feedback`
+but calls no callback and does not navigate.
 
 ## A details page's route and the online state
 

@@ -1262,6 +1262,9 @@ function scaffoldShell() {
     }
     console.log("  Next: ensure package.json has the known-good dependency set (entities.setup.md → Install),")
     console.log("  then scaffold entities and register them in src/entities/index.ts.")
+    console.log(
+        "  public/config.json → navigation.navbar: Array<entityKey | [groupId, entityKeys]> — a bare key is a top-level link, a tuple a submenu (entities.setup → Navigation map)."
+    )
     if (written.includes("vite.config.ts")) {
         console.log(`  config.json → api is "/api", and vite.config.ts proxies /api to https://localhost:7001: set that target to the`)
         console.log(`  API's launch URL (its http:// one when the API serves HTTP only in development), and serve the API under the "api"`)

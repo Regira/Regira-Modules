@@ -18,7 +18,13 @@ export type DetailsInput<T extends IEntity, F extends FeedbackSink = FeedbackSta
 }
 export type Details<T extends IEntity, F extends FeedbackSink = FeedbackState> = {
     item: Box<T | undefined>
+    /** a request is in flight */
     isLoading: Box<boolean>
+    /**
+     * the latest load has finished, succeeded or failed; false again while the next one runs. Not fetched yet =
+     * !isLoaded; not found = isLoaded && !item
+     */
+    isLoaded: Box<boolean>
     feedback: F
     /** the route's id is `"new"` */
     isNew(): boolean
@@ -43,6 +49,7 @@ export function createDetails<T extends IEntity, F extends FeedbackSink = Feedba
 }: DetailsInput<T, F>): Details<T, F> {
     const item = box<T | undefined>(undefined)
     const isLoading = box(false)
+    const isLoaded = box(false)
     const feedback = sink ?? (createFeedback({ box }) as FeedbackSink as F)
     const isNew = () => routeId() === "new"
 
@@ -51,10 +58,18 @@ export function createDetails<T extends IEntity, F extends FeedbackSink = Feedba
     // LAST would otherwise win: the anonymous attempt's 401 lands after the retry succeeded and paints its
     // banner (`fail()` does not auto-hide) over an item that is already on screen.
     let latestLoadId = 0
+    // the id whose item `item` holds: a load of another id starts without the previous item, so a missing item 6 never
+    // shows item 5; a reload of the same id keeps it on screen while it runs. A new item saved in place moves the route
+    // to its id without a load, so the held item's own `$id` counts as that id too
+    let loadedId: string | undefined
     async function load() {
         const loadId = ++latestLoadId
         // a load the view is gone for, like one a newer load replaced, writes nothing and reports nothing
         const current = () => loadId === latestLoadId && active()
+        // read before the fetch: by the time it fails the route may be another page's, and the failure names this id
+        const id = routeId()
+        isLoaded.value = false
+        if (id !== loadedId && String(item.value?.$id) !== id) item.value = undefined
         // A load starts from a clean slate: a details page typically fails once while anonymous (deep link,
         // token still being restored) and is retried after login, and without this the retry succeeds behind
         // the previous failure's banner — a correctly loaded page showing an error.
@@ -64,16 +79,18 @@ export function createDetails<T extends IEntity, F extends FeedbackSink = Feedba
                 const created = await service.newEntity({})
                 if (!current()) return
                 item.value = created
+                loadedId = id
             } finally {
                 // Switching to `new` supersedes an in-flight detail fetch, whose guarded `finally` then
                 // leaves the spinner to the load that replaced it — this one. Without clearing it here the
                 // flag that fetch raised would never come down, and the spinner would sit on a loaded form.
-                if (current()) isLoading.value = false
+                if (current()) {
+                    isLoading.value = false
+                    isLoaded.value = true
+                }
             }
             return
         }
-        // read before the fetch: by the time it fails the route may be another page's, and the failure names this id
-        const id = routeId()
         isLoading.value = true
         try {
             // archived-inclusive: the server 404s an archived row, and the form is the only surface that can
@@ -81,6 +98,7 @@ export function createDetails<T extends IEntity, F extends FeedbackSink = Feedba
             const data = await service.details(id, { archived: ArchivedFilter.included })
             if (!current()) return
             item.value = data
+            loadedId = id
         } catch (ex: any) {
             console.error(`Fetching details failed for #${id}`, { id, ex })
             // a superseded load still reports to the console, but its banner would sit over a newer result
@@ -88,6 +106,12 @@ export function createDetails<T extends IEntity, F extends FeedbackSink = Feedba
                 // Optional chaining: a network/CORS failure carries no response, and reading through it here
                 // throws out of the catch block — replacing the message with an unhandled rejection.
                 const status = ex.response?.status
+                // the item is not there, or not this user's: nothing of a previous load stays on screen. A network
+                // error or a 500 on a reload keeps the item it holds
+                if (status == 403 || status == 404) {
+                    item.value = undefined
+                    loadedId = undefined
+                }
                 feedback.fail(
                     feedbackText(feedbackTexts.fetchingItemFailed, { id }),
                     status == 403
@@ -99,9 +123,12 @@ export function createDetails<T extends IEntity, F extends FeedbackSink = Feedba
             }
         } finally {
             // a superseded load leaves the spinner to the one that replaced it
-            if (current()) isLoading.value = false
+            if (current()) {
+                isLoading.value = false
+                isLoaded.value = true
+            }
         }
     }
 
-    return { item, isLoading, feedback, isNew, load }
+    return { item, isLoading, isLoaded, feedback, isNew, load }
 }

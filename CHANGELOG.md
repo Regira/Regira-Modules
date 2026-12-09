@@ -41,6 +41,39 @@ heading.
   that navigation no longer gets it. A details page
   no longer reports a late failure to an app-wide `feedback`, and a failure names the id it loaded, not the route the
   user is on by then.
+- `core`, `vue/entities`, `react`: `searchUrl` defaults to `api + "/search"` (a trailing slash on `api` is dropped), the
+  counted endpoint every Regira entity controller and mapped entity endpoint group serves. It defaulted to `api`, the
+  List endpoint, which sends no `count`: a config without `searchUrl` got `search()` rows without a count, so
+  `hasMore`, `loadMore` and the paging stopped after the first page, and `searchUnion()` posted to the create route. A
+  config that sets `searchUrl` is unchanged. An app whose server has no `/search` route must now set `searchUrl: api`.
+- `vue/entities`, `react`: `useRouteOverview` reads the search object back from the URL typed after the values the
+  view's search object holds, its current one first, then the one it started with. A key holding an array comes back
+  as an array, one value included (`?categoryId=12` → `["12"]`, where it was `"12"`); a number or a boolean, and the
+  items of an array holding one, come back as that type (`?open=false` → `false`, where it was `"false"`). A key the
+  search object holds no value for keeps the query's string, or strings, as before. For an existing app: a view that
+  compared such a value to its string (`so.open === "true"`) or wrapped a single value in an array itself now gets the
+  typed value; a value that is no number stays a string.
+- `vue/entities`, `react`: `useDetails` returns `isLoaded`: false until the latest load finishes, true once it
+  succeeded or failed, `new` included — not fetched yet is `!isLoaded`, not found `isLoaded && !item`; `isLoading`
+  still means a request is in flight. A load of another id starts without the previous item, and a 403 or 404 clears
+  it; a reload of the same id keeps its item while it runs, and after a network error or a 500. For an existing app:
+  `item` is `undefined` while another id loads and after a 403 or 404, so going from item 5 to a missing item 6 shows
+  no item under the "not found" banner, where it showed item 5.
+- `core`, `vue/entities`: the warning for a navigation entry that matches no entity config asks whether the slice's
+  plugin is in the `plugins` array of `src/entities/index.ts` before pointing at the key.
+- `core`, `react`: declaration comments on `IConfig.defaultPageSize` (0 or unset is 10 rows, never every row),
+  `IEntityService.list` (a positive `pageSize` is clamped to the server's `MaxPageSize` without an error),
+  `SaveResult` and React's `FeedbackView.error` (the server's field map, entity-level messages under `""`).
+- `_template`: `scaffold.mjs --shell` prints the shape of `navigation.navbar` in `public/config.json` with its next
+  steps.
+- Guides — **bootstrap:** a React SPA is pointed at `regira_modules.react` (`react.instructions` → `react.examples` →
+  `core.examples`), and the module family table lists it.
+- Guides — **entities:** the permission-gated UI's `useAccess` reads an empty role list as any signed-in user, as the
+  API's write filter does, and an absent entity as nobody; custom service endpoints name `getFile` / `upload` from
+  `@regira/modules/core` for a download or an upload; the service signatures say only `save()` returns a `SaveResult`;
+  the FK-from-the-route recipe links the signatures' defaults for a new item.
+- Guides — **auth:** the confirm-email flow points at the API's own `UserControllerBase<TUser>` for a resend endpoint.
+
 - `_template`: the scaffolded `Overview.vue` / `Details.vue`, the ejectable `LoginForm` and the app shell's
   `Forbidden.vue` / `Unauthorized.vue` come out Prettier-formatted; the `onAuthenticated` reload hook spans several
   lines, and `scaffold.mjs --no-auth` strips the whole call. The entities guides show the same code.

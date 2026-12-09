@@ -31,7 +31,7 @@ function resolveEntityConfigs(keys: Array<string>, configs: Array<IConfig>): Arr
         const config = configs.find((x) => x.key == key)
         if (!config) {
             console.warn(
-                `[regira] navigation entry "${key}" matches no registered entity config (expected the entity key, e.g. "Article") — skipping.`
+                `[regira] navigation entry "${key}" matches no registered entity config — is its slice plugin in the \`plugins\` array of \`src/entities/index.ts\`? Otherwise check the key (the entity key, e.g. "Article"). Skipping.`
             )
             return []
         }

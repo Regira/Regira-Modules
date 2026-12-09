@@ -19,8 +19,10 @@ Each view is a thin Vue component that delegates to a composable.
 handler, defaultPageSize })` keeps those in sync with the URL query and re-searches on navigation,
 returning `updateOverviewRoute`. (`useOverviewCore` is the shared base.)
 
-The URL owns the filters: each search replaces the search object with the parsed query, so restored values
-are strings. Only the first search on a URL without search parameters keeps the search object the view passed
+The URL owns the filters: each search replaces the search object with the parsed query, a plain object typed
+after the values the search object holds — a key holding an array comes back as an array (one value included), a
+number or boolean as one, the items of an array holding a number as numbers; any other key as the query's string(s).
+Only the first search on a URL without search parameters keeps the search object the view passed
 in — that is where default filter values go. `Date` filters are written to the URL as ISO-8601 with the local
 offset.
 
@@ -75,13 +77,15 @@ row) and `handleRemove` move `itemsCount` with the row, so the result count and 
 
 ## Details — `useDetails`
 
-`useDetails(service)` loads the item for the route `:id` and returns `item`, `isLoading`, `overviewUrl`,
+`useDetails(service)` loads the item for the route `:id` and returns `item`, `isLoading`, `isLoaded`, `overviewUrl`,
 `load`, and `feedback`. The Details component renders a nested `<RouterView>` for the Fiche/Form child,
-passing `item`. `item` is `undefined` until the `onMounted` load resolves — gate the child with
-`<RouterView v-if="item" …>`. On `:id` = `new` the item comes from the service's `newEntity({})`, so defaults every
-new item needs go in an override of `newEntity` in the slice's service, which the modal path calls too. A load that
-answers after the component unmounted changes nothing and reports nothing, also to a `feedback` passed in, and a
-failure names the id it loaded, wherever the route has gone since.
+passing `item`. `item` is `undefined` until the `onMounted` load resolves, while another id loads, and after a
+403/404 — gate the child with `<RouterView v-if="item" …>`. `isLoading` means a request is in flight; `isLoaded` that
+the latest load has finished, so not fetched yet is `!isLoaded` and not found is `isLoaded && !item`. On `:id` = `new`
+the item comes from the service's `newEntity({})`, so defaults every new item needs go in an override of `newEntity`
+in the slice's service, which the modal path calls too. A load that answers after the component unmounted changes
+nothing and reports nothing, also to a `feedback` passed in, and a failure names the id it loaded, wherever the route
+has gone since.
 
 ## Form — `useForm` (and `useModal`)
 

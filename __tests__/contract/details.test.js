@@ -150,6 +150,127 @@ runOn(["core", "vue", "react"], "details", (driver) => {
         })
     })
 
+    // isLoading is "a request is in flight"; isLoaded tells "not fetched yet" (!isLoaded) from "not found"
+    // (isLoaded && !item), and item never shows another id's row
+    describe("isLoaded and the item a load holds", () => {
+        const byId = (missing) => ({
+            details: async (id) => (missing.includes(id) ? Promise.reject({ response: { status: 404 } }) : { id }),
+            newEntity: async () => ({ id: 0 }),
+        })
+
+        test("isLoaded is false until the first load finishes, and true after a success", async () => {
+            const service = heldService()
+            const { view } = await page(service)
+
+            expect(view.read("isLoaded")).toBe(false)
+            expect(view.read("isLoading")).toBe(true)
+            expect(view.read("item")).toBeUndefined()
+
+            service.resolveWith(0, { id: 7 })
+            await flush()
+
+            expect(view.read("isLoaded")).toBe(true)
+            expect(view.read("isLoading")).toBe(false)
+        })
+
+        test("a 404 is loaded, without an item", async () => {
+            quiet()
+            const { view } = await page(byId(["7"]))
+            await flush()
+
+            expect(view.read("isLoaded")).toBe(true)
+            expect(view.read("isLoading")).toBe(false)
+            expect(view.read("item")).toBeUndefined()
+        })
+
+        test("`new` is loaded once its new entity is made", async () => {
+            const { view } = await page(byId([]), "new")
+            await flush()
+
+            expect(view.read("isLoaded")).toBe(true)
+            expect(view.read("item")).toEqual({ id: 0 })
+        })
+
+        test("from item 5 to a missing item 6, the page holds no item, neither while loading nor after", async () => {
+            quiet()
+            const service = heldService()
+            const details = await page(service, "5")
+            service.resolveWith(0, { id: "5" })
+            await flush()
+
+            details.go("6")
+            await flush()
+            expect(details.view.read("item")).toBeUndefined()
+            expect(details.view.read("isLoaded")).toBe(false)
+
+            service.rejectWith(1, { response: { status: 404 } })
+            await flush()
+            expect(details.view.read("item")).toBeUndefined()
+            expect(details.view.read("isLoaded")).toBe(true)
+        })
+
+        test("a reload of the same id keeps the item while it loads", async () => {
+            const service = heldService()
+            const { view } = await page(service)
+            service.resolveWith(0, { id: 7 })
+            await flush()
+
+            view.call("load")
+            await flush()
+            expect(view.read("item")).toEqual({ id: 7 })
+            expect(view.read("isLoading")).toBe(true)
+            expect(view.read("isLoaded")).toBe(false)
+
+            service.resolveWith(1, { id: 7, title: "fresh" })
+            await flush()
+            expect(view.read("item")).toEqual({ id: 7, title: "fresh" })
+            expect(view.read("isLoaded")).toBe(true)
+        })
+
+        test("a new item saved in place keeps its item when its id is reloaded", async () => {
+            const service = {
+                ...heldService(),
+                newEntity: async () => ({
+                    id: 0,
+                    get $id() {
+                        return this.id
+                    },
+                }),
+            }
+            const details = await page(service, "new")
+            await flush()
+
+            details.view.read("item").id = 9 // the form saved it: the page moves to its id without a load
+            details.go("9")
+            await flush()
+            details.view.call("load") // e.g. the retry after a login
+            await flush()
+
+            expect(details.view.read("item")?.id).toBe(9)
+            expect(details.view.read("isLoaded")).toBe(false)
+        })
+
+        test.each([
+            ["a server error keeps", { response: { status: 500 } }, { id: 7 }],
+            ["a network error keeps", new Error("Network Error"), { id: 7 }],
+            ["a 404 clears", { response: { status: 404 } }, undefined],
+            ["a 403 clears", { response: { status: 403 } }, undefined],
+        ])("on a reload, %s the item", async (_, failure, expected) => {
+            quiet()
+            const service = heldService()
+            const { view } = await page(service)
+            service.resolveWith(0, { id: 7 })
+            await flush()
+
+            view.call("load")
+            service.rejectWith(1, failure)
+            await flush()
+
+            expect(view.read("item")).toEqual(expected)
+            expect(view.read("isLoaded")).toBe(true)
+        })
+    })
+
     describe("navigation", () => {
         test("leaving for another page loads nothing", async () => {
             const loads = []

@@ -33,10 +33,20 @@ createRoot(document.getElementById("app")!).render(h(RegiraProvider, { regira })
 
 ```ts
 import { useSearchView, useRouteOverview, useNavigateByName } from "@regira/modules/react"
+import { SearchObjectBase } from "@regira/modules/core"
+
+class ProductSearchObject extends SearchObjectBase {
+    // the URL hands a key back typed after the value the view's search object holds: one ?categoryId=12 as ["12"]
+    categoryId: number[] = []
+}
 
 export function ProductOverview() {
     const service = get<ProductService>(Product.name)!
-    const view = useSearchView<Product>({ service, searchObject: {}, defaultPageSize: productConfig.defaultPageSize })
+    const view = useSearchView<Product, ProductSearchObject>({
+        service,
+        searchObject: new ProductSearchObject(),
+        defaultPageSize: productConfig.defaultPageSize,
+    })
     const { updateOverviewRoute } = useRouteOverview({ ...view.controller, handler: () => view.searchHandler() })
     const navigateByName = useNavigateByName()
 
@@ -62,11 +72,6 @@ export function ProductOverview() {
 
 ```ts
 import { useFilter, type SearchViewOut } from "@regira/modules/react"
-import { SearchObjectBase } from "@regira/modules/core"
-
-class ProductSearchObject extends SearchObjectBase {
-    categoryId?: number[] = undefined
-}
 
 export function ProductFilter({
     view,

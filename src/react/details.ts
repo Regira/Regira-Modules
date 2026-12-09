@@ -24,7 +24,10 @@ export type DetailsOut<T extends IEntity, F extends FeedbackSink = FeedbackView>
     isForm: boolean
     isFiche: boolean
 
+    /** a request is in flight */
     isLoading: boolean
+    /** the latest load has finished, succeeded or failed. Not fetched yet = !isLoaded; not found = isLoaded && !item */
+    isLoaded: boolean
     feedback: F
     load(): Promise<void>
     controller: Details<T, FeedbackSink>
@@ -70,6 +73,7 @@ export function useDetails<T extends IEntity, F extends FeedbackSink = FeedbackV
             isForm: isFormName(page),
             isFiche: isFicheName(page),
             isLoading: details.isLoading.value,
+            isLoaded: details.isLoaded.value,
             feedback: (feedback ?? feedbackView(details.feedback as FeedbackState)) as F,
             load: details.load,
             controller: details,

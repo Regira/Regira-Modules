@@ -190,10 +190,10 @@ on drag wants `Related()` to see `null`, not a stale array) without touching the
   what it must not be is a hand-built `String(date)`, which yields `"Wed Jul 29 2026 …(CEST)"` and 400s.
 
 > **`GET /search` (with `count`) is on every controller — simple and complex.** A simple entity pages just
-> like a complex one: set `searchUrl: api + "/search"` and use `useSearchView`. _Complex_ adds only typed
-> `?sortBy=`/`?includes=` and the batch `POST /list`/`POST /search` — not the count. Leave `searchUrl` at
-> `config.api` (no `/search`) and `service.search()` falls back to `GET /` → `{ items }` with no `count`, so
-> use `useListView` there. **Let dataset size drive the simple-vs-complex choice.**
+> like a complex one: `searchUrl` defaults to `api + "/search"`, so `useSearchView` pages either. _Complex_ adds
+> only typed `?sortBy=`/`?includes=` and the batch `POST /list`/`POST /search` — not the count. Set `searchUrl`
+> to `config.api` (a server without `/search`) and `service.search()` calls `GET /` → `{ items }` with no `count`,
+> so use `useListView` there. **Let dataset size drive the simple-vs-complex choice.**
 
 #### Item hydration
 
@@ -413,9 +413,9 @@ a _separate_ composable — take `useSearchView` alone and the initial fetch is 
 `onAuthenticated(() => searchHandler(true))`, which is also the correct token timing (views mount before a
 stored token is validated), and do **not** add an `onMounted` fetch beside it. A hand-written view that only
 watches its filters renders its empty state forever, against data that is plainly there. `useRouteOverview`
-re-parses the search object from the URL on every search, so its values come back as strings (`"true"`, `"5"`) and
-a repeated key as `string[]` (one value: a plain string): compare loosely or normalise them
-([signatures §5](entities.signatures.md#5-overview-composables)).
+re-parses the search object from the URL on every search, typed after the values the search object holds: a key
+holding an array comes back as an array (one value: `["12"]`), a number or boolean as one, and a key it holds no value
+for as the query's string(s) ([signatures §5](entities.signatures.md#5-overview-composables)).
 
 > `searchObject` goes **in** as a plain instance (`new SearchObject()`) and comes back **out** as a `Ref<SO>`
 > — the ref is what the view binds and mutates. Passing a ref in is only caught when you write the type
