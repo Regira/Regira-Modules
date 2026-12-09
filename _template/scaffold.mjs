@@ -8,6 +8,10 @@
 //   node node_modules/@regira/modules/_template/scaffold.mjs <Entity> --attachments  # a slice whose entity owns files
 //   node node_modules/@regira/modules/_template/scaffold.mjs --attachments        # the shared offline file/attachments slice only
 //
+// A generated entity slice is registered in <--dir>/index.ts (the shell's src/entities/index.ts): the import of its
+// plugin and an entry at the end of the `plugins` array. Without that file, or without one plain `plugins` array
+// in it, the file is left alone and the step is printed instead.
+//
 //   <Entity>            PascalCase class name, e.g. Product
 //   --plural <name>     slice folder + client route prefix, and (camelCased) the plural i18n key (default:
 //                       kebab-cased plural — Category → categories, Box → boxes, InterventionType →
@@ -968,7 +972,7 @@ if (sliceGenerated) {
             : `  Customize these ${customize.length} (c) files (a lookup drops the overview trio List/ListItem/FilterAdv):`
     )
     for (const f of customize) console.log(`    · ${join(baseDir, plural, f)}`)
-    console.log(`  Then register its plugin in ${join(baseDir, "index.ts")} (see the entities setup guide → Add entities).`)
+    registerPlugin()
     if (dataOnly) {
         console.log(`  Leave "${name}" out of public/config.json → navigation: an entry there links to a ${name}Overview route it does not have.`)
     }
@@ -1011,6 +1015,113 @@ if (sliceGenerated) {
 } else {
     const adding = [owns.length ? "owned sub-slice(s)" : null, attachmentsOwner ? "the attachments wiring" : null].filter(Boolean).join(" + ")
     console.log(`· ${join(baseDir, plural)} exists — leaving the slice as-is, adding ${adding} only.`)
+}
+
+// ------------------------------------------------------------ plugin registration
+// A generated slice is installed through the aggregator in <baseDir>/index.ts — the shell's src/entities/index.ts:
+// an import of the slice's plugin and an entry in its `plugins` array. A slice left out of that array has no
+// routes, no service and no $configs entry, and nothing fails until a page or a navigation entry looks for it.
+// The aggregator is the app's own file, so it is edited only when it has the shape the shell writes — exactly one
+// `const plugins = [...]` declaration outside a comment, with no nested brackets and no comment closing the list,
+// and no other use of the slice's import or of the plugin's name. Anything else is left untouched and the step is
+// handed back. A run that finds the plugin registered already changes nothing, so the edit is safe to repeat
+// (--overwrite-slice).
+function registerPlugin() {
+    const file = join(baseDir, "index.ts")
+    const abs = resolve(process.cwd(), file)
+    const id = `${camelSingular}Plugin`
+    const handBack = (why) =>
+        console.log(`  Then register its plugin in ${file}${why ? ` (${why})` : ""} — see the entities setup guide → Add entities.`)
+    if (!existsSync(abs)) return handBack("no aggregator there yet")
+
+    const original = readFileSync(abs, "utf8")
+    const bom = original.startsWith("﻿") ? "﻿" : ""
+    const eol = original.includes("\r\n") ? "\r\n" : "\n"
+    const text = original.slice(bom.length).replace(/\r\n/g, "\n")
+    // every lookup runs on the code with its comments blanked to spaces, offsets kept: the shell's commented worked
+    // example (`import { plugin as productPlugin } from "./products"`) never reads as a registration, an import or a
+    // declaration, and the new import never lands inside a comment
+    const code = blankComments(text)
+    const declarations = [...code.matchAll(/^[ \t]*(?:export[ \t]+)?const[ \t]+plugins\b[^=\n]*=[ \t]*\[([^[\]]*)\]/gm)]
+    if (declarations.length !== 1) return handBack("no single plugins array to add it to")
+    const [declaration] = declarations
+    const at = declaration.index + declaration[0].lastIndexOf("[") + 1 // where the array's entries start
+    const inner = text.slice(at, at + declaration[1].length)
+
+    const word = (identifier) => new RegExp(`(^|[^\\w$])${identifier.replace(/\$/g, "\\$")}(?![\\w$])`)
+    // any import from the slice's folder (its barrel or setup.ts) means the aggregator knows the slice already. An
+    // import clause holds no quote, so the match cannot run on from an earlier import in a file without semicolons.
+    const existing = code.match(new RegExp(`^[ \\t]*import\\b([^;"']*?)\\bfrom[ \\t]*["']\\./${plural}(?:/[^"'\\n]*)?["']`, "m"))
+    if (existing) {
+        const clause = existing[1]
+        const bound =
+            clause.match(/\bplugin\s+as\s+([A-Za-z_$][\w$]*)/)?.[1] ??
+            (/[{,]\s*plugin\s*[,}]/.test(clause) ? "plugin" : clause.match(/^\s*(?:type\s+)?([A-Za-z_$][\w$]*)\s*(?:,|$)/)?.[1])
+        if (bound && word(bound).test(declaration[1])) return console.log(`  · ${file} already registers its plugin (${bound}) — left as-is.`)
+        return handBack(`it imports from "./${plural}" but does not list that plugin`)
+    }
+    if (word(id).test(code)) return handBack(`it already declares ${id} for something else`)
+
+    const body = inner.replace(/\s+$/, "")
+    const lastLine = body.slice(body.lastIndexOf("\n") + 1)
+    if (/\/\/|\/\*/.test(lastLine)) return handBack("its plugins array ends in a comment")
+    let list
+    if (!body.trim()) list = id
+    else if (inner.includes("\n")) {
+        // one entry per line: keep the indentation, and the trailing-comma style, of the last one
+        const indent = lastLine.match(/^\s*/)[0]
+        list = /,$/.test(body) ? `${body}\n${indent}${id},${inner.slice(body.length)}` : `${body},\n${indent}${id}${inner.slice(body.length)}`
+    } else list = `${body.replace(/,$/, "")}, ${id}${inner.slice(body.length)}`
+
+    // the import goes after the last import statement, in the file's own quote and semicolon style
+    const imports = [
+        ...code.matchAll(/^import\b[^;"']*?\bfrom[ \t]*(["'])[^"'\n]+\1(;?)[ \t]*$/gm),
+        ...code.matchAll(/^import[ \t]*(["'])[^"'\n]+\1(;?)[ \t]*$/gm), // a side-effect import
+    ]
+    const last = imports.reduce((a, b) => (!a || b.index > a.index ? b : a), undefined)
+    const quote = last?.[1] ?? '"'
+    const statement = `import { plugin as ${id} } from ${quote}./${plural}${quote}${last?.[2] ?? ""}`
+    // both edits are placed by offsets into the unedited text, so the later one goes in first
+    const edits = [
+        { at, remove: inner.length, insert: list },
+        last ? { at: last.index + last[0].length, remove: 0, insert: `\n${statement}` } : { at: 0, remove: 0, insert: `${statement}\n` },
+    ].sort((a, b) => b.at - a.at)
+    let out = text
+    for (const e of edits) out = out.slice(0, e.at) + e.insert + out.slice(e.at + e.remove)
+
+    writeFileSync(abs, bom + out.replace(/\n/g, eol))
+    console.log(`  ✓ Registered its plugin in ${file} (${id}, last in plugins — move it up if a slice before it uses its selector in a form).`)
+}
+
+// The text with every // and /* */ comment replaced by spaces (line breaks kept), so an offset into it is an offset
+// into the text. String literals are skipped, so a "//" inside one is not taken for a comment.
+function blankComments(text) {
+    let out = ""
+    let quote = null
+    for (let i = 0; i < text.length; i++) {
+        const c = text[i]
+        if (quote) {
+            out += c
+            if (c === "\\" && i + 1 < text.length) out += text[++i]
+            else if (c === quote || (c === "\n" && quote !== "`")) quote = null
+            continue
+        }
+        if (c === '"' || c === "'" || c === "`") {
+            quote = c
+            out += c
+            continue
+        }
+        const block = c === "/" && text[i + 1] === "*"
+        if (block || (c === "/" && text[i + 1] === "/")) {
+            const close = block ? text.indexOf("*/", i + 2) : text.indexOf("\n", i)
+            const stop = close < 0 ? text.length : block ? close + 2 : close
+            out += text.slice(i, stop).replace(/[^\n]/g, " ")
+            i = stop - 1
+            continue
+        }
+        out += c
+    }
+    return out
 }
 
 // The keys a slice's chrome translates (form buttons, the names of its icon-only buttons, the delete dialog).
@@ -1261,7 +1372,7 @@ function scaffoldShell() {
         for (const f of skipped) console.log(`    · ${f}`)
     }
     console.log("  Next: ensure package.json has the known-good dependency set (entities.setup.md → Install),")
-    console.log("  then scaffold entities and register them in src/entities/index.ts.")
+    console.log("  then scaffold entities: scaffold.mjs <Entity> registers each one in src/entities/index.ts.")
     console.log(
         "  public/config.json → navigation.navbar: Array<entityKey | [groupId, entityKeys]> — a bare key is a top-level link, a tuple a submenu (entities.setup → Navigation map)."
     )
@@ -1433,6 +1544,9 @@ Usage:
   scaffold.mjs --ui <Component>       eject a UI-kit reference skin  (--ui list to list them)
   scaffold.mjs <Entity> --attachments scaffold a slice whose entity owns files (wires the shared slice into it)
   scaffold.mjs --attachments          scaffold the shared file/attachments slice only
+
+A generated slice is registered in <--dir>/index.ts (import + the end of its plugins array) when that file has
+one plain plugins array; otherwise the step is printed for you to do.
 
 Entity slice:
   <Entity>            PascalCase class name, e.g. Product

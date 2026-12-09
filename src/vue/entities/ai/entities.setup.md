@@ -1142,6 +1142,16 @@ export default {
 }
 ```
 
+`node node_modules/@regira/modules/_template/scaffold.mjs <Entity>` registers the slice it generates: it adds
+`import { plugin as productPlugin } from "./products"` and puts `productPlugin` last in `plugins`, so move it up when
+a slice listed before it uses its selector in a form. It edits the file only when it finds one `plugins` array
+declared in code — not commented out, without nested brackets, and not closed by a comment — and the file uses the
+slice's import and the plugin's name nowhere else. Otherwise, or without `src/entities/index.ts` (the `--dir`
+folder's `index.ts`), it leaves the file as it is and prints the step for you to do: an import from the slice's
+folder whose binding is not in `plugins`, or a `productPlugin` declared for something else, is yours to sort out. A
+run that finds the slice's plugin listed already changes nothing. A slice written by
+hand is added the same way, by hand.
+
 Full slice code is in [entities.examples.md](entities.examples.md); the relation picker (`selecting/`) is
 in [entities.patterns.md — Entity selector / relation picker](entities.patterns.md#entity-selector-relation-picker--selecting).
 

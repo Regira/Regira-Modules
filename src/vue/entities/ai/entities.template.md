@@ -90,8 +90,9 @@ node node_modules/@regira/modules/_template/scaffold.mjs Product --no-auth   # n
 `__entities__` folder/route, `__api__` resource path, `__entitiesKey__` / `__entityKey__` camelCase i18n keys.) Then:
 
 1. Customize the **`(c)`** files (§ below) — the only ones tailored to your entity; leave the rest as-is.
-2. Register the slice's `plugin` in `src/entities/index.ts` — see
-   [entities.setup.md → Add entities](entities.setup.md#add-entities).
+2. Check that the slice's `plugin` is registered in `src/entities/index.ts`: the scaffold adds the import and the
+   `plugins` entry, and prints the step instead when it cannot find one plain `plugins` array there; a hand copy
+   is registered by hand — see [entities.setup.md → Add entities](entities.setup.md#add-entities).
 3. Run `npm run build` (not just a `--noEmit` type-check) — a freshly scaffolded slice must build green
    before you customize.
 

@@ -24,6 +24,11 @@ node node_modules/@regira/modules/_template/scaffold.mjs Intervention --attachme
 node node_modules/@regira/modules/_template/scaffold.mjs PartyRelationshipType --api relationship-types
 ```
 
+Each run registers the slice it generates in `src/entities/index.ts` (the `--dir` folder's `index.ts`): it adds
+`import { plugin as productPlugin } from "./products"` and puts `productPlugin` last in the `plugins` array. It
+edits that file only when the file holds one plain `plugins` array; otherwise it leaves it alone and prints the
+step (see the entities setup guide → Add entities). A run that finds the plugin registered already changes nothing.
+
 Or copy by hand and replace the tokens:
 
 ```bash

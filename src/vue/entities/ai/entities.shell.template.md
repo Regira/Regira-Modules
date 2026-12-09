@@ -67,8 +67,8 @@ node node_modules/@regira/modules/_template/scaffold.mjs --shell --no-auth  # no
 `public/config.json` + `public/data/translations.json` + `public/favicon.svg` into the current app, **skipping any file that
 already exists** (pass `--force` to overwrite — e.g. to replace the `npm create vue` files). Only
 `package.json` is yours to author — copy the known-good dependency set from
-[entities.setup.md → Install](entities.setup.md#install). Then scaffold entities and register them in
-`src/entities/index.ts`.
+[entities.setup.md → Install](entities.setup.md#install). Then scaffold entities: `scaffold.mjs <Entity>` registers
+each slice in `src/entities/index.ts`.
 
 > **`--no-auth`** strips the auth wiring (lines tagged `@auth:only` / blocks between `@auth:block-start` and
 > `@auth:block-end`, the `#loginModal` host in `index.html` among them) and omits the auth-only files
@@ -650,7 +650,7 @@ export default routes
 import type { App } from "vue"
 import type { RouteRecordRaw } from "vue-router"
 
-// register each entity slice's plugin here as you scaffold them (node scaffold.mjs <Entity>):
+// node scaffold.mjs <Entity> registers each slice it generates here — its import and its entry in plugins:
 //   import { plugin as productPlugin } from "./products"
 //   export const plugins = [productPlugin]
 export const plugins: any[] = []

@@ -985,6 +985,164 @@ describe("scaffold.mjs --data-only", () => {
     })
 })
 
+describe("scaffold.mjs plugin registration", () => {
+    // every case writes its own src/entities/index.ts, so each gets its own app root
+    const roots = []
+    afterAll(() => roots.forEach((dir) => rmSync(dir, { recursive: true, force: true })))
+    function appRoot({ shell = false, aggregator } = {}) {
+        const root = mkdtempSync(join(tmpdir(), "regira-register-"))
+        roots.push(root)
+        const scaffoldHere = (...args) =>
+            execFileSync(process.execPath, [scaffold, ...args], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] })
+        if (shell) scaffoldHere("--shell", "--no-auth")
+        const index = join(root, "src", "entities", "index.ts")
+        if (aggregator !== undefined) {
+            mkdirSync(dirname(index), { recursive: true })
+            writeFileSync(index, aggregator)
+        }
+        return { run: scaffoldHere, index, read: () => readFileSync(index, "utf8") }
+    }
+    const handBack = /Then register its plugin in src[\\/]entities[\\/]index\.ts/
+
+    test("registers a generated slice in the shell's aggregator: the import and the end of the plugins array", () => {
+        const { run, read } = appRoot({ shell: true })
+
+        const out = run("ShoppingList", "--no-auth")
+        run("Cart", "--data-only", "--no-auth")
+        run("Department", "--modal", "--no-auth")
+
+        expect(out).toMatch(/Registered its plugin in src[\\/]entities[\\/]index\.ts \(shoppingListPlugin/)
+        expect(out).not.toMatch(handBack)
+        const index = read()
+        expect(index).toContain('import { plugin as shoppingListPlugin } from "./shopping-lists"\n')
+        expect(index).toContain('import { plugin as cartPlugin } from "./carts"\n')
+        expect(index).toContain('import { plugin as departmentPlugin } from "./departments"\n')
+        expect(index).toMatch(/^export const plugins: any\[\] = \[shoppingListPlugin, cartPlugin, departmentPlugin\]$/m)
+        // the imports follow the file's own, above the commented worked example
+        expect(index.indexOf("shoppingListPlugin }")).toBeGreaterThan(index.indexOf('from "vue-router"'))
+        expect(index.indexOf("departmentPlugin }")).toBeLessThan(index.indexOf("//   import { plugin as productPlugin }"))
+    })
+
+    test("is idempotent: a run that finds the plugin listed leaves the file unchanged", () => {
+        const { run, read } = appRoot({ shell: true })
+        run("Product", "--no-auth")
+        const once = read()
+
+        const out = run("Product", "--overwrite-slice", "--no-auth")
+
+        expect(read()).toBe(once)
+        expect(out).toContain("already registers its plugin (productPlugin) — left as-is")
+        // one real import: the shell's commented worked example names productPlugin too, and does not count as one
+        expect(once.match(/^import \{ plugin as productPlugin \}/gm)).toHaveLength(1)
+        expect(once).toMatch(/^export const plugins: any\[\] = \[productPlugin\]$/m)
+    })
+
+    test("follows a multi-line array, its trailing commas, CRLF line endings and single quotes", () => {
+        const { run, read } = appRoot({
+            aggregator:
+                "import type { App } from 'vue'\r\n" +
+                "import { plugin as categoryPlugin } from './categories'\r\n" +
+                "\r\n" +
+                "export const plugins = [\r\n" +
+                "    // order matters\r\n" +
+                "    categoryPlugin,\r\n" +
+                "]\r\n",
+        })
+
+        run("Product", "--no-auth")
+
+        expect(read()).toBe(
+            "import type { App } from 'vue'\r\n" +
+                "import { plugin as categoryPlugin } from './categories'\r\n" +
+                "import { plugin as productPlugin } from './products'\r\n" +
+                "\r\n" +
+                "export const plugins = [\r\n" +
+                "    // order matters\r\n" +
+                "    categoryPlugin,\r\n" +
+                "    productPlugin,\r\n" +
+                "]\r\n"
+        )
+    })
+
+    test("names the slice's own binding when another slice's import comes first", () => {
+        const aggregator =
+            'import { plugin as categoryPlugin } from "./categories"\nimport { plugin as productPlugin } from "./products"\nexport const plugins = [categoryPlugin, productPlugin]\n'
+        const { run, read } = appRoot({ aggregator })
+
+        const out = run("Product", "--no-auth")
+
+        expect(out).toContain("already registers its plugin (productPlugin) — left as-is")
+        expect(read()).toBe(aggregator)
+    })
+
+    test("never puts the import inside a block comment", () => {
+        const { run, read } = appRoot({
+            aggregator: 'import type { App } from "vue"\n/*\nimport { plugin as oldPlugin } from "./old"\n*/\nexport const plugins = []\n',
+        })
+
+        run("Product", "--no-auth")
+
+        expect(read()).toBe(
+            'import type { App } from "vue"\nimport { plugin as productPlugin } from "./products"\n/*\nimport { plugin as oldPlugin } from "./old"\n*/\nexport const plugins = [productPlugin]\n'
+        )
+    })
+
+    test("keeps a byte-order mark at the start of the file", () => {
+        const { run, read } = appRoot({ aggregator: '﻿import type { App } from "vue"\nexport const plugins = []\n' })
+
+        run("Product", "--no-auth")
+
+        expect(read()).toBe('﻿import type { App } from "vue"\nimport { plugin as productPlugin } from "./products"\nexport const plugins = [productPlugin]\n')
+    })
+
+    test("writes into the --dir folder's aggregator", () => {
+        const root = appRoot({ aggregator: "export const plugins = []\n" })
+        const modules = join(dirname(dirname(root.index)), "modules", "index.ts")
+        mkdirSync(dirname(modules), { recursive: true })
+        writeFileSync(modules, "export const plugins = []\n")
+
+        root.run("Product", "--dir", "src/modules", "--no-auth")
+
+        expect(readFileSync(modules, "utf8")).toBe('import { plugin as productPlugin } from "./products"\nexport const plugins = [productPlugin]\n')
+        expect(root.read()).toBe("export const plugins = []\n")
+    })
+
+    test("falls back to the printed step, and leaves the file as it is, when it cannot register", () => {
+        const cases = {
+            // no aggregator yet
+            missing: undefined,
+            // no plugins array
+            noArray: "export default { install() {} }\n",
+            // only a commented-out one
+            commented: "// export const plugins = [productPlugin]\nexport default {}\n",
+            // two declarations
+            twice: "export const plugins = []\nconst plugins = []\n",
+            // an array built some other way
+            computed: "export const plugins = [...base, [nested]]\n",
+            // the last entry carries a comment a comma would land behind
+            trailingComment: "export const plugins = [\n    categoryPlugin // first\n]\n",
+            // imported from the slice but not listed
+            unlisted: 'import { plugin as productPlugin } from "./products"\nexport const plugins = []\n',
+            // the same without semicolons, behind another slice's import that IS listed: the import lookup must not
+            // run on from the first import and read its binding
+            unlistedAfterAnother:
+                'import { plugin as categoryPlugin } from "./categories"\nimport { plugin as productPlugin } from "./products"\nexport const plugins = [categoryPlugin]\n',
+            // the identifier is taken
+            taken: 'import productPlugin from "./other"\nexport const plugins = [productPlugin]\n',
+        }
+        for (const [label, aggregator] of Object.entries(cases)) {
+            const { run, index, read } = appRoot({ aggregator })
+
+            const out = run("Product", "--no-auth")
+
+            expect(out, label).toMatch(handBack)
+            expect(out, label).not.toContain("Registered its plugin")
+            if (aggregator === undefined) expect(existsSync(index), label).toBe(false)
+            else expect(read(), label).toBe(aggregator)
+        }
+    })
+})
+
 describe("scaffold.mjs output type-checks", () => {
     // vue-tsc over a scaffolded app, which reads @regira/modules through its exports map as an install does: the
     // built dist/, so the test skips until `npm run build` has run

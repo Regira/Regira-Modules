@@ -1,7 +1,7 @@
 import type { App } from "vue"
 import type { RouteRecordRaw } from "vue-router"
 
-// register each entity slice's plugin here as you scaffold them (node scaffold.mjs <Entity>):
+// node scaffold.mjs <Entity> registers each slice it generates here — its import and its entry in plugins:
 //   import { plugin as productPlugin } from "./products"
 //   export const plugins = [productPlugin]
 export const plugins: any[] = []

@@ -520,7 +520,8 @@ pages, picked by no form (a cart behind a storefront) — takes `--data-only`: `
     `addIcons()`, and a default plugin whose `install(app, { routes })` pushes routes, registers
     services/icons, and sets `app.config.globalProperties.$configs[Entity.name] = config`.
 12. **Register** — add the plugin to the `plugins` array in the `src/entities/index.ts` aggregator
-    ([entities.setup.md → App shell](entities.setup.md#app-shell--components-infrastructure--styling)).
+    ([entities.setup.md → Add entities](entities.setup.md#add-entities)). `scaffold.mjs <Entity>` does this for
+    the slice it generates; when it cannot find one plain `plugins` array there, it prints the step instead.
 
 Keep every view thin: bind the refs the composables return.
 

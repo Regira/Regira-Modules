@@ -73,6 +73,11 @@ heading.
   `SaveResult` and React's `FeedbackView.error` (the server's field map, entity-level messages under `""`).
 - `_template`: `scaffold.mjs --shell` prints the shape of `navigation.navbar` in `public/config.json` with its next
   steps.
+- `_template`: `scaffold.mjs <Entity>` registers the slice it generates in `src/entities/index.ts` (the `--dir`
+  folder's `index.ts`): the import of its `plugin` and an entry at the end of the `plugins` array, with `--modal`,
+  `--data-only` and `--no-auth` alike. It leaves the file as it is and prints the step when the file is missing or
+  holds no single plain `plugins` array, and a rerun that finds the plugin listed changes nothing. The shell's
+  `src/entities/index.ts` comment and the entities guides say so.
 - Guides — **bootstrap:** a React SPA is pointed at `regira_modules.react` (`react.instructions` → `react.examples` →
   `core.examples`), and the module family table lists it.
 - Guides — **entities:** the permission-gated UI's `useAccess` reads an empty role list as any signed-in user, as the
