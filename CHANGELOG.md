@@ -7,6 +7,29 @@ heading.
 
 ## Unreleased
 
+- New: `@regira/modules/theme.css`, an opt-in finished look over Bootstrap 5 for the entity views and modals — a
+  tinted page with lists and forms on white surfaces, every selector one field with its actions and chips inside the
+  border, two-line suggestions, full-screen modals on phones with a modal form's buttons as a sticky footer, and
+  touch-sized controls under a coarse pointer, in light and dark. Framework-free (Vue, React and plain markup import
+  the same file), restyled through Bootstrap's variables and `rg-*` hooks with new tokens (`--rg-radius`,
+  `--rg-surface-*`, `--rg-page-bg`, `--rg-control-height`, …), so `--rg-accent` re-themes it. The app shell imports it.
+- `vue/ui`: `Autocomplete`'s default slot also gets `parts`, the display text split around the match, and a new
+  `footer` slot (`{ q, items, close }`) adds a row under the results that stays in view. The panel lines up with the
+  closest `.rg-anchor` around the input before an `.input-group` (also `useAutocomplete` in `react`).
+- `vue/ui`: `DefaultModal`'s buttons carry `rg-modal__close` / `rg-modal__cancel` / `rg-modal__submit`, and its header
+  and footer spacing moved from `py-*` utilities into restyleable rules. `InputSelectorInline` renders one field with
+  its chips inside (`rg-field--multi`, `rg-chip`, `is-new` on a chip added since the last save), read-only as plain
+  chips. The panel and list baselines in `style.css` (`entity-list__header` / `__row`, `rg-chip`, `rg-field__actions`,
+  `rg-page-header`) keep the look without theme.css. Deprecated Bootstrap classes (`btn-default`, `text-muted`,
+  `bg-light`) are gone from the built-ins.
+- `_template`: the scaffold wears the new look. The overview has a page header, a primary New button and its list on a
+  surface; the list uses `entity-list__*` rows; the inline filter and `InputSelector` are one field each, the
+  multi-select with its chips inside; suggestions show two lines and offer "Create '…'" (the form on a new row holding
+  the typed text) and "Browse all" (the selector modal on the typed text); `FormModalButton`'s modal shows an avatar
+  and what the row is under its title and exposes `open()`; the selector modal shows its selection as a chip in the
+  footer and opens on a search with `open(q)`; a form in a modal carries `rg-form--popup`. `FormModalButton` reads
+  `itemDefaults` when it opens. The shell's translations add `createItem`, `browseAll` and `selected`, and
+  `scaffold.mjs` names them when an older shell lacks them.
 - `_template`: the scaffolded `Overview.vue` / `Details.vue`, the ejectable `LoginForm` and the app shell's
   `Forbidden.vue` / `Unauthorized.vue` come out Prettier-formatted; the `onAuthenticated` reload hook spans several
   lines, and `scaffold.mjs --no-auth` strips the whole call. The entities guides show the same code.

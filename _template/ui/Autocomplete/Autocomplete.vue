@@ -24,7 +24,7 @@
     <!-- on <body>, so a scrollable modal body or an overflow:hidden card cannot clip the results; the input's
          aria-controls / aria-activedescendant tie the listbox back to it, whatever the DOM order -->
     <Teleport to="body">
-        <div class="autocomplete-items bg-white border" :class="resultClass" :style="resultStyle" v-click-outside="handleClickOutside" ref="resultEl">
+        <div class="autocomplete-items" :class="resultClass" :style="resultStyle" v-click-outside="handleClickOutside" ref="resultEl">
             <div class="list-group" :class="itemsClass" role="listbox" :id="listboxId" :aria-busy="isLoading">
                 <div class="loading list-group-item" v-show="isLoading" aria-hidden="true">Loading...</div>
                 <div
@@ -35,9 +35,9 @@
                     :aria-selected="i == selectedIndex"
                     @click="handleSelect(item, i)"
                     class="autocomplete-item list-group-item list-group-item-action"
-                    :class="[itemClass, { 'bg-light': i == selectedIndex }]"
+                    :class="itemClass"
                 >
-                    <slot :item="item" :q="q">
+                    <slot :item="item" :q="q" :parts="highlightParts(item)">
                         <div>
                             <template v-for="(part, pi) in highlightParts(item)" :key="pi">
                                 <strong v-if="part.match">{{ part.text }}</strong>
@@ -46,6 +46,10 @@
                         </div>
                     </slot>
                 </div>
+            </div>
+            <!-- actions under the results (create from the typed text, browse all): sticky at the panel's foot -->
+            <div v-if="$slots.footer" class="rg-autocomplete__footer">
+                <slot name="footer" :q="q" :items="items" :close="closeResults"></slot>
             </div>
         </div>
     </Teleport>
@@ -85,6 +89,7 @@ const {
     isLoading,
     displayItemFormatter,
     closeGently,
+    closeResults,
     moveSelection,
     handleInput,
     handleChange,

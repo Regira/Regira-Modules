@@ -313,7 +313,7 @@ export async function download(item: Entity) {
         >
             <span
                 v-if="!readonly"
-                class="text-muted"
+                class="text-body-secondary"
                 style="cursor: grab"
                 draggable="true"
                 @dragstart="handleDragStart(i, $event)"
@@ -334,7 +334,7 @@ export async function download(item: Entity) {
         </div>
         <FileDropZone v-if="!readonly" @drop-files="handleBrowse" @click="triggerBrowse()">
             <template #default="{ isDropping }">
-                <div class="text-center text-info p-4 my-2 border rounded" :class="{ 'border-info bg-light': isDropping }">
+                <div class="text-center text-info p-4 my-2 border rounded" :class="{ 'border-info bg-body-tertiary': isDropping }">
                     {{ $t("addNewFile(s)") }}
                 </div>
             </template>

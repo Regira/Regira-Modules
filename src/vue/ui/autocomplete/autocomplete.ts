@@ -51,8 +51,16 @@ export interface AutocompleteProps<T = any, TKey = IDefaultKey | T> {
     displayItemFormatter?(item?: T): string
 }
 export type AutocompleteSlots<T = any> = {
-    /** result-item rendering seam; the fallback renders the display string with the matched term in bold */
-    default?(props: { item: T; q: string }): any
+    /**
+     * result-item rendering seam; the fallback renders the display string with the matched term in bold. `parts` is that
+     * display string split around the first case-insensitive match of `q`, for a custom rendering that keeps the highlight
+     */
+    default?(props: { item: T; q: string; parts: Array<{ text: string; match: boolean }> }): any
+    /**
+     * a row under the results, kept in view at the panel's foot: actions on the typed text, such as creating a row from it
+     * or browsing every match. `close` closes the panel
+     */
+    footer?(props: { q: string; items: Array<T> | undefined; close: () => void }): any
 }
 export const autocompleteDefaults = {
     data: () => [],
@@ -131,8 +139,9 @@ export function useAutocomplete<T = any, TKey = IDefaultKey | T>(
     const selectedItem = computed({ get: () => props.modelValue, set: ac.setSelectedItem })
     const selectedId = computed<TKey | undefined>(() => ac.idSelector(selectedItem.value))
     // The panel is `position: fixed` (Autocomplete also teleports it to <body>), placed from the anchor's viewport
-    // box; the anchor is the `.input-group` when there is one (InputSelector's prepend button + input + append
-    // buttons), so the panel aligns and sizes to the control rather than to the bare input, the narrowest part of it.
+    // box; the anchor is the nearest `.rg-anchor` (a multi-value field: its chips and the add-field), else the
+    // `.input-group` when there is one (InputSelector's input and its buttons), so the panel aligns and sizes to the
+    // control rather than to the bare input, the narrowest part of it.
     const resultStyle = computed<IResultStyle>(() => {
         void layoutTick.value
         return placeResult(inputEl.value, { resultHeight: resultHeight.value, isOpen: isOpen.value })

@@ -4,9 +4,12 @@ import { RESULT_MAX_HEIGHT, resultPlacement, type AnchorRect, type ResultStyle }
 // runs on import: each function is called with an element a framework layer rendered, so there is a document then. The
 // one that may run before (getViewport) answers without a window.
 
-/** the box the panel aligns to: the whole `.input-group` when the input sits in one, else the input */
+/**
+ * the box the panel aligns to: the nearest `.rg-anchor` around the input (a multi-value field, whose chips and add-field
+ * share one border), else the whole `.input-group` when the input sits in one, else the input
+ */
 export function getAnchor(input?: HTMLElement): HTMLElement | undefined {
-    return (input?.closest?.(".input-group") as HTMLElement | null) || input
+    return (input?.closest?.(".rg-anchor") as HTMLElement | null) || (input?.closest?.(".input-group") as HTMLElement | null) || input
 }
 /** the fixed panel's containing block: the viewport without its scrollbars; zero without a window */
 export function getViewport(): { width: number; height: number } {

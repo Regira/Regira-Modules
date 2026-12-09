@@ -28,8 +28,9 @@ const hydrate = (x?: Partial<__Target__>) => fromPool(x as __Target__)
     <InputSelectorInline v-model="model" :row-key="(r) => r.__target__Id" :exclude-key="(r) => r.__target__Id" :readonly="readonly">
         <template #chip="{ row }">
             <!-- the related entity's own edit affordance — keep it, a bare label loses the way in -->
-            <__Target__Button :modelValue="hydrate(row.__target__)" :readonly="readonly" />
-            {{ hydrate(row.__target__)?.$title }}
+            <__Target__Button :modelValue="hydrate(row.__target__)" :readonly="readonly" class="rg-chip__open">
+                <span class="rg-chip__title">{{ hydrate(row.__target__)?.$title }}</span>
+            </__Target__Button>
         </template>
         <!-- its "new" button creates a new __Target__: where writes are gated, add :can-edit="canWrite('__Target__')" (entities.patterns → Permission-gated UI) -->
         <template #selector="{ add, exclude }">

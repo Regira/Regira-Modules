@@ -44,25 +44,14 @@
                 </Filter>
             </div>
             <div class="col-12 col-md order-3 order-md-2">
-                <div class="overflow-hidden">
-                    <Feedback v-bind="{ feedback }" :hideCloseButton="true" />
-                    <div v-show="!feedback.status" class="row g-0">
-                        <div class="col-auto">
-                            <div v-if="selected?.id" class="form-control bg-info py-0">
-                                <IconButton icon="selected" class="px-1 me-1" :aria-label="$t('clear')" @click="handleSelect(undefined)" />
-                                <FormModalButton v-model="selected" class="px-1" />
-                                {{ selected.$title }}
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                <Feedback v-bind="{ feedback }" :hideCloseButton="true" />
             </div>
             <div class="col-auto order-2 mb-2">
                 <FormModalButton
                     :item-defaults="itemDefaults"
                     :close-on-save="true"
                     @save="({ saved }) => handleSelect(saved)"
-                    class="btn btn-info"
+                    class="btn-outline-primary"
                     :aria-label="$t('new')"
                 >
                     <Icon name="new" />
@@ -91,7 +80,7 @@
         </div>
 
         <!-- List - Loading -->
-        <LoadingContainer :is-loading="isLoading">
+        <LoadingContainer :is-loading="isLoading" class="rg-surface">
             <slot name="list" :items="items" :search-object="searchObject" :paging-info="pagingInfo">
                 <component :is="List" v-model="items" :selected="selected" @select="handleSelect" />
             </slot>
@@ -116,7 +105,7 @@
 <script setup lang="ts">
 import { onMounted, type Ref } from "vue"
 import { useSearchView } from "@regira/modules/vue/entities"
-import { Icon, IconButton, Paging, LoadingContainer, Feedback, ButtonType, ResultSummary } from "@regira/modules/vue/ui"
+import { Icon, Paging, LoadingContainer, Feedback, ButtonType, ResultSummary } from "@regira/modules/vue/ui"
 import { Debug } from "@regira/modules/vue/debug"
 import config from "../config/config"
 import Entity from "../data/Entity"
@@ -162,8 +151,8 @@ console.debug("SelectorSearch", {
     itemsCount,
 })
 
+// the modal's footer shows the selection, so a pick needs no message of its own
 function handleSelect(item?: Entity) {
-    feedback.success(item != null ? `${item.$title} selected` : `selection removed`)
     selected.value = item
 }
 

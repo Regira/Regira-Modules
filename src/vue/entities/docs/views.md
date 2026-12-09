@@ -150,7 +150,8 @@ related entities in forms.
 
 `InputSelector.vue`, generated next to it, picks one row and binds both the entity (`v-model`) and its id
 (`v-model:idValue`). With the `multiple` attribute it picks several: `v-model` holds an array, `v-model:idsValue`
-replaces `v-model:idValue`, and the selected rows show as chips beside the control. There the arrow keys only
+replaces `v-model:idValue`, and the selected rows show as chips inside the field, before the input that adds the next
+one. There the arrow keys only
 highlight a result, and Enter or a click adds it. Once the results are in, a row's exact title, typed, is added by
 Enter or by a click outside the control, not by Tab, and Enter with nothing to add leaves the panel open. Removing a
 chip takes the row out of the array at once, so a collection that needs the marked-delete UX uses
@@ -162,6 +163,16 @@ chip takes the row out of the array at once, so a collection that needs the mark
 
 `confirmSelection` gives a single control the same keyboard behaviour, for a filter that should not search on every
 arrow key.
+
+The single control is one field: the selected row's edit button (a new-row button while it is empty), the search,
+then clear and browse inside the same border. Under its suggestions it offers "Create '…'", which opens the form on a
+new row holding the typed text in its `title` and selects it once it is saved, and "Browse all", which opens the
+selector modal searching for the typed text. An entity whose label lives in another field changes the one line in
+`handleCreate`. A `prepend` or `append` slot that replaces the edit or browse button turns that offer off. The
+selector modal's footer shows the row Select will hand back as a chip that clears it, beside Cancel and Select.
+
+A form opened in a modal carries `rg-form--popup`: with `@regira/modules/theme.css` loaded, its buttons move below
+the fields as a footer that sticks to the bottom of the dialog, which is full-screen on a phone.
 
 ## Overview
 

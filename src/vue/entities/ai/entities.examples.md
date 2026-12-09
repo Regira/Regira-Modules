@@ -280,22 +280,40 @@ function handleSubmit() {
 
 ```vue
 <template>
-    <div class="row">
-        <div class="col-auto">
-            <div class="input-group">
-                <IconButton icon="clear" class="btn-outline-secondary" :aria-label="$t('clear')" @click="handleReset" />
-                <input v-model.lazy.trim="searchObject.q" class="form-control" :placeholder="$t('keywords')" @change="handleUpdate" />
-                <IconButton icon="search" class="btn-outline-primary d-none d-sm-block" :aria-label="$t('search')" @click="handleUpdate" />
+    <!-- One field: the keywords, then its actions inside the same border (.rg-field, see @regira/modules/theme.css) -->
+    <div class="rg-filter-inline">
+        <div class="input-group rg-field">
+            <input
+                v-model.lazy.trim="searchObject.q"
+                type="search"
+                class="form-control"
+                :placeholder="$t('keywords')"
+                :aria-label="$t('keywords')"
+                @change="handleUpdate"
+            />
+            <span class="rg-field__actions">
                 <IconButton
-                    v-if="showToggleAdv"
-                    icon="filter"
-                    :aria-label="$t('filter')"
-                    :class="filterIsActive ? 'btn-info' : 'btn-outline-info'"
-                    @click="handleToggle"
+                    v-show="searchObject.q || filterIsActive"
+                    icon="clear"
+                    class="btn-outline-secondary"
+                    :aria-label="$t('clear')"
+                    @click="handleReset"
                 />
-            </div>
-            <small v-if="filterIsActive" class="d-none d-sm-inline italic-muted">{{ $t("filtersAreApplied") }}</small>
+                <IconButton icon="search" class="btn-outline-primary rg-field__action--accent" :aria-label="$t('search')" @click="handleUpdate" />
+                <template v-if="showToggleAdv">
+                    <span class="rg-field__divider" aria-hidden="true"></span>
+                    <!-- .active while filters apply: a toggle that is on -->
+                    <IconButton
+                        icon="filter"
+                        :aria-label="$t('filter')"
+                        :aria-pressed="filterIsActive"
+                        :class="filterIsActive ? 'btn-info active' : 'btn-outline-info'"
+                        @click="handleToggle"
+                    />
+                </template>
+            </span>
         </div>
+        <small v-if="filterIsActive" class="d-none d-sm-inline italic-muted">{{ $t("filtersAreApplied") }}</small>
     </div>
 </template>
 
@@ -441,22 +459,21 @@ const { filterIsActive, handleReset, handleUpdate } = useFilter({
 ```vue
 <template>
     <div class="entity-list">
-        <div class="row pb-2 border-bottom border-bottom-1">
-            <div class="col-auto fw-bold">
-                <span v-if="config.isComplex" class="btn btn-link p-1 disabled"><Icon name="edit" /></span>
-                <button v-else type="button" class="btn btn-default" disabled aria-hidden="true"><Icon :name="config.key" /></button>
+        <div class="row entity-list__header">
+            <div class="col-auto">
+                <span v-if="config.isComplex" class="btn btn-link p-1 disabled invisible"><Icon name="edit" /></span>
+                <span v-else class="btn disabled invisible" aria-hidden="true"><Icon :name="config.key" /></span>
             </div>
-            <div class="col-2 col-lg-1 fw-bold">{{ $t("code") }}</div>
-            <div class="col fw-bold">{{ $t("name") }}</div>
-            <div class="col-auto fw-bold">
-                <span class="btn disabled text-muted" style="border-color: transparent"><Icon name="delete" /></span>
+            <div class="col-2 col-lg-1">{{ $t("code") }}</div>
+            <div class="col">{{ $t("name") }}</div>
+            <div class="col-auto">
+                <span class="btn disabled invisible" aria-hidden="true"><Icon name="delete" /></span>
             </div>
         </div>
         <template v-for="(item, i) in items" :key="item.$id">
             <ListItem
                 v-model="items[i]!"
                 :readonly="readonly"
-                :class="{ 'bg-light': i % 2 == 0 }"
                 @request-save="$emit('request-save', $event)"
                 @request-remove="$emit('request-remove', $event)"
                 @save="$emit('save', $event)"
@@ -499,7 +516,7 @@ const items = computed<Array<Entity>>({
 
 ```vue
 <template>
-    <div class="row border-bottom border-bottom-1 py-2">
+    <div class="row entity-list__row align-items-center">
         <div class="col-auto">
             <template v-if="config.isComplex">
                 <!-- Complex entity: Link to input page -->
@@ -565,7 +582,9 @@ const item = defineModel<Entity>({ required: true })
 ```vue
 <template>
     <section class="overview">
-        <h1 class="my-4">{{ $t(config.overviewTitle || "") }}</h1>
+        <header class="rg-page-header">
+            <h1 class="rg-page-header__title">{{ $t(config.overviewTitle || "") }}</h1>
+        </header>
         <div class="row justify-content-between gx-0 gx-sm-1">
             <div class="col col-lg-auto order-1">
                 <!-- Filter -->
@@ -596,13 +615,13 @@ const item = defineModel<Entity>({ required: true })
             </div>
             <div v-if="canWrite" class="col-auto order-2 order-lg-3 ps-2">
                 <template v-if="config.isComplex">
-                    <RouterLink :to="{ name: config.key + 'Details', params: { id: 'new' } }" class="btn btn-info" :aria-label="$t('new')">
+                    <RouterLink :to="{ name: config.key + 'Details', params: { id: 'new' } }" class="btn btn-primary" :aria-label="$t('new')">
                         <Icon name="new" /><span class="d-none d-sm-inline ms-1">{{ $t("new") }}</span>
                     </RouterLink>
                 </template>
                 <template v-else>
                     <!-- @remove too: a row created and then deleted in the same modal leaves the list as well -->
-                    <FormModalButton class="btn btn-info" :aria-label="$t('new')" @save="searchHandler(false)" @remove="searchHandler(false)">
+                    <FormModalButton class="btn-primary" :aria-label="$t('new')" @save="searchHandler(false)" @remove="searchHandler(false)">
                         <Icon name="new" /><span class="d-none d-sm-inline ms-1">{{ $t("new") }}</span>
                     </FormModalButton>
                 </template>
@@ -628,7 +647,8 @@ const item = defineModel<Entity>({ required: true })
         </div>
 
         <!-- List - Loading -->
-        <LoadingContainer :is-loading="isLoading">
+        <!-- rg-surface: the list on a card of its own (@regira/modules/theme.css) -->
+        <LoadingContainer :is-loading="isLoading" class="rg-surface">
             <component
                 :is="List"
                 v-if="items && items.length > 0"
@@ -640,7 +660,7 @@ const item = defineModel<Entity>({ required: true })
                 @remove="handleRemove"
                 @request-reload="updateOverviewRoute(false)"
             />
-            <p v-if="items && items.length <= 0" class="italic-muted">
+            <p v-if="items && items.length <= 0" class="italic-muted m-0 p-3">
                 {{ $t("noResults") }}
             </p>
         </LoadingContainer>
@@ -811,7 +831,8 @@ function handleRemove() {
 
 ```vue
 <template>
-    <form @submit.prevent="handleSubmit" :modelValue="item">
+    <!-- rg-form--popup: in a modal, @regira/modules/theme.css moves the action bar below the fields as a sticky footer -->
+    <form :class="{ 'rg-form--popup': isPopup }" @submit.prevent="handleSubmit">
         <div class="row form-toolbar">
             <div class="col col-md-auto order-1">
                 <FormButtonsRow
@@ -832,13 +853,13 @@ function handleRemove() {
                 <RouterLink
                     v-if="isPopup"
                     :to="{ name: `${config.key}Details`, params: { id: item.$id } }"
-                    class="btn btn-default py-1"
+                    class="btn btn-outline-secondary"
                     target="_blank"
                     :title="$t('popOut')"
                 >
                     <Icon name="popOut" />
                 </RouterLink>
-                <RouterLink v-else-if="overviewUrl" :to="overviewUrl" class="btn btn-info py-1" :aria-label="$t('overview')">
+                <RouterLink v-else-if="overviewUrl" :to="overviewUrl" class="btn btn-outline-info" :aria-label="$t('overview')">
                     <Icon name="list" />
                     <span class="d-none d-md-inline ms-1">{{ $t("overview") }}</span>
                 </RouterLink>
@@ -921,9 +942,10 @@ const { item, feedback, handleCancel, handleSubmit, handleRemove, handleRestore 
 
 ```vue
 <template>
+    <!-- a bare .btn: the caller adds the variant (btn-primary for "New", btn-outline-secondary in an input-group) -->
     <button
         type="button"
-        class="btn btn-default"
+        class="form-modal-button btn"
         :aria-label="$slots.default ? undefined : modalTitle || $t(config.detailsTitle || '')"
         @click="open"
     >
@@ -942,6 +964,16 @@ const { item, feedback, handleCancel, handleSubmit, handleRemove, handleRestore 
                 @cancel="close"
                 @submit="close"
             >
+                <!-- the row's own title, with what it is underneath; a new row reads as the entity's name -->
+                <template #title="{ titleId }">
+                    <div class="rg-modal__heading">
+                        <span class="rg-avatar" aria-hidden="true"><Icon :name="config.key" /></span>
+                        <div>
+                            <h3 :id="titleId" class="modal-title">{{ modalTitle || $t(config.detailsTitle || "") }}</h3>
+                            <div v-if="modalTitle" class="rg-modal__subtitle">{{ $t(config.detailsTitle || "") }}</div>
+                        </div>
+                    </div>
+                </template>
                 <Form
                     v-model="item"
                     :initial-tab="initialTab"
@@ -957,7 +989,7 @@ const { item, feedback, handleCancel, handleSubmit, handleRemove, handleRestore 
 </template>
 
 <script setup lang="ts">
-import { computed, type Ref } from "vue"
+import { computed, unref, type Ref } from "vue"
 import { Icon, injectModal } from "@regira/modules/vue/ui"
 import { FormStates, useModal, type FormModalEmits, type SaveResult } from "@regira/modules/vue/entities"
 import config from "../config/config"
@@ -1002,18 +1034,25 @@ const modalTitle = computed(() => props.label || (modelRef.value != null && enti
 const { item, isOpen, close, open, handleSave, handleRemove, handleCancel } = useModal<Entity>({
     entityService,
     model: modelRef,
-    itemDefaults: props.itemDefaults,
+    // read when the modal opens, so defaults the caller sets just before (an InputSelector's typed text) are used
+    itemDefaults: computed(() => unref(props.itemDefaults) ?? {}),
     closeOnSave: props.closeOnSave,
     closeOnCancel: false,
     closeOnDelete: true,
     emit,
 })
+
+// open(): an InputSelector opens the form for the text typed in its search
+defineExpose({ open })
 </script>
 ```
 
 ## 15. Autocomplete — `selecting/Autocomplete.vue`
 
-Modify this file when the text to display is not just `$title`.
+Modify this file when the text to display is not just `$title`. Each suggestion reads as two lines — the title with
+the typed text highlighted, and a detail that tells two rows apart. Under them, the panel offers to create a row from
+the typed text (`canCreate`) and to browse every row (`canBrowse`); this control only asks, through `create` and
+`browse`, and the InputSelector around it opens the form or the selector modal.
 
 ```vue
 <template>
@@ -1027,19 +1066,38 @@ Modify this file when the text to display is not just `$title`.
         :confirm-selection="confirmSelection"
         ref="autoEl"
     >
-        <template #default="{ item }">
-            <div class="row">
-                <div class="col">{{ item.$title }}</div>
+        <template #default="{ parts }">
+            <div class="rg-option">
+                <span class="rg-avatar rg-avatar--sm" aria-hidden="true"><Icon :name="config.key" /></span>
+                <span class="rg-option__text">
+                    <span class="rg-option__title">
+                        <template v-for="(part, i) in parts" :key="i">
+                            <strong v-if="part.match">{{ part.text }}</strong>
+                            <template v-else>{{ part.text }}</template>
+                        </template>
+                    </span>
+                    <!-- TODO: a detail that tells two rows with the same title apart (a code, a parent, a date), e.g.
+                    <span class="rg-option__detail">{{ item.code }}</span>  (take `item` from the slot as well) -->
+                </span>
             </div>
+        </template>
+        <template v-if="canCreate || canBrowse" #footer="{ q, close }">
+            <button v-if="canCreate && q?.trim()" type="button" class="btn" @click="handleFooter('create', q, close)">
+                <Icon name="new" /> {{ $t("createItem", { title: q.trim() }) }}
+            </button>
+            <button v-if="canBrowse" type="button" class="btn ms-auto" @click="handleFooter('browse', q, close)">
+                {{ $t("browseAll") }} <Icon name="search" />
+            </button>
         </template>
     </Autocomplete>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, watch } from "vue"
-import { Autocomplete } from "@regira/modules/vue/ui"
+import { Autocomplete, Icon } from "@regira/modules/vue/ui"
 import { get } from "@regira/modules/vue/ioc"
 import type { IEntityService } from "@regira/modules/vue/entities"
+import config from "../config/config"
 import Entity from "../data/Entity"
 import useEntityStore from "../data/store"
 
@@ -1047,6 +1105,9 @@ const emit = defineEmits<{
     (e: "update:modelValue", args?: Entity): void
     (e: "update:idValue", args?: number | string): void
     (e: "select", args?: Entity): void
+    // the typed text, to create a row from (canCreate) or to browse with (canBrowse)
+    (e: "create", q: string): void
+    (e: "browse", q: string): void
 }>()
 const props = withDefaults(
     defineProps<{
@@ -1055,6 +1116,8 @@ const props = withDefaults(
         filterDefaults?: Record<string, any>
         placeholder?: string
         confirmSelection?: boolean
+        canCreate?: boolean
+        canBrowse?: boolean
     }>(),
     { maxResults: 10 }
 )
@@ -1086,6 +1149,13 @@ const search = (q: string) =>
     })
 const idSelector = (item?: Entity) => item?.$id?.toString()
 const displayItemFormatter = (item?: Entity) => item?.$title as string
+
+// the footer's actions close the panel, then hand the typed text to the InputSelector around this control
+function handleFooter(action: "create" | "browse", q: string | undefined, close: () => void) {
+    close()
+    if (action == "create") emit("create", q?.trim() ?? "")
+    else emit("browse", q?.trim() ?? "")
+}
 </script>
 ```
 
@@ -1093,48 +1163,61 @@ const displayItemFormatter = (item?: Entity) => item?.$title as string
 
 ```vue
 <template>
-    <div v-if="multiple" class="input-selector-multiple row g-1 align-items-center">
-        <div v-for="row in rows" :key="row.$id" class="col-auto">
-            <div class="text-nowrap p-1 border rounded-1">
-                <FormModalButton v-if="canEdit" :model-value="row" :readonly="readonly" :close-on-save="closeOnSave" class="m-0 p-0" />
-                {{ row.$title }}
-                <button v-if="!readonly" type="button" class="btn btn-sm m-0 py-0 px-1" :aria-label="$t('remove')" @click="handleRemove(row)">
-                    <Icon name="delete" />
-                </button>
-            </div>
-        </div>
-        <div v-if="!readonly" class="col-auto">
-            <InputSelector
-                confirm-selection
-                :can-edit="canEdit"
-                :item-defaults="itemDefaults"
-                :filter-defaults="pickerFilter"
-                :close-on-save="closeOnSave"
-                :placeholder="placeholder"
-                @select="handleAdd"
+    <!-- multiple: the chips sit inside one field, followed by this same control in single mode — borderless in there — to
+         pick the next one. Read-only, they are a plain line of chips. -->
+    <div v-if="multiple" class="input-selector-multiple" :class="readonly ? 'rg-readonly-value' : 'rg-field rg-field--multi rg-anchor'">
+        <span v-for="row in rows" :key="row.$id" class="rg-chip">
+            <FormModalButton v-if="canEdit" :model-value="row" :readonly="readonly" :close-on-save="closeOnSave" class="rg-chip__open">
+                <span class="rg-chip__title">{{ row.$title }}</span>
+            </FormModalButton>
+            <span v-else class="rg-chip__title">{{ row.$title }}</span>
+            <button
+                v-if="!readonly"
+                type="button"
+                class="btn rg-chip__remove"
+                :aria-label="$t('remove')"
+                :title="$t('remove')"
+                @click="handleRemove(row)"
             >
-                <template v-for="(_, name) in $slots" #[name]>
-                    <slot :name="name" />
-                </template>
-            </InputSelector>
-        </div>
+                <Icon name="delete" />
+            </button>
+        </span>
+        <InputSelector
+            v-if="!readonly"
+            confirm-selection
+            :can-edit="canEdit"
+            :item-defaults="itemDefaults"
+            :filter-defaults="pickerFilter"
+            :close-on-save="closeOnSave"
+            :placeholder="placeholder"
+            @select="handleAdd"
+        >
+            <template v-for="(_, name) in $slots" #[name]>
+                <slot :name="name" />
+            </template>
+        </InputSelector>
     </div>
-    <div v-else class="input-selector input-group text-nowrap">
+    <!-- single: one field — the row's edit (or "new") button, the search, then clear and browse inside the same border -->
+    <div v-else class="input-selector input-group rg-field text-nowrap">
         <slot name="prepend">
             <FormModalButton
                 v-if="canEdit && (!readonly || item?.id)"
+                ref="formButton"
                 v-model="item"
-                :item-defaults="itemDefaults"
+                :item-defaults="createDefaults ?? itemDefaults"
                 :readonly="readonly"
                 :close-on-save="closeOnSave"
-                class="btn btn-outline-secondary"
+                class="btn-outline-secondary rg-field__lead"
                 @save="({ saved }) => handleSelect(saved)"
+                @close="createDefaults = undefined"
             >
                 <Icon :name="config.key" v-if="item?.id" />
                 <Icon v-else name="new" />
             </FormModalButton>
         </slot>
         <slot>
+            <!-- the suggestions offer "Create '…'" and "Browse all": each needs the button it opens, so a slot that
+                 replaces that button turns its offer off -->
             <Autocomplete
                 class="form-control"
                 v-model="item"
@@ -1142,36 +1225,42 @@ const displayItemFormatter = (item?: Entity) => item?.$title as string
                 :readonly="readonly"
                 :placeholder="placeholder"
                 :confirm-selection="confirmSelection"
+                :can-create="canEdit && !readonly && !$slots.prepend"
+                :can-browse="!readonly && !$slots.append"
                 @select="handleSelect"
+                @create="handleCreate"
+                @browse="handleBrowse"
                 ref="autoEl"
             />
         </slot>
         <slot name="append">
-            <template v-if="!readonly">
-                <button
-                    v-if="!readonly"
-                    type="button"
-                    v-show="item != null"
-                    class="btn btn-outline-secondary"
-                    :aria-label="$t('clear')"
-                    @click="handleSelect(undefined)"
-                >
-                    <Icon name="clear" />
-                </button>
+            <span v-if="!readonly" class="rg-field__actions">
+                <template v-if="item != null">
+                    <button
+                        type="button"
+                        class="btn btn-outline-secondary"
+                        :aria-label="$t('clear')"
+                        :title="$t('clear')"
+                        @click="handleSelect(undefined)"
+                    >
+                        <Icon name="clear" />
+                    </button>
+                    <span class="rg-field__divider" aria-hidden="true"></span>
+                </template>
                 <SelectorModalButton
+                    ref="browseButton"
                     v-model="item"
                     :filter-defaults="filterDefaults"
-                    :disabled="readonly"
                     @select="handleSelect"
-                    class="btn btn-outline-info"
+                    class="btn-outline-info rg-field__action--accent"
                 />
-            </template>
+            </span>
         </slot>
     </div>
 </template>
 
 <script setup lang="ts">
-import { computed, getCurrentInstance, onMounted, watch, type Ref } from "vue"
+import { computed, getCurrentInstance, nextTick, onMounted, ref, unref, watch, type Ref } from "vue"
 import { Icon } from "@regira/modules/vue/ui"
 import config from "../config/config"
 import Entity from "../data/Entity"
@@ -1224,6 +1313,22 @@ function handleSelect(selected?: Entity) {
         item.value = selected // emit
         emit("select", selected)
     }
+}
+
+// "Create '…'" opens the form on a new row that holds the typed text; saving it selects it. Typing has cleared the
+// selection by then, so the button before the search is the "new" one.
+const formButton = ref<InstanceType<typeof FormModalButton>>()
+const createDefaults = ref<Record<string, any>>()
+async function handleCreate(q: string) {
+    // TODO: the field the typed text belongs in, when it is not `title`
+    createDefaults.value = { ...unref(props.itemDefaults), title: q }
+    await nextTick() // the button reads its defaults as it opens
+    formButton.value?.open()
+}
+// "Browse all" opens the selector modal on the typed text
+const browseButton = ref<InstanceType<typeof SelectorModalButton>>()
+function handleBrowse(q: string) {
+    browseButton.value?.open(q)
 }
 
 // `multiple`: chips for the selected rows, and this same control in single mode to pick the next one. That control
@@ -1327,17 +1432,15 @@ onMounted(() => {
 
 ```vue
 <template>
-    <div class="row g-1">
-        <div v-for="(item, i) in items" :key="item.id" class="col-auto">
-            <div class="text-nowrap p-2 border rounded-1">
-                <FormModalButton v-model="items![i]" class="m-0 p-0" />
-                {{ item.$title }}
-                <IconButton icon="delete" class="m-0 py-0 px-1" :aria-label="$t('remove')" @click="handleRemove(item)" />
-            </div>
-        </div>
-        <div class="col-auto">
-            <InputSelector v-model="newItem" @select="handleSelect" />
-        </div>
+    <!-- chips inside one field, then the InputSelector — borderless in there — to add the next one -->
+    <div class="rg-field rg-field--multi rg-anchor d-flex flex-wrap align-items-center gap-1">
+        <span v-for="(item, i) in items" :key="item.id" class="rg-chip">
+            <FormModalButton v-model="items![i]" class="rg-chip__open">
+                <span class="rg-chip__title">{{ item.$title }}</span>
+            </FormModalButton>
+            <IconButton icon="delete" class="rg-chip__remove" :aria-label="$t('remove')" :title="$t('remove')" @click="handleRemove(item)" />
+        </span>
+        <InputSelector v-model="newItem" @select="handleSelect" />
     </div>
 </template>
 
@@ -1458,18 +1561,23 @@ onAuthenticated(load, { immediate: false })
 ```vue
 <template>
     <div class="entity-list">
-        <div class="row pb-2 border-bottom border-bottom-1">
-            <div class="col-auto fw-bold">
-                <IconButton icon="select" class="btn-default py-0 px-1 border-0" disabled />
+        <div class="row entity-list__header">
+            <div class="col-auto">
+                <span class="btn disabled invisible" aria-hidden="true"><Icon name="select" /></span>
             </div>
-            <div class="col-2 fw-bold">{{ $t("code") }}</div>
-            <div class="col fw-bold">{{ $t("name") }}</div>
+            <div class="col-2">{{ $t("code") }}</div>
+            <div class="col">{{ $t("name") }}</div>
         </div>
 
         <template v-for="(item, i) in items" :key="item.$id">
-            <div class="row border-bottom border-bottom-1 py-2" :class="{ 'is-selected': isSelected(item) }">
+            <div class="row entity-list__row align-items-center" :class="{ 'is-selected': isSelected(item) }">
                 <div class="col-auto">
-                    <IconButton :icon="isSelected(item) ? 'selected' : 'select'" class="btn-default py-0 px-1" @click="handleSelect(item)" />
+                    <IconButton
+                        :icon="isSelected(item) ? 'selected' : 'select'"
+                        :aria-label="$t('select')"
+                        :aria-pressed="isSelected(item)"
+                        @click="handleSelect(item)"
+                    />
                 </div>
                 <div class="col-2 text-truncate">
                     {{ item.code }}
@@ -1485,7 +1593,7 @@ onAuthenticated(load, { immediate: false })
 
 <script setup lang="ts">
 import { computed } from "vue"
-import { IconButton } from "@regira/modules/vue/ui"
+import { Icon, IconButton } from "@regira/modules/vue/ui"
 import { type OverviewEmits } from "@regira/modules/vue/entities"
 import config from "../config/config"
 import type Entity from "../data/Entity"
@@ -1523,11 +1631,12 @@ function handleSelect(item?: Entity) {
 
 ```vue
 <template>
+    <!-- a bare .btn: the caller adds the variant -->
     <button
         type="button"
-        class="btn btn-default"
+        class="selector-modal-button btn"
         :aria-label="$slots.default ? undefined : modalTitle || $t(config.overviewTitle || '')"
-        @click="open"
+        @click="open()"
     >
         <slot><Icon name="search" /></slot>
         <Teleport to="#modals">
@@ -1541,7 +1650,31 @@ function handleSelect(item?: Entity) {
                 @cancel="handleCancel"
                 @submit="handleSubmit"
             >
-                <SelectorSearch v-model="selected" :filter-defaults="filterDefaults" :item-defaults="itemDefaults" :page-size="maxResults" />
+                <SelectorSearch v-model="selected" :filter-defaults="searchDefaults" :item-defaults="itemDefaults" :page-size="maxResults" />
+                <!-- the footer shows what Select hands back, as a chip that clears it, beside Cancel and Select -->
+                <template #buttons>
+                    <div class="d-flex flex-wrap align-items-center gap-2 w-100">
+                        <div class="rg-modal__selection">
+                            <template v-if="selected">
+                                <span class="rg-modal__selection-label">{{ $t("selected") }}</span>
+                                <span class="rg-chip">
+                                    <span class="rg-chip__title">{{ selected.$title }}</span>
+                                    <button
+                                        type="button"
+                                        class="btn rg-chip__remove"
+                                        :aria-label="$t('clear')"
+                                        :title="$t('clear')"
+                                        @click="selected = undefined"
+                                    >
+                                        <Icon name="clear" />
+                                    </button>
+                                </span>
+                            </template>
+                        </div>
+                        <IconButton icon="cancel" class="btn-outline-secondary" @click="handleCancel">{{ $t("cancel") }}</IconButton>
+                        <IconButton icon="submit" class="btn-primary" @click="handleSubmit">{{ $t("select") }}</IconButton>
+                    </div>
+                </template>
             </component>
         </Teleport>
     </button>
@@ -1549,7 +1682,7 @@ function handleSelect(item?: Entity) {
 
 <script setup lang="ts">
 import { ref, computed, watchEffect, type Ref } from "vue"
-import { Icon, injectModal } from "@regira/modules/vue/ui"
+import { Icon, IconButton, injectModal } from "@regira/modules/vue/ui"
 import config from "../config/config"
 import Entity from "../data/Entity"
 import useEntityStore from "../data/store"
@@ -1577,7 +1710,11 @@ const isOpen = ref(false)
 const { service: entityService } = useEntityStore()
 const modalTitle = computed(() => props.label || entityService.toEntity(props.modelValue || {}).$title)
 
-function open() {
+// what the search starts on: the caller's filter, and the text an InputSelector's "Browse all" hands over
+const openedWith = ref<string>()
+const searchDefaults = computed(() => (openedWith.value ? { ...props.filterDefaults, q: openedWith.value } : props.filterDefaults))
+function open(q?: string) {
+    openedWith.value = q
     selected.value = props.modelValue
     isOpen.value = true
 }
@@ -1588,13 +1725,15 @@ function handleCancel() {
     close()
 }
 function handleSubmit() {
-    console.debug("submitSelection", { selected: selected.value })
     emit("update:modelValue", selected.value)
     emit("select", selected.value)
     close()
 }
 
 watchEffect(() => (selected.value = props.modelValue))
+
+// open(q): an InputSelector's "Browse all" opens the search on what was typed
+defineExpose({ open })
 </script>
 ```
 
@@ -1647,25 +1786,14 @@ watchEffect(() => (selected.value = props.modelValue))
                 </Filter>
             </div>
             <div class="col-12 col-md order-3 order-md-2">
-                <div class="overflow-hidden">
-                    <Feedback v-bind="{ feedback }" :hideCloseButton="true" />
-                    <div v-show="!feedback.status" class="row g-0">
-                        <div class="col-auto">
-                            <div v-if="selected?.id" class="form-control bg-info py-0">
-                                <IconButton icon="selected" class="px-1 me-1" :aria-label="$t('clear')" @click="handleSelect(undefined)" />
-                                <FormModalButton v-model="selected" class="px-1" />
-                                {{ selected.$title }}
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                <Feedback v-bind="{ feedback }" :hideCloseButton="true" />
             </div>
             <div class="col-auto order-2 mb-2">
                 <FormModalButton
                     :item-defaults="itemDefaults"
                     :close-on-save="true"
                     @save="({ saved }) => handleSelect(saved)"
-                    class="btn btn-info"
+                    class="btn-outline-primary"
                     :aria-label="$t('new')"
                 >
                     <Icon name="new" />
@@ -1694,7 +1822,7 @@ watchEffect(() => (selected.value = props.modelValue))
         </div>
 
         <!-- List - Loading -->
-        <LoadingContainer :is-loading="isLoading">
+        <LoadingContainer :is-loading="isLoading" class="rg-surface">
             <slot name="list" :items="items" :search-object="searchObject" :paging-info="pagingInfo">
                 <component :is="List" v-model="items" :selected="selected" @select="handleSelect" />
             </slot>
@@ -1719,7 +1847,7 @@ watchEffect(() => (selected.value = props.modelValue))
 <script setup lang="ts">
 import { onMounted, type Ref } from "vue"
 import { useSearchView } from "@regira/modules/vue/entities"
-import { Icon, IconButton, Paging, LoadingContainer, Feedback, ButtonType, ResultSummary } from "@regira/modules/vue/ui"
+import { Icon, Paging, LoadingContainer, Feedback, ButtonType, ResultSummary } from "@regira/modules/vue/ui"
 import { Debug } from "@regira/modules/vue/debug"
 import config from "../config/config"
 import Entity from "../data/Entity"
@@ -1765,8 +1893,8 @@ console.debug("SelectorSearch", {
     itemsCount,
 })
 
+// the modal's footer shows the selection, so a pick needs no message of its own
 function handleSelect(item?: Entity) {
-    feedback.success(item != null ? `${item.$title} selected` : `selection removed`)
     selected.value = item
 }
 
@@ -2496,28 +2624,27 @@ watchEffect(async () => {
 ```vue
 <template>
     <div class="entity-list">
-        <div class="row pb-2 border-bottom border-bottom-1">
+        <div class="row entity-list__header">
             <div class="col-auto">
-                <span v-if="config.isComplex" class="btn btn-link p-1 disabled"><Icon name="edit" /></span>
-                <button v-else type="button" class="btn btn-default" disabled aria-hidden="true"><Icon :name="config.key" /></button>
+                <span v-if="config.isComplex" class="btn btn-link p-1 disabled invisible"><Icon name="edit" /></span>
+                <span v-else class="btn disabled invisible" aria-hidden="true"><Icon :name="config.key" /></span>
             </div>
-            <div class="col fw-bold">{{ $t("name") }}</div>
-            <div class="d-none d-lg-block col-lg col-xl-3 fw-bold">
+            <div class="col">{{ $t("name") }}</div>
+            <div class="d-none d-lg-block col-lg col-xl-3">
                 {{ $t("product.facets") }}
             </div>
-            <div class="d-none d-xl-block col-xl-3 fw-bold">
+            <div class="d-none d-xl-block col-xl-3">
                 {{ $t("product.components") }}
             </div>
-            <div class="col-2 d-none d-md-block fw-bold">{{ $t("unitType") }}</div>
-            <div class="col-auto fw-bold">
-                <span class="btn disabled text-muted" style="border-color: transparent"><Icon name="delete" /></span>
+            <div class="col-2 d-none d-md-block">{{ $t("unitType") }}</div>
+            <div class="col-auto">
+                <span class="btn disabled invisible" aria-hidden="true"><Icon name="delete" /></span>
             </div>
         </div>
         <template v-for="(item, i) in items" :key="item.$id">
             <ListItem
                 v-model="items[i]!"
                 :readonly="readonly"
-                :class="{ 'bg-light': i % 2 == 0 }"
                 @request-save="$emit('request-save', $event)"
                 @request-remove="$emit('request-remove', $event)"
                 @save="$emit('save', $event)"
@@ -2565,7 +2692,7 @@ const items = computed<Array<Entity>>({
 
 ```vue
 <template>
-    <div class="border-bottom border-bottom-1 py-2">
+    <div class="entity-list__row">
         <div class="row">
             <div class="col-auto">
                 <template v-if="config.isComplex">
@@ -2653,7 +2780,9 @@ const { fromPool: getFacet } = useFacetStore()
 ```vue
 <template>
     <section class="overview">
-        <h1 class="my-4">{{ $t(config.overviewTitle || "") }}</h1>
+        <header class="rg-page-header">
+            <h1 class="rg-page-header__title">{{ $t(config.overviewTitle || "") }}</h1>
+        </header>
         <div class="row justify-content-between gx-0 gx-sm-1">
             <div class="col col-lg-auto order-1">
                 <!-- Filter -->
@@ -2684,7 +2813,7 @@ const { fromPool: getFacet } = useFacetStore()
                 <Feedback v-bind="{ feedback }" :hideCloseButton="true" />
             </div>
             <div v-if="canWrite" class="col-auto order-2 order-lg-3 ps-2">
-                <RouterLink :to="{ name: config.key + 'Details', params: { id: 'new' } }" class="btn btn-info" :aria-label="$t('new')">
+                <RouterLink :to="{ name: config.key + 'Details', params: { id: 'new' } }" class="btn btn-primary" :aria-label="$t('new')">
                     <Icon name="new" /><span class="d-none d-sm-inline ms-1">{{ $t("new") }}</span>
                 </RouterLink>
             </div>
@@ -2709,7 +2838,8 @@ const { fromPool: getFacet } = useFacetStore()
         </div>
 
         <!-- List - Loading -->
-        <LoadingContainer :is-loading="isLoading">
+        <!-- rg-surface: the list on a card of its own (@regira/modules/theme.css) -->
+        <LoadingContainer :is-loading="isLoading" class="rg-surface">
             <component
                 :is="List"
                 v-if="items && items.length > 0"
@@ -2721,7 +2851,7 @@ const { fromPool: getFacet } = useFacetStore()
                 @remove="handleRemove"
                 @request-reload="updateOverviewRoute(false)"
             />
-            <p v-if="items && items.length <= 0" class="italic-muted">
+            <p v-if="items && items.length <= 0" class="italic-muted m-0 p-3">
                 {{ $t("noResults") }}
             </p>
         </LoadingContainer>
@@ -2840,7 +2970,8 @@ async function handleRequestRemove(item: Entity) {
 
 ```vue
 <template>
-    <form @submit.prevent="handleSubmit" :modelValue="item">
+    <!-- rg-form--popup: in a modal, @regira/modules/theme.css moves the action bar below the fields as a sticky footer -->
+    <form :class="{ 'rg-form--popup': isPopup }" @submit.prevent="handleSubmit">
         <div class="row form-toolbar">
             <div class="col col-md-auto order-1">
                 <FormButtonsRow
@@ -2861,13 +2992,13 @@ async function handleRequestRemove(item: Entity) {
                 <RouterLink
                     v-if="isPopup"
                     :to="{ name: `${config.key}Details`, params: { id: item.$id } }"
-                    class="btn btn-default py-1"
+                    class="btn btn-outline-secondary"
                     target="_blank"
                     :title="$t('popOut')"
                 >
                     <Icon name="popOut" />
                 </RouterLink>
-                <RouterLink v-else-if="overviewUrl" :to="overviewUrl" class="btn btn-info py-1" :aria-label="$t('overview')">
+                <RouterLink v-else-if="overviewUrl" :to="overviewUrl" class="btn btn-outline-info" :aria-label="$t('overview')">
                     <Icon name="list" />
                     <span class="d-none d-md-inline ms-1">{{ $t("overview") }}</span>
                 </RouterLink>
@@ -3023,20 +3154,25 @@ const tabs = computed(() => [
 ```vue
 <template>
     <div class="entity-list">
-        <div class="row pb-2 border-bottom border-bottom-1">
-            <div class="col-auto fw-bold">
-                <IconButton icon="select" class="btn-default py-0 px-1 border-0" disabled />
+        <div class="row entity-list__header">
+            <div class="col-auto">
+                <span class="btn disabled invisible" aria-hidden="true"><Icon name="select" /></span>
             </div>
-            <div class="col fw-bold">{{ $t("name") }}</div>
-            <div class="col-4 col-lg-2 d-none d-md-block fw-bold">
+            <div class="col">{{ $t("name") }}</div>
+            <div class="col-4 col-lg-2 d-none d-md-block">
                 {{ $t("unitType") }}
             </div>
         </div>
 
         <template v-for="(item, i) in items" :key="item.$id">
-            <div class="row border-bottom border-bottom-1 py-2" :class="{ 'is-selected': isSelected(item) }">
+            <div class="row entity-list__row align-items-center" :class="{ 'is-selected': isSelected(item) }">
                 <div class="col-auto">
-                    <IconButton :icon="isSelected(item) ? 'selected' : 'select'" class="btn-default py-0 px-1" @click="handleSelect(item)" />
+                    <IconButton
+                        :icon="isSelected(item) ? 'selected' : 'select'"
+                        :aria-label="$t('select')"
+                        :aria-pressed="isSelected(item)"
+                        @click="handleSelect(item)"
+                    />
                 </div>
                 <div class="col text-truncate">
                     <FormModalButton :modelValue="item" class="p-1" />
@@ -3052,7 +3188,7 @@ const tabs = computed(() => [
 
 <script setup lang="ts">
 import { computed } from "vue"
-import { IconButton } from "@regira/modules/vue/ui"
+import { Icon, IconButton } from "@regira/modules/vue/ui"
 import { type OverviewEmits } from "@regira/modules/vue/entities"
 import { useEntityStore as useUnitTypeStore, FormModalButton as UnitTypeButton } from "@/entities/unit-types"
 import type Entity from "../data/Entity"

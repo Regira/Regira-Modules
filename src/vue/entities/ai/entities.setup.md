@@ -720,6 +720,7 @@ import { focus, grow, clickOutside } from "@regira/modules/vue/directives"
 import "bootstrap/dist/css/bootstrap.min.css"
 import "bootstrap-icons/font/bootstrap-icons.css"
 import "@regira/modules/style.css" // library component styles (modal backdrop, autocomplete dropdown) + --rg-* theme tokens
+import "@regira/modules/theme.css" // opt-in: the library's professional look over Bootstrap 5 — surfaces, one-field selectors, chips, modals
 import "@/assets/theme.scss" // the app theme — after bootstrap + regira styles so its overrides win
 import { plugin as authPlugin, LocalStorageTokenManager } from "@regira/modules/vue/auth"
 import { preloaderPlugin, defaultPoolCache, PoolCache } from "@regira/modules/vue/entities"
@@ -906,7 +907,7 @@ watch(showLogin, (gateOpen) => {
 
 <template>
     <div class="page">
-        <header class="container-fluid bg-light"><TheHeader /></header>
+        <header class="container-fluid bg-body-tertiary"><TheHeader /></header>
 
         <section class="container-fluid position-relative overflow-hidden">
             <Feedback :feedback="$feedback" :enable-error-popup="true" />
@@ -918,7 +919,7 @@ watch(showLogin, (gateOpen) => {
             </LoadingContainer>
         </main>
 
-        <footer class="container-fluid bg-light"><TheFooter /></footer>
+        <footer class="container-fluid bg-body-tertiary"><TheFooter /></footer>
 
         <Teleport to="#loginModal">
             <LoginModal v-if="showLogin && !showForgot" :title="$t('signIn')" :show-close="!authStore.isRequired">
@@ -1327,8 +1328,15 @@ import "bootstrap-icons/font/bootstrap-icons.css"
 ```
 
 You don't need Bootstrap's JavaScript (the UI components bring their own behaviour). **Theming belongs
-in the app's `src/assets/theme.scss`** (scaffolded by the shell), imported after Bootstrap and
-`@regira/modules/style.css` — never in forked library css.
+in the app's `src/assets/theme.scss`** (scaffolded by the shell), imported after Bootstrap,
+`@regira/modules/style.css` and `@regira/modules/theme.css` — never in forked library css.
+
+**`@regira/modules/theme.css`** is the library's opt-in finished look over Bootstrap 5: a tinted page with the
+lists and forms on white surfaces, each selector one field with its actions and chips inside the border,
+two-line suggestions, full-screen modals on phones with the form's buttons as a sticky footer, and touch-sized
+controls on a coarse pointer. It restyles through Bootstrap's CSS variables and the library's `rg-*` hooks, so
+`--rg-accent` and the other tokens re-theme it, and the shell imports it. Leave the import out and the same
+markup renders as plain Bootstrap.
 
 **Restyling is encouraged** — the library defaults are deliberately plain; the ui module's
 customize guide (`ui.customize`) is the canonical 5-layer ladder (tokens → css hooks → slots →

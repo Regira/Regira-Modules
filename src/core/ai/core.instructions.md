@@ -45,6 +45,10 @@ Every export behaves exactly as its module's guide describes; read that guide fo
   `useLang` and its reactive language state are Vue-only.
 - **Errors of a failed request** — `toFeedbackError`, `fieldMessages`, `fieldLabel`, `setErrorTranslator`:
   [ui guide](../../vue/ui/ai/ui.instructions.md). `useFeedback` and the feedback components are Vue-only.
+- **The finished look** — `@regira/modules/theme.css` (source `src/core/ui/theme/`), an opt-in stylesheet over
+  Bootstrap 5 with no framework code: a Vue app, a React app and plain markup import the same file, after Bootstrap
+  and before the app's theme. Its tokens and class contract (`rg-field`, `rg-chip`, `rg-surface`, `entity-list__*`, …):
+  [ui customize guide](../../vue/ui/ai/ui.customize.md).
 
 ## Translating validation messages
 

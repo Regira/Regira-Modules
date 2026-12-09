@@ -148,9 +148,19 @@ click outside) drops the search in flight the same way — don't add a guard of 
 `<Activity>` hiding the control, closes the panel and drops the search; shown again, its text is the owner's `value`
 (unselected typing is gone).
 
-Never position the panel yourself: `resultStyle` keeps it beside the control (its `.input-group`), inside the viewport,
+Never position the panel yourself: `resultStyle` keeps it beside the control (its `.rg-anchor` or `.input-group`), inside the viewport,
 flipped to the side with room, and follows the control while open. There is no `Autocomplete` component, skin or
 `InputSelector` in React.
+
+## The finished look
+
+`@regira/modules/theme.css` is framework-free: a React app imports it after Bootstrap's CSS and before its own styles,
+exactly as a Vue app does. It styles markup by class, not by component, so the app's own components get the look by
+carrying the contract — `input-group rg-field` with `rg-field__actions` for a selector, `rg-field rg-field--multi
+rg-anchor` with `rg-chip` children for several values, `rg-surface` around an `entity-list` with `entity-list__header`
+and `entity-list__row` rows, `autocomplete-items` / `autocomplete-item` / `rg-autocomplete__footer` for the suggestion
+panel. The tokens and classes are in the [ui customize guide](../../vue/ui/ai/ui.customize.md); do not invent
+component-scoped CSS that duplicates them.
 
 ## What does not exist in React
 

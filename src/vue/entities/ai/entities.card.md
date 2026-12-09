@@ -241,7 +241,9 @@ page?)` (from `@regira/modules/vue/entities`) is positional, and is for the over
 - **`InputSelector` has two v-models** — `v-model` (the entity it displays) and `v-model:idValue` (the FK
   it saves). Bind only `idValue` and a populated form renders the control blank: it resolves the entity from the id
   (at setup, and whenever the id changes) and emits `update:modelValue` into nothing. Dev builds warn. With
-  `multiple`, `v-model` is an array and `v-model:idsValue` replaces `v-model:idValue`; its rows show as chips.
+  `multiple`, `v-model` is an array and `v-model:idsValue` replaces `v-model:idValue`; its rows show as chips inside
+  the field. Its suggestions offer "Create '…'" (the typed text into the new row's `title`, set in `handleCreate`)
+  and "Browse all" (the selector modal on the typed text).
 
 ## The URL & includes contract
 

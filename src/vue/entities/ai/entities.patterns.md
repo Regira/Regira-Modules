@@ -432,8 +432,8 @@ Render it with `<Feedback :feedback="feedback" />` (styling + the 400 field-map 
 > computed wrapping `fromPool`, is redundant here — pool by hand only for relations you render yourself.
 
 > **`multiple` turns the control into a list.** `v-model` holds an **array** of entities and `v-model:idsValue`
-> takes the place of `v-model:idValue`; bind both, for the same reason as above. Each row shows as a chip, the
-> control beside the chips picks the next row, and rows already selected leave the picker through `exclude`. In that
+> takes the place of `v-model:idValue`; bind both, for the same reason as above. Each row shows as a chip inside the
+> field, the input after the chips picks the next row, and rows already selected leave the picker through `exclude`. In that
 > control the arrow keys only highlight a result, and Enter or a click adds it. Once the results are in, a row's exact
 > title, typed, is added by Enter or by a click outside the control, not by Tab, and Enter with nothing to add leaves
 > the panel open. Rows are resolved from the ids whenever those change, so a
@@ -446,6 +446,13 @@ Render it with `<Feedback :feedback="feedback" />` (styling + the 400 field-map 
 > ```
 >
 > The browse modal stays single-pick: it adds one row each time it is confirmed.
+
+> **The suggestions create and browse.** Under the results, the generated control offers "Create '…'" — the form on a
+> new row holding the typed text, selected once it is saved — and "Browse all", the selector modal searching for the
+> typed text. The typed text goes into the new row's `title`; an entity whose label lives in another field changes
+> that one line in `handleCreate` (`selecting/InputSelector.vue`). The new row also starts from `itemDefaults`. A
+> `prepend` or `append` slot that replaces the edit or browse button turns that offer off, and a read-only control
+> offers neither. The selector modal's footer shows the row **Select** will hand back, as a chip that clears it.
 
 > **⚠️ Delete semantics differ.** The multi-`Selector` and `InputSelector multiple` **hard-remove** on their delete
 > icon — the row leaves the array immediately, so they cannot deliver the marked-deleted UX (visible, undoable until
@@ -663,8 +670,9 @@ below are what it emits — read them when hand-writing the recipe or adapting t
     <template>
         <InputSelectorInline v-model="item.articleCategories" :row-key="(r) => r.categoryId" :exclude-key="(r) => r.categoryId">
             <template #chip="{ row }">
-                <CategoryButton :modelValue="hydrate(row.category)" />
-                {{ hydrate(row.category)?.$title }}
+                <CategoryButton :modelValue="hydrate(row.category)" class="rg-chip__open">
+                    <span class="rg-chip__title">{{ hydrate(row.category)?.$title }}</span>
+                </CategoryButton>
             </template>
             <template #selector="{ add, exclude }">
                 <CategorySelector :filter-defaults="{ exclude }" @select="(c?: Category) => c && add({ categoryId: c.id!, category: c })" />
@@ -758,8 +766,9 @@ same pieces — `InputSelectorInline`, the `_deleted` mark and the `prepareItem`
     <template>
         <InputSelectorInline v-model="model" :row-key="(r) => r.friendId" :exclude-key="(r) => r.friendId" :readonly="readonly">
             <template #chip="{ row }">
-                <PersonButton :modelValue="hydrate(row.friend)" :readonly="readonly" />
-                {{ hydrate(row.friend)?.$title }}
+                <PersonButton :modelValue="hydrate(row.friend)" :readonly="readonly" class="rg-chip__open">
+                    <span class="rg-chip__title">{{ hydrate(row.friend)?.$title }}</span>
+                </PersonButton>
             </template>
             <template #selector="{ add, exclude }">
                 <PersonSelector
@@ -1422,14 +1431,18 @@ cheapest first:
 
 <!-- how_to: key=re-theme-the-app aliases=theme,theming,restyle,css,colors,accent,brand,branding,tokens,scss,bootstrap -->
 
-- **L0 — theme tokens** — the app's `src/assets/theme.scss` (imported in `main.ts` **after** bootstrap
-  and `@regira/modules/style.css`) overrides the `--rg-*` tokens (`--rg-accent-bg`, `--rg-deleted-bg`,
-  backdrop, z-indexes) and Bootstrap's **component-level** vars. Precompiled Bootstrap 5.3 bakes its
+- **L0 — theme tokens** — the app's `src/assets/theme.scss` (imported in `main.ts` **after** bootstrap,
+  `@regira/modules/style.css` and the opt-in `@regira/modules/theme.css`) overrides the `--rg-*` tokens
+  (`--rg-accent`, `--rg-radius`, `--rg-deleted-bg`, backdrop, z-indexes) and Bootstrap's **component-level** vars.
+  With `theme.css` loaded, `--rg-accent` alone re-accents buttons, pagination, focus and selection. Precompiled Bootstrap 5.3 bakes its
   colors into per-component vars, so re-theme like `.btn-primary { --bs-btn-bg: var(--rg-accent); }` —
   overriding `:root { --bs-primary }` alone recolors almost nothing.
 - **L1 — CSS only** — stable class hooks, no component changes: `rg-modal__header`, `rg-paging__page`,
   `.is-deleted` (pending-delete tint, incl. inside `InputSelectorInline`), `.is-selected`, a sticky
-  `.form-toolbar` (`position: sticky; top: 0`), `.form-section` framing. Style the app-owned
+  `.form-toolbar` (`position: sticky; top: 0`), `.form-section` framing, and the scaffold's own hooks —
+  `entity-list__header` / `__row` / `__title` / `__detail`, `rg-field` / `rg-chip` on the selectors, `rg-surface`
+  around the overview list, `rg-form--popup` on a form in a modal (theme.css turns its toolbar into the modal's
+  sticky footer). Style the app-owned
   `.form-toolbar` wrapper, not `.form-buttons` — the latter is `FormButtonsRow`'s own root and the
   scaffold nests one inside the other, so a rule on it applies twice.
 - **L2 — slots / wrap** — fill the typed slots, or wrap: e.g. a local `FormButtonsRow.vue` that renders

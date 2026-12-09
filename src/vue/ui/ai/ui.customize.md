@@ -41,8 +41,39 @@ Import order in `main.ts` matters — the app theme comes **after** Bootstrap an
 ```ts
 import "bootstrap/dist/css/bootstrap.min.css"
 import "@regira/modules/style.css"
+import "@regira/modules/theme.css" // optional: the library's finished look (below)
 import "@/assets/theme.scss" // the app's theme — always give the app one, even if it starts small
 ```
+
+### `@regira/modules/theme.css` — the finished look
+
+An opt-in stylesheet that turns plain Bootstrap 5 into the library's own professional look: a tinted page with lists
+and forms on white surfaces, uppercase list headers and hoverable rows, every selector one field with its actions and
+chips inside the border, two-line suggestions with a footer, modals that go full-screen on phones with a modal form's
+buttons as a sticky footer, and touch-sized controls under a coarse pointer. Light and dark follow `data-bs-theme`.
+
+It contains no framework code — a Vue app, a React app and plain markup use the same file — and it restyles only
+through Bootstrap's CSS variables and the class hooks in L1, never `!important`, so everything in it is overridable
+from `theme.scss`. Without it the same markup renders as plain Bootstrap. Its tokens, on `:root`:
+
+| Token                 | Default                                         | Used by                                                   |
+| --------------------- | ----------------------------------------------- | --------------------------------------------------------- |
+| `--rg-accent`         | `var(--bs-primary, #0d6efd)`                    | primary and outline buttons, pagination, focus, selection |
+| `--rg-accent-bg`      | `--rg-accent` at 8 %                            | hover, the selected row, the avatar                       |
+| `--rg-accent-border`  | `--rg-accent` at 60 %                           | a focused field, the suggestion panel                     |
+| `--rg-focus-ring`     | `--rg-accent` at 25 %                           | the focus shadow                                          |
+| `--rg-radius`         | `0.5rem`                                        | controls and buttons (also sets `--bs-border-radius`)     |
+| `--rg-surface-radius` | `0.75rem`                                       | surfaces and modals (also sets `--bs-border-radius-lg`)   |
+| `--rg-surface-bg`     | `var(--bs-body-bg)`                             | `.rg-surface`                                             |
+| `--rg-surface-border` | `var(--bs-border-color-translucent)`            | surfaces, fields, dividers                                |
+| `--rg-surface-shadow` | a 1–3 px soft shadow                            | `.rg-surface`                                             |
+| `--rg-overlay-shadow` | a large soft shadow                             | modals, the suggestion panel                              |
+| `--rg-page-bg`        | `var(--bs-tertiary-bg)`                         | `body`                                                    |
+| `--rg-muted`          | `var(--bs-secondary-color)`                     | list headers, details, quiet icon buttons                 |
+| `--rg-control-height` | `2.375rem`; `2.75rem` under `(pointer: coarse)` | fields and buttons                                        |
+| `--rg-modal-padding`  | `1.25rem`                                       | the modal's padding                                       |
+
+Re-accent the whole look with `--rg-accent` alone — the tints are derived from it with `color-mix()`.
 
 Library tokens (shipped in `@regira/modules/style.css`, all overridable):
 
@@ -131,8 +162,30 @@ puts on its own parts (the `FormSection` header bar and the labels hidden below 
   `--rg-form-section-padding`). The header bar carries Bootstrap's `bg-body-secondary rounded-2 px-2 mb-2` and an
   `fs-6 fw-semibold` `<h3>`, which are `!important` utilities: overriding them, the `header` slot included, needs
   `!important`.
-- **State classes** (`is-*`): `is-deleted`, `is-dragging`, `is-selected` (app convention), `.active`
-  on the current page.
+- **State classes** (`is-*`): `is-deleted`, `is-dragging`, `is-selected` (app convention), `is-new` (a chip
+  added since the last save), `.active` on the current page.
+- **Modal parts**: `rg-modal__close`, `rg-modal__cancel`, `rg-modal__submit` (`DefaultModal`'s own buttons), and for
+  markup in its `title` / `buttons` slots `rg-modal__heading` (an avatar beside the title), `rg-modal__subtitle`,
+  `rg-modal__selection` / `rg-modal__selection-label` (what a selector modal hands back, beside its buttons). A form
+  in a modal carries `rg-form--popup`: theme.css moves its `.form-toolbar` below the fields as a sticky footer.
+- **The field contract** — the scaffolded `InputSelector` and `FilterInline` follow it; any markup that does gets
+  theme.css's look:
+
+    | Class                                                              | On                                                                           |
+    | ------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
+    | `rg-field` (with `input-group`)                                    | the field: one border around the input and its actions                       |
+    | `rg-field__lead`                                                   | before the input: an icon (`input-group-text`) or an icon button (`.btn`)    |
+    | `rg-field__actions`                                                | the icon buttons after the input; `rg-field__divider` between groups         |
+    | `rg-field__action--accent`                                         | the field's main action; `.active` marks a toggle that is on                 |
+    | `rg-field--multi` + `rg-anchor`                                    | several values: `rg-chip`s, then a borderless `rg-field` to add the next one |
+    | `rg-chip` · `rg-chip__open` · `rg-chip__title` · `rg-chip__remove` | a selected value, its edit button, its text, its remove button               |
+    | `rg-readonly-value`                                                | a read-only value shown as text and links instead of a field                 |
+
+- **Surfaces and lists**: `rg-surface` (`--padded`), `rg-page-header` (`__title`, `__subtitle`), `rg-avatar`
+  (`--sm`), and on an overview list `entity-list__header`, `entity-list__row`, `entity-list__title`,
+  `entity-list__detail`.
+- **Suggestions**: `rg-option` (`__text`, `__title`, `__detail`) for a two-line result in `Autocomplete`'s default
+  slot, `rg-autocomplete__footer` around its `footer` slot, `rg-autocomplete__hint` for a keyboard hint.
 - Adding a class to a component's **root** needs no prop — Vue class fallthrough:
   `<Paging class="my-pager" …>`. `Autocomplete` additionally takes `resultClass` / `itemsClass` /
   `itemClass` for its detached dropdown parts.
@@ -141,11 +194,16 @@ puts on its own parts (the `FormSection` header bar and the labels hidden below 
 your markup **opts into**, rather than hooks you restyle. Put them on your own elements; keep them out
 of `theme.scss`.
 
-| Class                   | Rule                                                                                                                       | Put it on                                                             |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| `entity-list`           | zeroes the child `.row` gutter margins + `min-width: 0` on the cells, so `text-truncate` clips instead of widening the row | the element wrapping an overview's header row and its item rows       |
-| `entity-list--scroll-x` | adds `overflow-x: auto`                                                                                                    | one list whose row genuinely cannot fit — see the ⚠️ below            |
-| `italic-muted`          | `opacity: .6; font-style: italic`                                                                                          | placeholder/inherited text; `NullableLabel`'s "no label set" fallback |
+| Class                                      | Rule                                                                                                                       | Put it on                                                                |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `entity-list`                              | zeroes the child `.row` gutter margins + `min-width: 0` on the cells, so `text-truncate` clips instead of widening the row | the element wrapping an overview's header row and its item rows          |
+| `entity-list--scroll-x`                    | adds `overflow-x: auto`                                                                                                    | one list whose row genuinely cannot fit — see the ⚠️ below               |
+| `italic-muted`                             | `opacity: .6; font-style: italic`                                                                                          | placeholder/inherited text; `NullableLabel`'s "no label set" fallback    |
+| `entity-list__header` / `entity-list__row` | bold with a bottom border / a bottom border and vertical padding — theme.css restyles both                                 | an overview list's header row and each item row                          |
+| `rg-page-header`                           | the page title's vertical spacing                                                                                          | the `<header>` around an overview's `<h1 class="rg-page-header__title">` |
+| `rg-chip` / `rg-field--multi`              | a bordered inline value / chips and the next input on one wrapping line                                                    | the values of a multi-value control, and their container                 |
+| `rg-field__actions`                        | the field's buttons on one line, joined to the input like input-group buttons                                              | a span holding the icon buttons inside an `input-group`                  |
+| `rg-option`                                | an icon or avatar beside a suggestion's text                                                                               | `Autocomplete`'s default slot                                            |
 
 ⚠️ **Never put `overflow-x` on `.entity-list` yourself.** With a `visible` `overflow-y` it computes to
 `auto` on **both** axes, turning the list into a scroll container that clips absolutely-positioned

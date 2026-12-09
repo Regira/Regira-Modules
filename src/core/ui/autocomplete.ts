@@ -385,7 +385,7 @@ export type ResultStyle = {
     maxHeight: string | undefined
 }
 export type ResultPlacementInput = {
-    /** the anchor's viewport box: the control's `.input-group`, else the input; none before the input renders */
+    /** the anchor's viewport box: the control's `.rg-anchor` or `.input-group`, else the input; none before the input renders */
     anchorRect?: AnchorRect
     /** the viewport without its scrollbars; zero with no window to measure, which turns the edge guards off */
     viewport: { width: number; height: number }

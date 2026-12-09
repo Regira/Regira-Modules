@@ -1,10 +1,11 @@
 <template>
     <!-- Built-ins are the slice defaults — hand-rolling feedback/buttons/tabs/debug/owned-row editors is a deviation (see entities.card). -->
-    <form @submit.prevent="handleSubmit">
+    <!-- rg-form--popup: in a modal, @regira/modules/theme.css moves the action bar below the fields as a sticky footer. -->
+    <form :class="{ 'rg-form--popup': isPopup }" @submit.prevent="handleSubmit">
         <!-- Action bar: save/delete buttons, the back-to-overview link (a page form must offer the way back), feedback. -->
         <!-- order-*: on md+ the overview / pop-out link moves to the END of the row (order-md-3) and the
              feedback fills the middle — without them both land mid-row, next to the save buttons. -->
-        <div class="row form-toolbar align-items-center mb-3">
+        <div class="row form-toolbar align-items-center" :class="{ 'mb-3': !isPopup }">
             <div class="col col-md-auto order-1">
                 <FormButtonsRow
                     :item="item"

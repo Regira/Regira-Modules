@@ -600,7 +600,7 @@ function applyRelations(relPath, text) {
     // silently over-fetching. Keeping one shape for both paths is what stops the tool contradicting itself.
     switch (relPath.replace(/\\/g, "/")) {
         case "overview/ListItem.vue":
-            text = insertAfter(text, `<div class="col text-truncate">{{ item.$title }}</div>`, relationBlocks.cells)
+            text = insertAfter(text, `<div class="col text-truncate entity-list__title">{{ item.$title }}</div>`, relationBlocks.cells)
             text = insertAfter(text, `import FormModalButton from "../details/FormModalButton.vue"`, relationBlocks.imports)
             return insertAfter(text, `const item = defineModel<Entity>({ required: true })`, relationBlocks.stores)
         case "overview/List.vue":
@@ -1038,6 +1038,9 @@ function missingChromeKeys() {
         select: "Select",
         remove: "Remove",
         download: "Download",
+        selected: "Selected",
+        createItem: "Create '{title}'",
+        browseAll: "Browse all",
     }
     const missing = Object.keys(seeds).filter((key) => !(key in translations))
     if (missing.length) {

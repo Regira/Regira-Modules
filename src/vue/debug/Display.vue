@@ -1,6 +1,6 @@
 <template>
     <div v-if="isDebug" class="debug" :class="{ minimized: isMinimized }">
-        <button type="button" class="btn btn-default" @click.stop="isMinimized = !isMinimized">
+        <button type="button" class="btn btn-link link-body-emphasis" @click.stop="isMinimized = !isMinimized">
             <Icon :name="isMinimized ? 'maximize' : 'minimize'" />
         </button>
         <div class="title" @click="isMinimized = !isMinimized">Debug {{ title }}</div>

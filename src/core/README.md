@@ -27,6 +27,11 @@ the one `useAxios()` returns from `vue/http`.
 Each export behaves as its module's docs describe; this entry adds no API of its own except `defaultServiceProvider`,
 the container `vue/ioc` exports as its default.
 
+Its stylesheet sits beside it: `@regira/modules/theme.css`, compiled from `src/core/ui/theme/`, is the library's
+opt-in finished look over Bootstrap 5. It holds no framework code, so a Vue app, a React app and plain markup import
+the same file, after Bootstrap and before the app's own theme. Its tokens and class contract are in the
+[UI customize guide](../vue/ui/ai/ui.customize.md).
+
 ## Translating validation messages without Vue
 
 `toFeedbackError` pairs each validation message with the app's translations. In a Vue app the default is the

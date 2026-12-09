@@ -1,0 +1,33 @@
+// The theme's tokens. Every one falls back to a Bootstrap 5.3 variable or a neutral value, so the theme follows the app's
+// Bootstrap theme — `data-bs-theme="dark"` included — and an app re-tunes it by overriding a token in its own theme.scss,
+// which loads after this file. `--rg-accent` and `--rg-accent-bg` are the library's own tokens (style.css declares them
+// too); they are repeated here so that the theme also works in an app that loads no style.css (a React app).
+:root {
+    --rg-accent: var(--bs-primary, #0d6efd);
+    --rg-accent-bg: color-mix(in srgb, var(--rg-accent) 8%, transparent);
+    --rg-accent-border: color-mix(in srgb, var(--rg-accent) 60%, var(--bs-border-color, #dee2e6));
+    --rg-focus-ring: color-mix(in srgb, var(--rg-accent) 25%, transparent);
+
+    --rg-radius: 0.5rem;
+    --rg-surface-radius: 0.75rem;
+    --rg-surface-bg: var(--bs-body-bg, #fff);
+    --rg-surface-border: var(--bs-border-color, #dee2e6);
+    --rg-surface-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+    --rg-overlay-shadow: 0 20px 50px rgba(16, 24, 40, 0.25);
+    --rg-page-bg: var(--bs-tertiary-bg, #f8f9fa);
+    --rg-muted: var(--bs-secondary-color, rgba(33, 37, 41, 0.75));
+    --rg-control-height: 2.375rem;
+    --rg-modal-padding: 1.25rem;
+
+    // Bootstrap's components read these at run time, so the fields, buttons and cards Bootstrap draws itself take the
+    // theme's corners too
+    --bs-border-radius: var(--rg-radius);
+    --bs-border-radius-lg: var(--rg-surface-radius);
+}
+
+// a finger needs a bigger target than a mouse pointer: 44px (WCAG 2.5.5)
+@media (pointer: coarse) {
+    :root {
+        --rg-control-height: 2.75rem;
+    }
+}

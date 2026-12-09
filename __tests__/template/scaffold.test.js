@@ -193,6 +193,9 @@ describe("scaffold.mjs derived paths", () => {
                     select: 1,
                     remove: 1,
                     download: 1,
+                    selected: 1,
+                    createItem: 1,
+                    browseAll: 1,
                 })
             )
             const current = runIn("Receipt", "--no-auth")

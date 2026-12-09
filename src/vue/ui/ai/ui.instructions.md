@@ -192,7 +192,7 @@ it before writing a new component.
   automation. Give it `aria-label` (it falls through to the root `<button>`). A label hidden below a breakpoint
   (`d-none d-md-inline`) is hidden from assistive tech too, so such a button keeps the same text in `aria-label`
   — as `FormButtonsRow` and the scaffolded slices do.
-- **`FormLabel` renders BELOW its input** — it is a `<small class="form-text text-muted">` caption, not a
+- **`FormLabel` renders BELOW its input** — it is a `<small class="form-text text-body-secondary">` caption, not a
   `<label>` above the field, and the scaffolded forms follow that order. Two consequences for rows you write
   yourself: a row mixing labelled fields with buttons aligns **`flex-start`**, never `flex-end` (which lines
   the button up with the caption's baseline, ~20px below the input it belongs to), and a labelled field group
@@ -246,6 +246,17 @@ it before writing a new component.
   search; a search that answers after a newer one has started changes neither `items` nor `isLoading`, whichever
   answers first. Closing the panel (Escape, a selection, a click outside) and unmounting drop the search in flight
   the same way. A custom skin over `useAutocomplete` gets this without code of its own.
+- **`Autocomplete`'s slots.** The default slot renders each result and gets `{ item, q, parts }`: `parts` is the
+  display text split around the match (`{ text, match }[]`), so a custom result (two lines, an avatar) keeps the
+  highlight. The `footer` slot, given `{ q, items, close }`, adds a row under the results that stays in view: actions
+  on the typed text, such as "Create '…'" or "Browse all". Call `close()` before acting; the panel stays open on a
+  search that found nothing, so the footer is reachable then too.
+- **`Autocomplete`'s panel lines up with the field, not the input.** It is at least as wide as the closest `.rg-anchor`
+  around the input, else the closest `.input-group`, else the input. A field holding more than the input group (chips
+  plus the input that adds the next one) carries `rg-anchor`.
+- **`@regira/modules/theme.css` is the opt-in finished look** — import it after `style.css` and before the app's
+  `theme.scss`. Framework-free CSS over Bootstrap's variables and the `rg-*` hooks; `--rg-accent` re-themes it. Its
+  tokens and the field contract (`rg-field`, `rg-chip`, …) are in [ui.customize.md](ui.customize.md).
 - **`Autocomplete` needs the click-outside directive installed.** Its dropdown uses `v-click-outside`
   internally, so the app must install the plugin from `@regira/modules/vue/directives`
   (`import { clickOutside } from "@regira/modules/vue/directives"; app.use(clickOutside)`); without it Vue warns

@@ -961,7 +961,7 @@ export type AutocompleteOut<T = any, TKey = IDefaultKey | T> = {
     listboxId: string
     /** id for the result at `index` — the input's `aria-activedescendant` while that result is highlighted */
     optionId(index: number): string
-    /** the input's ref: the panel is placed against it, or against the `.input-group` it sits in */
+    /** the input's ref: the panel is placed against it, or against the `.rg-anchor` or `.input-group` it sits in */
     inputRef(el: HTMLElement | null): void
     /** the result panel's ref: it is measured, so that it opens on the side with room for it */
     resultRef(el: HTMLElement | null): void
