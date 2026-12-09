@@ -6,7 +6,9 @@ As of 2026-12-08. Sources: `Regira-Modules`, branch `wip` at `1d083e9` (6.7.0, u
 `__tests__/template/input-selector.test.js`; and the companion proposal [bootstrap-6.md](bootstrap-6.md). The mockups were
 static HTML on `bootstrap@5.3.9` and `bootstrap-icons@1.13.2`, rendered with Playwright at 1280, 820 and 390 px wide.
 
-**Status: draft for review. Nothing is implemented. Six decisions are open (see *Decisions needed*).**
+**Status: implemented for Vue (phases 1–3), with the recommended option taken for each decision. `theme.css` is
+framework-free, so React apps use it through the class contract. Not built yet: phone list rows as card lines with a ⋮
+menu, status pills, and picking several rows in one selector modal.**
 
 ## Recommendation
 

@@ -344,14 +344,15 @@ the row pushes the page sideways. A cell holding one `.btn` needs **≥ 4.5rem**
 ```vue
 <template>
     <div class="entity-list">
-        <div class="row fw-bold border-bottom pb-2">
+        <div class="row entity-list__header">
             <div class="col-auto">
                 <!-- header spacer: carries the SAME classes as ListItem.vue's edit affordance, so the columns
                      line up — a `.btn`'s transparent 1px border and line-height are part of that width, and
                      dropping them misaligns the header by ~2px. Inert markup on purpose (`.disabled` = no
-                     pointer events) — a disabled FormModalButton here would mount a useModal + a <Teleport> per list. -->
-                <span v-if="config.isComplex" class="btn btn-link p-1 disabled"><Icon name="edit" /></span>
-                <button v-else type="button" class="btn btn-default" disabled aria-hidden="true"><Icon :name="config.key" /></button>
+                     pointer events) — a disabled FormModalButton here would mount a useModal + a <Teleport> per list.
+                     `invisible` keeps the box and hides the icon: a header cell names a column, and this one has none. -->
+                <span v-if="config.isComplex" class="btn btn-link p-1 disabled invisible"><Icon name="edit" /></span>
+                <span v-else class="btn btn-link disabled invisible" aria-hidden="true"><Icon :name="config.key" /></span>
             </div>
             <div class="col">{{ $t("name") }}</div>
             <!-- TODO: the 1–3 most important OTHER fields, in this reveal order (`scaffold.mjs --rel <Related>`
@@ -369,7 +370,7 @@ the row pushes the page sideways. A cell holding one `.btn` needs **≥ 4.5rem**
                      header cell the same width as the row's, so the trailing edges line up. `disabled`
                      on a span is inert without being focusable. Gated on the same `readonly` as the row's
                      button: kept while the rows have none, it widens this cell and the columns part. -->
-                <span v-if="!readonly" class="btn disabled text-muted" style="border-color: transparent"><Icon name="delete" /></span>
+                <span v-if="!readonly" class="btn disabled invisible" aria-hidden="true"><Icon name="delete" /></span>
             </div>
         </div>
         <ListItem
@@ -410,7 +411,7 @@ const items = computed<Array<Entity>>({
 
 ```vue
 <template>
-    <div class="row border-bottom py-2">
+    <div class="row entity-list__row align-items-center">
         <div class="col-auto">
             <!-- Row-edit affordance follows config.isComplex: a real entity (page) links to its Details route;
                  a very basic entity (modal) opens FormModalButton. Forward @remove either way so a delete from
@@ -426,7 +427,7 @@ const items = computed<Array<Entity>>({
             <FormModalButton v-else v-model="item" :readonly="readonly" @save="$emit('save', $event)" @remove="$emit('remove', $event)" />
         </div>
 
-        <div class="col text-truncate">{{ item.$title }}</div>
+        <div class="col text-truncate entity-list__title">{{ item.$title }}</div>
         <!-- TODO: mirror List.vue's header slots 1:1 — same classes, same order, `text-truncate` on every
              text cell. A relation cell is the related entity's FormModalButton + its pooled label
              (`scaffold.mjs --rel <Related>` already wrote one above per relation); plain text is the
@@ -435,7 +436,7 @@ const items = computed<Array<Entity>>({
         <div class="col d-none d-lg-block text-truncate">{{ item.status }}</div>
         <div class="col d-none d-xl-block text-truncate">{{ item.reference }}</div>
         -->
-        <div class="col-2 d-none d-lg-block text-truncate">{{ formatDate(item.created, $culture) }}</div>
+        <div class="col-2 d-none d-lg-block text-truncate entity-list__detail">{{ formatDate(item.created, $culture) }}</div>
 
         <div class="col-auto">
             <!-- readonly comes from List.vue; it is the hook for permission-gating (entities.patterns.md -> Permission-gated UI) -->
@@ -481,11 +482,12 @@ const item = defineModel<Entity>({ required: true })
 ```vue
 <template>
     <!-- Built-ins are the slice defaults — hand-rolling feedback/buttons/tabs/debug/owned-row editors is a deviation (see entities.card). -->
-    <form @submit.prevent="handleSubmit">
+    <!-- rg-form--popup: in a modal, @regira/modules/theme.css moves the action bar below the fields as a sticky footer. -->
+    <form :class="{ 'rg-form--popup': isPopup }" @submit.prevent="handleSubmit">
         <!-- Action bar: save/delete buttons, the back-to-overview link (a page form must offer the way back), feedback. -->
         <!-- order-*: on md+ the overview / pop-out link moves to the END of the row (order-md-3) and the
              feedback fills the middle — without them both land mid-row, next to the save buttons. -->
-        <div class="row form-toolbar align-items-center mb-3">
+        <div class="row form-toolbar align-items-center" :class="{ 'mb-3': !isPopup }">
             <div class="col col-md-auto order-1">
                 <FormButtonsRow
                     :item="item"
@@ -572,12 +574,15 @@ const { item, feedback, handleCancel, handleSubmit, handleRemove, handleRestore 
 ```vue
 <template>
     <div class="entity-list">
-        <div class="row fw-bold border-bottom pb-2">
-            <div class="col-auto"></div>
+        <div class="row entity-list__header">
+            <!-- spacer as wide as the rows' select button, so the columns line up -->
+            <div class="col-auto">
+                <span class="btn disabled invisible" aria-hidden="true"><Icon name="select" /></span>
+            </div>
             <!-- TODO: column headers -->
             <div class="col">{{ $t("name") }}</div>
         </div>
-        <div v-for="item in items" :key="item.$id" class="row border-bottom py-2" :class="{ 'is-selected': isSelected(item) }">
+        <div v-for="item in items" :key="item.$id" class="row entity-list__row align-items-center" :class="{ 'is-selected': isSelected(item) }">
             <div class="col-auto">
                 <IconButton
                     :icon="isSelected(item) ? 'selected' : 'select'"
@@ -587,14 +592,14 @@ const { item, feedback, handleCancel, handleSubmit, handleRemove, handleRestore 
                 />
             </div>
             <!-- TODO: columns -->
-            <div class="col text-truncate">{{ item.$title }}</div>
+            <div class="col text-truncate entity-list__title">{{ item.$title }}</div>
         </div>
     </div>
 </template>
 
 <script setup lang="ts">
 import { computed } from "vue"
-import { IconButton } from "@regira/modules/vue/ui"
+import { Icon, IconButton } from "@regira/modules/vue/ui"
 import type { OverviewEmits } from "@regira/modules/vue/entities"
 import type Entity from "../data/Entity"
 import useEntityStore from "../data/store"

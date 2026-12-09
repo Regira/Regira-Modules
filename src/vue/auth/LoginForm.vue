@@ -1,7 +1,7 @@
 <template>
     <form class="rg-login-form" @submit.prevent="handleSubmit" ref="loginForm">
         <div class="mb-3 position-relative" v-if="failed">
-            <div class="bg-danger border rounded text-light p-2">
+            <div class="text-bg-danger border rounded p-2">
                 <template v-if="isNotAllowed">{{ text.notConfirmed }}</template>
                 <template v-else>
                     {{ text.failed }}

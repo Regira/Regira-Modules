@@ -12,7 +12,7 @@
                         <button
                             v-if="!readonly && $slots.summary"
                             type="button"
-                            class="btn btn-default my-1 px-2 py-1 opacity-50"
+                            class="btn btn-link link-body-emphasis my-1 px-2 py-1 opacity-50"
                             aria-label="Summary"
                             :aria-pressed="showSummary"
                             @click.stop="showSummary = !showSummary"
@@ -21,7 +21,7 @@
                         </button>
                         <button
                             type="button"
-                            class="btn btn-default my-1 px-2 py-1 opacity-50"
+                            class="btn btn-link link-body-emphasis my-1 px-2 py-1 opacity-50"
                             :aria-label="collapsed ? 'Expand' : 'Collapse'"
                             :aria-expanded="!collapsed"
                             @click.stop="toggleCollapsed"

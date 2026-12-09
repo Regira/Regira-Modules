@@ -18,6 +18,8 @@ import {
     type IEntity,
     type FeedbackError,
 } from "@regira/modules/core"
+// the opt-in finished look is plain CSS: an app without Vue imports it the same way
+import "@regira/modules/theme.css"
 import { groupBy } from "@regira/modules/utilities/array-utility"
 import "./react-app"
 

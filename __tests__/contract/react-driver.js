@@ -502,7 +502,7 @@ react.mount = {
      * names. `setProps` changes the props as the owner's state does. Nothing here waits on a timer, so a scenario can
      * fake them: a read flushes what React has pending.
      */
-    async autocomplete({ props, events = [] }) {
+    async autocomplete({ props, events = [], dom }) {
         const held = holder({ ...props })
         const record = (name) => (arg) => events.push([name, arg])
         const p = probe(() => {
@@ -523,6 +523,8 @@ react.mount = {
             flushSync(() => {})
         }
         await settled()
+        // the elements the app binds with ref={ac.inputRef} / ref={ac.resultRef}
+        if (dom) (p.state.inputRef(dom.input), p.state.resultRef(dom.result))
         return {
             ...page,
             view: reactView(() => p.state),

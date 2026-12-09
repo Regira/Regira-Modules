@@ -40,8 +40,8 @@ runOn(["core", "vue", "react"], "autocomplete", (driver) => {
         vi.restoreAllMocks()
     })
 
-    async function autocomplete(props) {
-        const page = await driver.autocomplete({ props: { debounceTime: 0, ...props } })
+    async function autocomplete(props, dom) {
+        const page = await driver.autocomplete({ props: { debounceTime: 0, ...props }, dom })
         mounted.push(page)
         const { view } = page
         return {
@@ -384,6 +384,188 @@ runOn(["core", "vue", "react"], "autocomplete", (driver) => {
             expect(() => page.view.call("moveSelection", 1)).not.toThrow()
             expect(selects(page.events)).toEqual([])
             await advance(0)
+        })
+    })
+
+    describe("the footer", () => {
+        /** a key pressed on a footer action; it records whether the key was stopped or its default prevented */
+        const footerKey = (key) => ({ key, stopPropagation: vi.fn(), preventDefault: vi.fn() })
+        let rendered = []
+        afterEach(() => {
+            rendered.forEach((el) => el.remove())
+            rendered = []
+        })
+        /** the input and the result panel the framework layer renders, with a footer of `actions` (a `-` disables one) */
+        function render(actions = ["create", "browse"]) {
+            const input = document.createElement("input")
+            const result = document.createElement("div")
+            result.innerHTML =
+                `<div role="listbox"></div><div class="rg-autocomplete__footer">` +
+                actions.map((a) => `<button type="button" data-action="${a.replace("-", "")}"${a.startsWith("-") ? " disabled" : ""}>${a}</button>`).join("") +
+                `</div>`
+            const outside = document.createElement("button")
+            rendered.push(input, result, outside)
+            document.body.append(input, result, outside)
+            const dom = { input, result }
+            /** what has the focus: a footer action by name, the input, or anything else */
+            const focused = () => (document.activeElement === input ? "input" : (document.activeElement?.dataset?.action ?? "elsewhere"))
+            return { dom, focused, outside }
+        }
+
+        test("↓ past the last result focuses the footer's first action, leaving the last result highlighted", async () => {
+            const { dom, focused } = render()
+            const page = await autocomplete({ data: ["item 0", "item 1"] }, dom)
+            await page.search("")
+
+            page.view.call("moveSelection", 1)
+            page.view.call("moveSelection", 1)
+            page.view.call("moveSelection", 1)
+
+            expect(focused()).toBe("create")
+            expect(page.view.read("footerIndex")).toBe(0)
+            expect(page.view.read("selectedIndex")).toBe(1)
+            expect(page.view.read("isOpen")).toBe(true)
+        })
+
+        test("with no results ↓ goes straight to the footer", async () => {
+            const { dom, focused } = render()
+            const page = await autocomplete({ data: ["alpha"] }, dom)
+            await page.search("zz")
+
+            page.view.call("moveSelection", 1)
+
+            expect(focused()).toBe("create")
+        })
+
+        test("without an enabled action ↓ stops at the last result", async () => {
+            const { dom, focused } = render(["-create"])
+            const page = await autocomplete({ data: ["item 0"] }, dom)
+            await page.search("")
+
+            page.view.call("moveSelection", 1)
+            page.view.call("moveSelection", 1)
+
+            expect(page.view.read("footerIndex")).toBe(-1)
+            expect(page.view.read("selectedIndex")).toBe(0)
+            expect(focused()).toBe("elsewhere")
+        })
+
+        test("a closed panel keeps the focus on the input", async () => {
+            const { dom, focused } = render()
+            const page = await autocomplete({ data: ["item 0", "item 1"], modelValue: "item 0" }, dom)
+            await page.search("")
+            page.view.call("closeResults")
+
+            page.view.call("moveSelection", 1)
+            page.view.call("moveSelection", 1)
+
+            expect(page.view.read("footerIndex")).toBe(-1)
+            expect(focused()).toBe("elsewhere")
+        })
+
+        test("the arrow keys, Home and End move between the actions and stop at either end", async () => {
+            const { dom, focused } = render(["create", "-skipped", "browse", "more"])
+            const page = await autocomplete({ data: [] }, dom)
+            await page.search("")
+            page.view.call("moveSelection", 1)
+
+            const seen = ["ArrowRight", "ArrowDown", "ArrowDown", "ArrowLeft", "Home", "ArrowLeft", "End"].map((key) => {
+                const e = footerKey(key)
+                page.view.call("handleFooterKeydown", e)
+                expect(e.preventDefault).toHaveBeenCalled()
+                return focused()
+            })
+
+            expect(seen).toEqual(["browse", "more", "more", "browse", "create", "create", "more"])
+            expect(page.view.read("footerIndex")).toBe(2)
+        })
+
+        test("↑ goes back to the input with the panel open", async () => {
+            const { dom, focused } = render()
+            const page = await autocomplete({ data: ["item 0"] }, dom)
+            await page.search("")
+            page.view.call("moveSelection", 1)
+            page.view.call("moveSelection", 1)
+
+            page.view.call("handleFooterKeydown", footerKey("ArrowUp"))
+
+            expect(focused()).toBe("input")
+            expect(page.view.read("footerIndex")).toBe(-1)
+            expect(page.view.read("isOpen")).toBe(true)
+            expect(page.view.read("selectedIndex")).toBe(0)
+        })
+
+        test("Escape closes the panel, with the focus back on the input and the key stopped there", async () => {
+            const { dom, focused } = render()
+            const page = await autocomplete({ data: ["alpha"] }, dom)
+            page.view.write("q", "zz")
+            await page.search()
+            page.view.call("moveSelection", 1)
+            const e = footerKey("Escape")
+
+            page.view.call("handleFooterKeydown", e)
+
+            expect(focused()).toBe("input")
+            expect(page.view.read("isOpen")).toBe(false)
+            expect(page.view.read("q")).toBe("")
+            expect(e.stopPropagation).toHaveBeenCalled()
+        })
+
+        test("Tab closes the panel, with the focus back on the input", async () => {
+            const { dom, focused } = render()
+            const page = await autocomplete({ data: [] }, dom)
+            await page.search("")
+            page.view.call("moveSelection", 1)
+            const e = footerKey("Tab")
+
+            page.view.call("handleFooterKeydown", e)
+
+            expect(focused()).toBe("input")
+            expect(page.view.read("isOpen")).toBe(false)
+            expect(page.view.read("footerIndex")).toBe(-1)
+            expect(e.preventDefault).toHaveBeenCalled()
+        })
+
+        test("Enter and Space are left to the action", async () => {
+            const { dom, focused } = render()
+            const page = await autocomplete({ data: [] }, dom)
+            await page.search("")
+            page.view.call("moveSelection", 1)
+
+            const keys = [footerKey("Enter"), footerKey(" ")]
+            keys.forEach((e) => page.view.call("handleFooterKeydown", e))
+
+            expect(keys.map((e) => e.preventDefault.mock.calls.length)).toEqual([0, 0])
+            expect(focused()).toBe("create")
+            expect(page.view.read("isOpen")).toBe(true)
+        })
+
+        test("an action that closes the panel hands the focus back to the input", async () => {
+            const { dom, focused } = render()
+            const page = await autocomplete({ data: [] }, dom)
+            await page.search("")
+            page.view.call("moveSelection", 1)
+
+            page.view.call("closeResults")
+
+            expect(focused()).toBe("input")
+            expect(page.view.read("footerIndex")).toBe(-1)
+        })
+
+        test("a click elsewhere that closes the panel keeps the focus where it went", async () => {
+            const { dom, focused, outside } = render()
+            const page = await autocomplete({ data: [] }, dom)
+            await page.search("")
+            page.view.call("moveSelection", 1)
+
+            outside.focus()
+            page.view.call("closeGently")
+            await page.settle(250)
+
+            expect(focused()).toBe("elsewhere")
+            expect(document.activeElement).toBe(outside)
+            expect(page.view.read("isOpen")).toBe(false)
+            expect(page.view.read("footerIndex")).toBe(-1)
         })
     })
 

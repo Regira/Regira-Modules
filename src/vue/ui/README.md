@@ -41,7 +41,14 @@ Import the library styles once in `main.ts`:
 
 ```ts
 import "@regira/modules/style.css" // --rg-* tokens, modal backdrop, autocomplete dropdown, the list layout rules
+import "@regira/modules/theme.css" // optional: the library's finished look over Bootstrap 5
 ```
+
+`@regira/modules/theme.css` is opt-in: surfaces on a tinted page, one-field selectors with their actions and chips
+inside the border, two-line suggestions, full-screen modals on phones with a modal form's buttons as a sticky footer,
+and touch-sized controls. It is framework-free CSS over Bootstrap's variables and the class hooks the built-ins and
+the scaffold carry, so `--rg-accent` re-themes it and leaving it out leaves plain Bootstrap. Its tokens and the field
+contract are in the customize guide.
 
 Install the plugins for the areas you use; each configures app-wide state only:
 
@@ -151,6 +158,18 @@ inside it. `entity-list--scroll-x` is the per-list opt-in for the rare row that 
   one search, and a search that answers after a newer one has started changes neither the results nor the loading
   row, whichever answers first. Closing the panel — Escape, a selection, a click outside — and unmounting drop the
   search in flight the same way: its answer fills nothing.
+- `Autocomplete`'s default slot renders each result and gets `{ item, q, parts }` — `parts` is the display text split
+  around the match, so a custom two-line result keeps the highlight. A `footer` slot, given `{ q, items, close }`,
+  adds a row under the results that stays in view as they scroll: actions on the typed text, such as creating a row
+  from it or browsing every match. While a search has found nothing the panel stays open, so the footer is still there.
+  The panel lives on `<body>`, where Tab does not reach it (in a modal, Tab stays inside the dialog), so the arrow
+  keys do: ↓ past the last result, or with no results, focuses the footer's first action; ←/→ (and ↓), Home and End
+  move between its actions; ↑ goes back to the input; Enter and Space act; Escape closes the panel; Tab and Shift+Tab
+  close it with the focus back on the input. A custom skin over `useAutocomplete` binds `handleFooterKeydown` to
+  `@keydown` on its `.rg-autocomplete__footer`, inside the element bound as `resultEl`.
+- `Autocomplete`'s panel is at least as wide as the control around the input: the closest `.rg-anchor`, else the
+  closest `.input-group`, else the input itself. Put `rg-anchor` on a field that holds more than the input group —
+  chips and the input that adds the next one — and the panel lines up with the whole field.
 - `Autocomplete` renders its result panel on `<body>` (a `Teleport`) with `position: fixed`, so no
   ancestor's `overflow` — a scrollable modal body, an `overflow: hidden` card — clips it. It places the panel
   against the viewport itself: it opens below the control, flips **above** it when the results do not fit

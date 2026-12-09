@@ -138,10 +138,15 @@ component. Vue's events map explicitly: `update:modelValue` → `onChange`, `upd
   `aria-controls={ac.listboxId}`, `aria-activedescendant` = `ac.optionId(ac.selectedIndex)` while open with
   `selectedIndex >= 0`; `value={ac.q}` and `onChange={(e) => ac.handleInput(e.target.value)}` — pass the typed text,
   don't read it back from a render. Keys: ArrowDown/ArrowUp → `moveSelection(±1)`, Enter →
-  `preventDefault()` + `handleSelect(ac.selectedItem, ac.selectedIndex)`, Escape → `handleEscape(e)`.
+  `preventDefault()` + `handleSelect(ac.selectedItem, ac.selectedIndex)`, Escape → `handleEscape(e)`. `onFocus`
+  searches only while `!ac.isOpen`: the focus comes back from the footer onto an open panel.
 - the panel: `ref={ac.resultRef}`, `style={ac.resultStyle}`, portalled to `document.body` (`createPortal`); inside it a
   `role="listbox"` with `id={ac.listboxId}`, each result `role="option"`, `id={ac.optionId(i)}`,
   `aria-selected={i == ac.selectedIndex}`, `onClick={() => ac.handleSelect(item, i)}`.
+- a footer (optional): a `.rg-autocomplete__footer` inside the panel with `onKeyDown={ac.handleFooterKeydown}`, holding
+  actions on `ac.q` that call `ac.closeResults()` first. ↓ past the last result (or with none) focuses its first
+  enabled action; →/↓, ←, Home, End move between them, ↑ goes back to the input, Escape closes, Tab closes with the
+  focus on the input. `ac.footerIndex` is the focused action, `-1` while the input has the focus.
 - a click outside the control and the panel → `ac.closeGently()` (a `pointerdown` listener on `document`).
 
 Only the newest search shows: `debounceTime` collapses the keystrokes inside it into one search, a search that answers
@@ -150,9 +155,19 @@ click outside) drops the search in flight the same way — don't add a guard of 
 `<Activity>` hiding the control, closes the panel and drops the search; shown again, its text is the owner's `value`
 (unselected typing is gone).
 
-Never position the panel yourself: `resultStyle` keeps it beside the control (its `.input-group`), inside the viewport,
+Never position the panel yourself: `resultStyle` keeps it beside the control (its `.rg-anchor` or `.input-group`), inside the viewport,
 flipped to the side with room, and follows the control while open. There is no `Autocomplete` component, skin or
 `InputSelector` in React.
+
+## The finished look
+
+`@regira/modules/theme.css` is framework-free: a React app imports it after Bootstrap's CSS and before its own styles,
+exactly as a Vue app does. It styles markup by class, not by component, so the app's own components get the look by
+carrying the contract — `input-group rg-field` with `rg-field__actions` for a selector, `rg-field rg-field--multi
+rg-anchor` with `rg-chip` children for several values, `rg-surface` around an `entity-list` with `entity-list__header`
+and `entity-list__row` rows, `autocomplete-items` / `autocomplete-item` / `rg-autocomplete__footer` for the suggestion
+panel. The tokens and classes are in the [ui customize guide](../../vue/ui/ai/ui.customize.md); do not invent
+component-scoped CSS that duplicates them.
 
 ## What does not exist in React
 

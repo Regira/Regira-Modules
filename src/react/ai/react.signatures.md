@@ -952,6 +952,8 @@ export type AutocompleteOut<T = any, TKey = IDefaultKey | T> = {
     isOpen: boolean
     isFocus: boolean
     isLoading: boolean
+    /** the footer action that has the focus, `-1` while the input has it */
+    footerIndex: number
     /** this render's `value` */
     selectedItem: T | undefined
     selectedId: TKey | undefined
@@ -961,7 +963,7 @@ export type AutocompleteOut<T = any, TKey = IDefaultKey | T> = {
     listboxId: string
     /** id for the result at `index` — the input's `aria-activedescendant` while that result is highlighted */
     optionId(index: number): string
-    /** the input's ref: the panel is placed against it, or against the `.input-group` it sits in */
+    /** the input's ref: the panel is placed against it, or against the `.rg-anchor` or `.input-group` it sits in */
     inputRef(el: HTMLElement | null): void
     /** the result panel's ref: it is measured, so that it opens on the side with room for it */
     resultRef(el: HTMLElement | null): void
@@ -983,8 +985,13 @@ export type AutocompleteOut<T = any, TKey = IDefaultKey | T> = {
     closeResults(): void
     /** a click outside: closes after 250 ms, selecting an exact match first */
     closeGently(): void
-    /** the arrow keys: `1` down, `-1` up */
+    /** the arrow keys: `1` down, `-1` up; ↓ past the last result moves into the footer's actions */
     moveSelection(step: number): void
+    /**
+     * the `onKeyDown` of a `.rg-autocomplete__footer` inside the result panel: the arrow keys, Home and End move between
+     * its actions and ↑ goes back to the input; Escape closes the panel, Tab closes it with the focus back on the input
+     */
+    handleFooterKeydown(e: { key: string; preventDefault(): void; stopPropagation(): void }): void
     checkMatch(): void
     clearSelection(): void
     reset(): void

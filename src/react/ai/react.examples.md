@@ -265,7 +265,7 @@ function BrandPicker({ brand, onBrand }: { brand?: Brand; onBrand(brand?: Brand)
             "aria-activedescendant": ac.isOpen && ac.selectedIndex >= 0 ? ac.optionId(ac.selectedIndex) : undefined,
             value: ac.q,
             onChange: (e) => ac.handleInput(e.target.value),
-            onFocus: () => (ac.setFocus(true), ac.selectedItem == null && void ac.handleSearch()),
+            onFocus: () => (ac.setFocus(true), !ac.isOpen && ac.selectedItem == null && void ac.handleSearch()),
             onBlur: () => ac.setFocus(false),
             onKeyDown: (e) => {
                 if (e.key === "ArrowDown") ac.moveSelection(1)

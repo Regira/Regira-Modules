@@ -381,8 +381,8 @@ keys only highlight, for a selection that acts on every change; `autoSelect` mak
 take the first result.
 
 The app renders the input and the panel. It binds `inputRef` and `resultRef`, styles the panel with `resultStyle`, and
-portals the panel to `document.body`: `resultStyle` is `position: fixed` against the viewport, beside the control (its
-`.input-group` when it sits in one), flipped to the side with room for the results, and hidden while the control is
+portals the panel to `document.body`: `resultStyle` is `position: fixed` against the viewport, beside the control (the
+`.rg-anchor` or `.input-group` it sits in), flipped to the side with room for the results, and hidden while the control is
 scrolled out of view; while the panel is open it follows the control once per frame. The input carries the combobox
 attributes — `aria-controls={listboxId}`, and `aria-activedescendant={optionId(selectedIndex)}` while a result is
 highlighted on an open panel — and each result `id={optionId(i)}`.
@@ -427,7 +427,7 @@ function BrandPicker({ brand, onBrand }: { brand?: Brand; onBrand(brand?: Brand)
             "aria-activedescendant": ac.isOpen && ac.selectedIndex >= 0 ? ac.optionId(ac.selectedIndex) : undefined,
             value: ac.q,
             onChange: (e) => ac.handleInput(e.target.value),
-            onFocus: () => (ac.setFocus(true), ac.selectedItem == null && void ac.handleSearch()),
+            onFocus: () => (ac.setFocus(true), !ac.isOpen && ac.selectedItem == null && void ac.handleSearch()),
             onBlur: () => ac.setFocus(false),
             onKeyDown: (e) => {
                 if (e.key === "ArrowDown") ac.moveSelection(1)
@@ -467,6 +467,14 @@ function BrandPicker({ brand, onBrand }: { brand?: Brand; onBrand(brand?: Brand)
 }
 ```
 
+A row of actions under the results — "Create '…'" from the typed text, "Browse all" — goes inside the panel as a
+`div` with `className: "rg-autocomplete__footer"` and `onKeyDown: ac.handleFooterKeydown`; each action calls
+`ac.closeResults()` before it acts. The panel is on `<body>`, out of Tab's reach, so the arrow keys get there: ↓ past
+the last result (or with none) focuses the footer's first enabled action, →/↓, ←, Home and End move between them, ↑
+goes back to the input, Escape closes the panel, and Tab closes it with the focus back on the input. That is why
+`onFocus` above searches only on a closed panel. `ac.footerIndex` is the focused action, `-1` while the input has the
+focus.
+
 The listbox id comes from React's `useId`, so a server-rendered combobox hydrates with the same `aria-controls`; two
 React roots on one page keep their ids apart with `createRoot`'s `identifierPrefix`.
 
@@ -476,6 +484,52 @@ React roots on one page keep their ids apart with `createRoot`'s `identifierPref
 and offline events and re-renders every component that uses it. An app may set it from what its requests answer
 (`setOnline(false)` after a request got no answer). It needs no `RegiraProvider`, and is the same state the Vue
 `useOnlineChecker()` reads; on a server, and while hydrating, it is online.
+
+## The finished look
+
+`@regira/modules/theme.css` is framework-free, so a React app imports the same file a Vue app does — after Bootstrap's
+CSS and before its own styles:
+
+```ts
+import "bootstrap/dist/css/bootstrap.min.css"
+import "@regira/modules/theme.css"
+```
+
+It styles markup that carries its class contract, whoever renders it: put the classes on the components the app
+writes and they get the look. The ones that matter most:
+
+```tsx
+// a selector: one field, the actions inside its border; the suggestions line up with .rg-anchor (or .input-group)
+<div className="input-group rg-field">
+    <input className="form-control" {...inputProps} />
+    <span className="rg-field__actions">
+        <button className="btn" aria-label="Clear">…</button>
+        <span className="rg-field__divider" />
+        <button className="btn rg-field__action--accent" aria-label="Browse">…</button>
+    </span>
+</div>
+
+// several values: chips, then a borderless field to add the next one
+<div className="rg-field rg-field--multi rg-anchor">
+    <span className="rg-chip">
+        <span className="rg-chip__title">Acme</span>
+        <button className="btn rg-chip__remove" aria-label="Remove">…</button>
+    </span>
+    <div className="input-group rg-field">…</div>
+</div>
+
+// a list on a surface
+<div className="rg-surface">
+    <div className="entity-list">
+        <div className="row entity-list__header">…</div>
+        <div className="row entity-list__row">…</div>
+    </div>
+</div>
+```
+
+The suggestion panel `useAutocomplete` places is `.autocomplete-items`, its rows `.autocomplete-item` with
+`aria-selected` on the highlighted one, and `.rg-autocomplete__footer` a row under them. The full list of tokens and
+classes is in the [UI customize guide](../vue/ui/ai/ui.customize.md).
 
 ## What only the Vue modules have
 

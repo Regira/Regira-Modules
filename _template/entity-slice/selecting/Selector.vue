@@ -1,15 +1,13 @@
 <template>
-    <div class="row g-1">
-        <div v-for="(item, i) in items" :key="item.id" class="col-auto">
-            <div class="text-nowrap p-2 border rounded-1">
-                <FormModalButton v-model="items![i]" class="m-0 p-0" />
-                {{ item.$title }}
-                <IconButton icon="delete" class="m-0 py-0 px-1" :aria-label="$t('remove')" @click="handleRemove(item)" />
-            </div>
-        </div>
-        <div class="col-auto">
-            <InputSelector v-model="newItem" @select="handleSelect" />
-        </div>
+    <!-- chips inside one field, then the InputSelector — borderless in there — to add the next one -->
+    <div class="rg-field rg-field--multi rg-anchor d-flex flex-wrap align-items-center gap-1">
+        <span v-for="(item, i) in items" :key="item.id" class="rg-chip">
+            <FormModalButton v-model="items![i]" class="rg-chip__open">
+                <span class="rg-chip__title">{{ item.$title }}</span>
+            </FormModalButton>
+            <IconButton icon="delete" class="rg-chip__remove" :aria-label="$t('remove')" :title="$t('remove')" @click="handleRemove(item)" />
+        </span>
+        <InputSelector v-model="newItem" @select="handleSelect" />
     </div>
 </template>
 

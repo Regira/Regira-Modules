@@ -272,7 +272,7 @@ flatten/rebuild bridge, so a removed chip marks pending instead of hard-removing
                 <RouterLink
                     v-if="isPopup"
                     :to="{ name: `${config.key}Details`, params: { id: item.$id } }"
-                    class="btn btn-default py-1"
+                    class="btn btn-link py-1"
                     target="_blank"
                     :title="$t('popOut')"
                 >
@@ -352,8 +352,9 @@ flatten/rebuild bridge, so a removed chip marks pending instead of hard-removing
                                         :readonly="readonly"
                                     >
                                         <template #chip="{ row }">
-                                            <InterventionTypeButton :modelValue="row.interventionType" :readonly="readonly" />
-                                            {{ row.interventionType?.title }}
+                                            <InterventionTypeButton :modelValue="row.interventionType" :readonly="readonly" class="rg-chip__open">
+                                                <span class="rg-chip__title">{{ row.interventionType?.title }}</span>
+                                            </InterventionTypeButton>
                                         </template>
                                         <template #selector="{ add, exclude }">
                                             <InterventionTypeSelector
@@ -475,7 +476,9 @@ class VehicleInterventionType extends EntityBase {
     :readonly="readonly"
 >
     <template #chip="{ row }">
-        <InterventionTypeButton :modelValue="row.interventionType" :readonly="readonly" /> {{ row.interventionType?.title }}
+        <InterventionTypeButton :modelValue="row.interventionType" :readonly="readonly" class="rg-chip__open">
+            <span class="rg-chip__title">{{ row.interventionType?.title }}</span>
+        </InterventionTypeButton>
     </template>
     <template #selector="{ add, exclude }">
         <InterventionTypeSelector :filter-defaults="{ exclude }"
@@ -729,7 +732,7 @@ export default EntitySearchObject
             <ListItem
                 v-model="items[i]"
                 :readonly="readonly"
-                :class="{ 'bg-light': i % 2 == 0 }"
+                :class="{ 'bg-body-tertiary': i % 2 == 0 }"
                 @request-save="$emit('request-save', $event)"
                 @request-remove="$emit('request-remove', $event)"
                 @save="$emit('save', $event)"
@@ -847,7 +850,7 @@ const getVehicleType = createFromComputedPool(useVehicleTypeStore()) as any
         <template v-for="(item, i) in items" :key="item.$id">
             <div class="row border-bottom border-bottom-1 py-2" :class="{ 'is-selected': isSelected(item) }">
                 <div class="col-auto">
-                    <IconButton :icon="isSelected(item) ? 'selected' : 'select'" class="btn-default py-0 px-1" @click="handleSelect(item)" />
+                    <IconButton :icon="isSelected(item) ? 'selected' : 'select'" class="btn-link py-0 px-1" @click="handleSelect(item)" />
                 </div>
                 <div class="col text-truncate">
                     <FormModalButton v-model="items[i]" class="p-1" />

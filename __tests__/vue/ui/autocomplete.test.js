@@ -157,6 +157,27 @@ describe("autocomplete result panel sizing", () => {
         expect(style.left).toBe("81px") // the input's own left edge in the viewport
     })
 
+    test("aligns to an .rg-anchor around the .input-group: a multi-value field's whole box", async () => {
+        // the add-field of a multi-value control is an .input-group inside the field that also holds the chips; the
+        // panel belongs under that whole field, not under the add-field squeezed in after the last chip
+        const { get } = mountComposable()
+        const input = stubControl({ controlLeft: 300, controlWidth: 150 })
+        const group = input.parentElement
+        const field = document.createElement("div")
+        field.className = "rg-field rg-field--multi rg-anchor"
+        field.getBoundingClientRect = () => rect(40, 500, 10)
+        group.replaceWith(field)
+        field.appendChild(group)
+        get().inputEl.value = input
+        await nextTick()
+        await nextTick()
+
+        const style = get().resultStyle.value
+        expect(style.minWidth).toBe("500px")
+        expect(style.left).toBe("40px")
+        expect(style.top).toBe("48px") // the field's bottom edge: 10 + 38
+    })
+
     test("visibility follows the open state", async () => {
         const { style, out } = await styleFor()
 
@@ -393,6 +414,102 @@ describe("Autocomplete component", () => {
         expect(input.getAttribute("aria-activedescendant")).toBe(options[0].id)
         expect(options[0].getAttribute("aria-selected")).toBe("true")
         expect(options[1].getAttribute("aria-selected")).toBe("false")
+    })
+
+    test("hands a custom result the highlighted parts, and renders a footer that can close the panel", async () => {
+        const host = document.createElement("div")
+        document.body.appendChild(host)
+        const exposed = {}
+        const seen = []
+        createApp({
+            render: () =>
+                h(
+                    Autocomplete,
+                    { data: ["Alpha", "Albert", "beta"], debounceTime: 0, ref: (r) => (exposed.ac = r) },
+                    {
+                        default: ({ item, parts }) => {
+                            seen.push({ item, parts })
+                            return h("span", { class: "custom" }, item)
+                        },
+                        footer: ({ q, items, close }) =>
+                            h("button", { class: "create", onClick: close }, `Create "${q}" (${items?.length ?? 0})`),
+                    }
+                ),
+        })
+            .directive("clickOutside", {})
+            .mount(host)
+        await nextTick()
+        const input = host.querySelector("input")
+        const panel = document.getElementById(input.getAttribute("aria-controls")).closest(".autocomplete-items")
+
+        input.value = "al"
+        input.dispatchEvent(new Event("input"))
+        await settle()
+
+        expect(panel.querySelectorAll(".custom")).toHaveLength(2)
+        expect(seen.at(-1).parts).toEqual([
+            { text: "Al", match: true },
+            { text: "bert", match: false },
+        ])
+        const create = panel.querySelector(".rg-autocomplete__footer > .create")
+        expect(create.textContent).toBe('Create "al" (2)')
+
+        create.click()
+        await nextTick()
+        expect(input.getAttribute("aria-expanded")).toBe("false")
+    })
+
+    test("the keyboard reaches the footer and comes back to the input without searching again", async () => {
+        const host = document.createElement("div")
+        document.body.appendChild(host)
+        const search = vi.fn(async (term) => ["Alpha", "Albert"].filter((x) => x.toLowerCase().startsWith((term ?? "").toLowerCase())))
+        createApp({
+            render: () =>
+                h(Autocomplete, { search, debounceTime: 0 }, { footer: () => [h("button", { class: "create" }, "Create"), h("button", { class: "browse" }, "Browse")] }),
+        })
+            .directive("clickOutside", {})
+            .mount(host)
+        await nextTick()
+        const input = host.querySelector("input")
+        const panel = document.getElementById(input.getAttribute("aria-controls")).closest(".autocomplete-items")
+        const key = (el, key) => el.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }))
+
+        input.focus()
+        await settle()
+        const searches = search.mock.calls.length
+        expect(input.getAttribute("aria-expanded")).toBe("true")
+
+        ;["ArrowDown", "ArrowDown", "ArrowDown"].forEach((k) => key(input, k))
+        await nextTick()
+        expect(document.activeElement).toBe(panel.querySelector(".create"))
+
+        key(document.activeElement, "ArrowRight")
+        expect(document.activeElement).toBe(panel.querySelector(".browse"))
+
+        key(document.activeElement, "ArrowUp")
+        await settle()
+        expect(document.activeElement).toBe(input)
+        expect(input.getAttribute("aria-expanded")).toBe("true")
+        expect(search.mock.calls.length).toBe(searches)
+
+        key(input, "ArrowDown")
+        key(document.activeElement, "Escape")
+        await settle()
+        expect(document.activeElement).toBe(input)
+        expect(input.getAttribute("aria-expanded")).toBe("false")
+        expect(search.mock.calls.length).toBe(searches)
+    })
+
+    test("renders no footer row without a footer slot", async () => {
+        const host = document.createElement("div")
+        document.body.appendChild(host)
+        createApp({ render: () => h(Autocomplete, { data: ["alpha"] }) })
+            .directive("clickOutside", {})
+            .mount(host)
+        await nextTick()
+        const panel = document.getElementById(host.querySelector("input").getAttribute("aria-controls")).closest(".autocomplete-items")
+
+        expect(panel.querySelector(".rg-autocomplete__footer")).toBeNull()
     })
 
     test("Escape closes the panel and leaves the next Escape to a surrounding modal", async () => {

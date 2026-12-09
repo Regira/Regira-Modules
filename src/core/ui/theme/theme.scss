@@ -1,0 +1,20 @@
+// @regira/modules/theme.css — the library's optional look ("Clean"): neutral surfaces, one accent, quiet borders, fields
+// that read as one control, and modals that fill a phone's screen.
+//
+// Opt-in and framework-free: it styles the class hooks the library's components and scaffold render, and any markup
+// (a React app's included) that uses the same hooks. Load it after Bootstrap 5.3 and @regira/modules/style.css, and
+// before the app's own theme, which then overrides any token:
+//
+//   import "bootstrap/dist/css/bootstrap.min.css"
+//   import "@regira/modules/style.css"   // a Vue app
+//   import "@regira/modules/theme.css"
+//   import "@/assets/theme.scss"
+//
+// No rule here uses `!important` but one (a modal's inline min-height on a phone): every rule re-points a Bootstrap
+// component variable or targets a library hook, and loads after Bootstrap.
+
+@use "tokens";
+@use "base";
+@use "list";
+@use "field";
+@use "modal";

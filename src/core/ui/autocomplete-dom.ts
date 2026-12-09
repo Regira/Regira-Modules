@@ -4,9 +4,12 @@ import { RESULT_MAX_HEIGHT, resultPlacement, type AnchorRect, type ResultStyle }
 // runs on import: each function is called with an element a framework layer rendered, so there is a document then. The
 // one that may run before (getViewport) answers without a window.
 
-/** the box the panel aligns to: the whole `.input-group` when the input sits in one, else the input */
+/**
+ * the box the panel aligns to: the nearest `.rg-anchor` around the input (a multi-value field, whose chips and add-field
+ * share one border), else the whole `.input-group` when the input sits in one, else the input
+ */
 export function getAnchor(input?: HTMLElement): HTMLElement | undefined {
-    return (input?.closest?.(".input-group") as HTMLElement | null) || input
+    return (input?.closest?.(".rg-anchor") as HTMLElement | null) || (input?.closest?.(".input-group") as HTMLElement | null) || input
 }
 /** the fixed panel's containing block: the viewport without its scrollbars; zero without a window */
 export function getViewport(): { width: number; height: number } {
@@ -67,6 +70,26 @@ export function placeResult(input: HTMLElement | undefined | null, { resultHeigh
         isOpen,
         anchorVisible: !anchor || !rect || isVisibleInScrollParents(anchor, rect),
     })
+}
+
+// what the arrow keys reach in a footer: its enabled controls, in document order
+const FOOTER_ACTIONS =
+    'button:not([disabled]), a[href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+/** the actions in the panel's `.rg-autocomplete__footer`, in document order; none for no panel or no footer */
+export function footerActions(panel?: HTMLElement | null): Array<HTMLElement> {
+    const footer = panel?.querySelector?.(".rg-autocomplete__footer")
+    return footer ? [...footer.querySelectorAll<HTMLElement>(FOOTER_ACTIONS)] : []
+}
+/**
+ * focuses the footer action at `index` in `panel`, or, at `-1`, `input` — but only while the focus is still in the
+ * panel: a click elsewhere that closed it keeps the focus where it went
+ */
+export function focusFooterAction(input: HTMLElement | undefined | null, panel: HTMLElement | undefined | null, index: number): void {
+    if (index >= 0) {
+        footerActions(panel)[index]?.focus()
+    } else if (typeof document !== "undefined" && panel?.contains?.(document.activeElement)) {
+        input?.focus()
+    }
 }
 
 const nextFrame = (cb: () => void): number =>

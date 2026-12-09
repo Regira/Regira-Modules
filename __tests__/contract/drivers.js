@@ -19,6 +19,7 @@ import { createModalForm, createOwnedModal } from "../../src/core/entities/form/
 import { pageWindow, visibleMaxPages } from "../../src/core/paging/paging"
 import { screenOf, windowSizeSource } from "../../src/core/screen/screen"
 import { createAutocomplete } from "../../src/core/ui/autocomplete"
+import { focusFooterAction, footerActions } from "../../src/core/ui/autocomplete-dom"
 import { createAuth } from "../../src/core/auth/auth"
 import { addBearerHeader, autoLogoutOnFailedRequest } from "../../src/core/auth/auth-axios"
 import { createAuthState } from "../../src/core/auth/auth-state"
@@ -274,9 +275,10 @@ export const core = {
     /**
      * an autocomplete over `props` (`modelValue`, `data`, `search`, `confirmSelection`, …), mounted. Its events land in
      * `events` as [name, arg]; `setProps` changes the props as the owner does. The driver plays the framework layer's
-     * watchers: `q` is read again after each write to a box, and `modelValue` on each `setProps`.
+     * watchers: `q` is read again after each write to a box, and `modelValue` on each `setProps`. `dom` holds the
+     * `input` and the result panel (`result`) the framework layer would have rendered, as its refs hand them over.
      */
-    async autocomplete({ props, events = [] }) {
+    async autocomplete({ props, events = [], dom }) {
         let ac
         const box = (initial) => {
             const inner = frozenBox(initial)
@@ -291,7 +293,13 @@ export const core = {
                 },
             }
         }
-        ac = createAutocomplete({ box, props: () => props, emit: (...event) => events.push(event) })
+        ac = createAutocomplete({
+            box,
+            props: () => props,
+            emit: (...event) => events.push(event),
+            footerSize: () => footerActions(dom?.result).length,
+            focusFooter: (index) => focusFooterAction(dom?.input, dom?.result, index),
+        })
         ac.mount()
         ac.syncQ()
         return {

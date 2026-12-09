@@ -524,6 +524,18 @@ pages, picked by no form (a cart behind a storefront) — takes `--data-only`: `
 
 Keep every view thin: bind the refs the composables return.
 
+### The scaffold's look
+
+The scaffolded views carry the class hooks of `@regira/modules/theme.css`, which the shell imports: the overview's
+title in `rg-page-header` and its list on an `rg-surface`, rows as `entity-list__header` / `entity-list__row`, every
+selector one `rg-field` with its actions (`rg-field__actions`) and chips (`rg-chip`) inside the border, two-line
+suggestions (`rg-option`) with "Create '…'" and "Browse all" under them, a `FormModalButton` heading with an avatar
+and what the row is, the selector modal's selection as a chip in its footer, and `rg-form--popup` on a form in a modal,
+whose toolbar theme.css turns into a sticky footer. Keep those classes on markup you add in the same places; without
+theme.css they render as plain Bootstrap. The tokens and the full contract: [ui.customize.md](../../ui/ai/ui.customize.md).
+The single `InputSelector` puts the typed text of "Create '…'" in the new row's `title`; an entity whose label is
+another field changes that line in `handleCreate`.
+
 ### Form design checklist — built-ins first
 
 Run through this before writing any `Form.vue`; each row is a shipped composable/component, and

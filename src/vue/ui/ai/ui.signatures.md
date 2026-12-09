@@ -394,9 +394,12 @@ import { type AutocompleteProps, type AutocompleteEmits, type AutocompleteSlots,
 //   Only the newest search fills the results and clears isLoading: an older one answering later is ignored, and so
 //   is one in flight when the panel closes (Escape, a selection, a click outside) or the component unmounts.
 // AutocompleteEmits<T>: "update:modelValue" | "update:idValue" | "select" | "qInput"
-// AutocompleteSlots<T>: { default?({ item: T; q: string }): any }
+// AutocompleteSlots<T>: { default?({ item: T; q: string; parts: Array<{ text: string; match: boolean }> }): any;
+//                        footer?({ q: string; items: Array<T> | undefined; close: () => void }): any }
 //   the scoped default slot is THE result-item rendering seam; the fallback renders
-//   displayItemFormatter(item) with the matched term in bold (safe text — no innerHTML)
+//   displayItemFormatter(item) with the matched term in bold (safe text — no innerHTML). `parts` is that display
+//   string split around the first case-insensitive match of `q`, for a custom rendering that keeps the highlight.
+//   footer: a row under the results, kept in view at the panel's foot (`.rg-autocomplete__footer`); `close` closes the panel
 export const autocompleteDefaults: { data: () => []; maxResults: 10; debounceTime: 250; autoSelect: false }
 export function useAutocomplete<T = any, TKey = number | string | T>(props, { emit }): AutocompleteOut<T, TKey>
 // AutocompleteOut carries the two bindings the result panel needs: `resultStyle` (:style) and `resultEl`
@@ -409,6 +412,12 @@ export function useAutocomplete<T = any, TKey = number | string | T>(props, { em
 // AutocompleteOut.handleEscape(e: KeyboardEvent): void — bind to @keydown.esc: closes an open panel, clears text
 // that selected nothing, drops a pending closeGently, and stops the key and its default action there, so a modal
 // around the control stays open until the next Escape
+// AutocompleteOut.moveSelection(step): void — bind to @keydown.down (1) / @keydown.up (-1); ↓ past the last result
+// (or with none) focuses the first action in the `.rg-autocomplete__footer` inside resultEl
+// AutocompleteOut.handleFooterKeydown(e: KeyboardEvent): void — bind to @keydown on that footer: →/↓, ←, Home, End
+// move between its actions, ↑ focuses the input, Escape closes the panel, Tab / Shift+Tab close it with the focus
+// on the input; Enter and Space are left to the action. AutocompleteOut.footerIndex: Ref<number> — the footer
+// action that has the focus, -1 while the input has it
 // AutocompleteOut.resultOffset is @deprecated — always { top: 0, left: 0 }; read the placement from resultStyle
 ```
 
@@ -423,7 +432,7 @@ import {
     NullableCheckBox,
     FileDropZone,
     Anchor,
-    FormLabel, // a <small class="form-text text-muted"> caption below its input, not a <label> above it: ui.instructions → Gotchas
+    FormLabel, // a <small class="form-text text-body-secondary"> caption below its input, not a <label> above it: ui.instructions → Gotchas
     FormSection,
     NullableLabel,
     CopyToClipboardButton,
