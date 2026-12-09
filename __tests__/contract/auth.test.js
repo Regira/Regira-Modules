@@ -628,7 +628,8 @@ runOn(["core", "vue", "react"], "login form", (driver) => {
         const answers = [{ status: 429 }, { status: 401, body: { isAuthenticated: false } }, "network"]
         const post = async (url, data) => {
             const answer = answers.shift()
-            if (answer === "network") throw Object.assign(new Error("Network Error"), { code: "ERR_NETWORK", config: { url, data: JSON.stringify(data) } })
+            if (answer === "network")
+                throw Object.assign(new Error("Network Error"), { code: "ERR_NETWORK", config: { url, data: JSON.stringify(data) } })
             throw refusal(url, data, answer)
         }
         mounted = await driver.loginForm({ axios: { post } })
