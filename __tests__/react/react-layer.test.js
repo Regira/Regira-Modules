@@ -446,6 +446,19 @@ describe("start: auth", () => {
         expect(page.regira.authState.authRequired.value).toBe(true)
     })
 
+    test("useAuth().ready is false until the stored token was checked, and a component re-renders when it flips", async () => {
+        function Ready() {
+            return h("span", null, String(useAuth().ready))
+        }
+        const page = render([Ready], { path: "/public", regira: { auth: auth(undefined) } })
+        expect(page.text()).toBe("false")
+
+        await page.regira.start()
+        await flush()
+
+        expect(page.text()).toBe("true")
+    })
+
     test("leaves a page marked allowAnonymous alone", async () => {
         const page = render([], { path: "/public", regira: { auth: auth(undefined) } })
         await page.regira.start()
@@ -690,6 +703,13 @@ describe("routing", () => {
             ProductFiche: "/products/:id/details",
             ProductForm: "/products/:id/edit",
         })
+    })
+
+    test("entityRoutes without a Form gives the overview route alone, for an entity edited in a modal", () => {
+        const routes = entityRoutes(config, { Overview: components.Overview }, { permissions: ["products"] })
+        expect(Object.fromEntries(routeNames(routes))).toEqual({ ProductOverview: "/products" })
+        expect(routes).toHaveLength(1)
+        expect(routes[0].handle).toEqual({ permissions: ["products"], name: "ProductOverview" })
     })
 
     test("pathByName fills the params, the query and the hash", () => {

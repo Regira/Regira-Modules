@@ -158,8 +158,9 @@ export class VehicleInterventionType extends EntityBase {
 ## 4. Service (with attachments) — `data/EntityService.ts`
 
 The "with attachments" variant of the boilerplate service: it overrides `insert`/`update` to round-trip files via
-`insertWithAttachments`/`updateWithAttachments`, exposes `getAttachments`/`addAttachment` endpoints built off
-`this.config.api`, and `prepareItem` drops soft-deleted children before save. The constructor takes an
+`insertWithAttachments`/`updateWithAttachments` and exposes `getAttachments`/`addAttachment` endpoints built off
+`this.config.api`. Marked (`_deleted`) children of `labels`, `interventionTypes` and `attachments` leave the
+payload in the base service, with no override. The constructor takes an
 `AxiosWithFilesInstance`, which `setup.ts` (§13) resolves — this example's choice, not a requirement:
 neither method below needs more than a plain `AxiosInstance` from the constructor. `getAttachments` reads
 JSON through `this.axios`; `addAttachment` posts the file through `useAxios().upload` — the same call the
@@ -216,13 +217,6 @@ export class EntityService extends EntityServiceBase<Entity> {
     }
     override async update(item: Entity): Promise<Entity | undefined> {
         return await updateWithAttachments(this.config.api, item, async () => await super.update(item))
-    }
-
-    protected override prepareItem(item: Entity): Entity {
-        item.labels = item.labels?.filter((x) => !x._deleted)
-        item.interventionTypes = item.interventionTypes?.filter((x) => !x._deleted)
-        item.attachments = item.attachments?.filter((x) => !x._deleted)
-        return super.prepareItem(item)
     }
 
     override toEntity(item: object): Entity {
@@ -445,8 +439,8 @@ const tabs = computed(() => [
 
 ### The many-to-many link, end to end
 
-The four moving parts of an editable, **undoable** link — join model, inline chip editor, pooled display, and
-the save-time filter — collected in one place (full files in §3–§5):
+The moving parts of an editable, **undoable** link — join model, inline chip editor and pooled display —
+collected in one place (full files in §3–§5). The save needs no code: the service leaves the marked links out.
 
 ```ts
 // 1. Join model (§3): key on the plain FK; `_deleted` marks a row (never splice); `create()` from a payload.
@@ -492,19 +486,15 @@ class VehicleInterventionType extends EntityBase {
 //    through its pooled store for a reactive `$title` — or bind the projected field directly.
 const { fromPool } = useInterventionTypeStore() // the intervention-types slice store
 const linkTitle = (l: VehicleInterventionType) => fromPool(l.interventionType)?.$title ?? l.interventionType?.title
-
-// 4. Save-time filter (§4, EntityService): drop `_deleted` links so they are ABSENT from the payload —
-//    `e.Related(...)` then deletes them by omission. Marking alone won't: prepareItem strips only top-level
-//    `_` keys, so a marked link is still sent and Related() keeps it.
-protected override prepareItem(item: Entity): Entity {
-    item.interventionTypes = item.interventionTypes?.filter((x) => !x._deleted)
-    return super.prepareItem(item)
-}
 ```
 
+On save (§4), the service's `insert` / `update` leave every `_deleted` link out of the payload, so it is
+**absent** and `e.Related(...)` deletes it by omission. The form's own rows keep their marks until the save
+succeeds.
+
 **Key the new row on the FK, never `$id`** — an included relation's `$id` getter is `undefined`, so
-`interventionTypeId: undefined` slips through and the **second** save 400s. **Mark → filter → absent →
-deleted** is the whole delete path, and `InputSelectorInline` owns the mark: a removed chip is visibly
+`interventionTypeId: undefined` slips through and the **second** save 400s. **Mark → absent → deleted** is
+the whole delete path, and `InputSelectorInline` owns the mark: a removed chip is visibly
 pending until save, never gone on click.
 
 ## 6. Interventions overview (owned child collection) — `vehicle-interventions/Overview.vue`

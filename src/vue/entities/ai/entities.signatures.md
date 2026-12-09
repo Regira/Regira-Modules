@@ -98,7 +98,7 @@ export abstract class EntityServiceBase<T extends IEntity> implements IEntitySer
     insert(item: T): Promise<T | undefined>
     protected fetchItems<TResult extends { items: Array<T> }>(api: string, so?: ISearchObject & IPagingInfo & Partial<ISortByInfo>): Promise<TResult>
     protected processItem(item: T | undefined): T | undefined // hydrates `created`/`lastModified` strings to Date
-    protected prepareItem(item: T): T // strips top-level properties whose key starts with "_" (does not recurse); gets copyForSave's copy
+    protected prepareItem(item: T): T // strips top-level properties whose key starts with "_" (does not recurse); gets copyForSave's copy, its rows marked `_deleted` already left out at every depth
     protected copyForSave(item: T): T // the shallow, prototype-keeping copy insert/update hand prepareItem, so a refused save leaves the form alone
     protected createInstance<T>(type: { new (): T }): T
     newEntity(values?: Record<string, any>): Promise<T>
@@ -237,8 +237,8 @@ export interface IConfig extends Record<string, any> {
     detailsTitle?: string
     description?: string
     icon?: string
-    defaultPageSize: number // rows per overview page; 0 or unset → DEFAULT_PAGESIZE (10), never every row: service.list({ pageSize: 0 }) for that
-    api: string // base path; every *Url below except searchUrl defaults to `api` when omitted
+    defaultPageSize: number // rows per page for the service and the overviews; unset → DEFAULT_PAGESIZE (10), 0 → every row (capped by the API's MaxPageSize)
+    api: string // base path; every *Url below except searchUrl defaults to `api` when omitted, resolved into an object of the service's own that inherits from this one (this object is left as written)
     detailsUrl?: string
     listUrl?: string
     searchUrl?: string // defaults to `api + "/search"`, the counted endpoint every Regira controller exposes; `searchUrl: api` for a server without it
@@ -377,6 +377,7 @@ failure message up and removes the row anyway, which is the shape a 409 on a sti
 export type RouteOverviewIn<SO extends ISearchObject = ISearchObject> = {
     pagingInfo: Ref<IPagingInfo>
     searchObject: Ref<SO>
+    /** the page size of a URL that names none; left out, the page size `pagingInfo` started with */
     defaultPageSize?: number
     handler(): Promise<void>
 }
@@ -687,8 +688,8 @@ import { InputSelectorInline } from "@regira/modules/vue/entities"
 
 // InputSelectorInline — inline chip editor for an owned/join collection edited inside the parent form.
 //   Generic over the row type: <T extends { _deleted?: boolean; id?: number | string | null }>.
-//   Removing a PERSISTED row MARKS it (`_deleted`, tinted, undoable until save) — pair with a
-//   `prepareItem` override that filters marked rows so `Related()` deletes by omission. A row ADDED THIS
+//   Removing a PERSISTED row MARKS it (`_deleted`, tinted, undoable until save); the service leaves a
+//   marked row out of the save, so `Related()` deletes it by omission. A row ADDED THIS
 //   SESSION (via the #selector slot's `add` — tracked by raw identity through toRaw, so reactive
 //   re-wrapping doesn't break it and the row shape needs no `id` field) is removed outright — nothing to
 //   undo. A positive numeric id overrides the session tracking (the row got persisted); string ids don't

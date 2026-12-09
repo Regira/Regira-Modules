@@ -10,7 +10,7 @@ node .../scaffold.mjs --attachments            # the shared slice only → src/e
 ```
 
 Name an entity and the generator writes the edits below into that slice — the `attachments` field, the
-`insert`/`update` overrides, the `prepareItem` filter and the `toEntity` lift — leaving you the form tab. It only does
+`insert`/`update` overrides and the `toEntity` lift — leaving you the form tab. It only does
 so for a slice it is generating: against one that already exists, it scaffolds the shared slice and prints
 the same edits for you to apply, because those files are yours.
 
@@ -23,7 +23,7 @@ Rows are drag-sortable via **native HTML5 drag & drop** (no extra dependency). O
 position**: the server assigns `SortOrder = index` over the incoming collection on every parent save
 (`SetSortOrder()`, wired by `HasAttachments` — its input DTO has no sort field). The client sorts by the
 server-sent `sortOrder` on load and mirrors the array index back into it after every change, so a re-map
-(a host `prepareItem` assigning a fresh array) re-sorts to the same order instead of reverting a drag.
+(a fresh array from a save's answer or the host's `toEntity` lift) re-sorts to the same order instead of reverting a drag.
 The first file is the owner's primary one (a product's main picture): drag it to the top, and the parent's save
 stores that order.
 
@@ -93,7 +93,7 @@ export class EntityAttachment extends EntityBase {
     newFileName?: string // edited name for an existing file — applied on flush
     newBytes?: string // base64 file content, for a host that sends its files in the owner's own save (entities.patterns → Files in the creating request)
     attachment?: Attachment
-    _deleted = false // marked-delete (undoable) — filtered out in the host service's prepareItem
+    _deleted = false // marked-delete (undoable) — the host service leaves a marked row out of the save
 
     override get $id() {
         return this.id || "new"
@@ -474,7 +474,7 @@ attachments?: Array<EntityAttachment>
 ```
 
 ```ts
-// data/EntityService.ts — flush files on save; drop marked rows (deleted by omission); lift the rows
+// data/EntityService.ts — flush files on save; lift the rows. Marked rows stay out of the save (deleted by omission)
 import EntityAttachment from "../../entity-attachments/data/Entity"
 import { insertWithAttachments, updateWithAttachments } from "../../entity-attachments/data/functions"
 override async insert(item: Owner): Promise<Owner | undefined> {
@@ -482,10 +482,6 @@ override async insert(item: Owner): Promise<Owner | undefined> {
 }
 override async update(item: Owner): Promise<Owner | undefined> {
     return await updateWithAttachments(this.config.api, item, () => super.update(item))
-}
-protected override prepareItem(item: Owner): Owner {
-    item.attachments = item.attachments?.filter((x) => !x._deleted)
-    return super.prepareItem(item)
 }
 override toEntity(item: object): Owner {
     const e = item instanceof Owner ? item : Object.assign(this.createInstance(Owner as new () => Owner), item || {})

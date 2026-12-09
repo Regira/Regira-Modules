@@ -123,8 +123,8 @@ initialization` loop the erased type import avoids, with the same dev-server-onl
   join/link row), a table driven by **`useOwnedCollection`** when it carries its own fields (an order line, a
   per-year policy). The row shape follows: a chip row may be a plain interface, a table row extends
   `EntityBase` (`useOwnedCollection<T extends IEntity & { id: number }>`). Either way removals of _persisted_ rows are marked `_deleted`
-  (visible, tinted, undoable until save), a `prepareItem` override drops them so `Related()` deletes by
-  omission — never flush per-row `DELETE`s. A row _added this session_ is removed outright — nothing to
+  (visible, tinted, undoable until save); the service leaves them out of the payload at every depth, with no
+  override, so `Related()` deletes by omission — never flush per-row `DELETE`s. A row _added this session_ is removed outright — nothing to
   undo. The multi-`Selector` **hard-removes** and cannot deliver this UX. New rows
   mint negative temp ids, so children can be added before the parent's first save. The chip slot shows the
   related row's `FormModalButton` + pooled label (see the card's related-entity rule), not bare text.

@@ -34,7 +34,8 @@ Every export behaves exactly as its module's guide describes; read that guide fo
   `SearchObjectBase`, navigation and query helpers: [entities guide](../../vue/entities/ai/entities.instructions.md),
   [entities signatures](../../vue/entities/ai/entities.signatures.md).
 - **HTTP** — `initAxios`, `useAxios`, `getFile`, `upload`, `createQueryString`:
-  [http guide](../../vue/http/ai/http.instructions.md).
+  [http guide](../../vue/http/ai/http.instructions.md). `getFile(url)` returns the Blob, named from `filename` or
+  Content-Disposition, and saves nothing: `saveAs(blob)` from `@regira/modules/utilities/file-utility` downloads it.
 - **Service container** — `ServiceProvider`, `get`; `defaultServiceProvider` is the container `vue/ioc` exports as
   its default: [ioc guide](../../vue/ioc/ai/ioc.instructions.md).
 - **Formatters**: [formatters guide](../../vue/formatters/ai/formatters.instructions.md).

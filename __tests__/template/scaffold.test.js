@@ -451,36 +451,16 @@ describe("scaffold.mjs stdout", () => {
 })
 
 describe("scaffold.mjs owned collections", () => {
-    test("writes the real prepareItem filter — one line per --owns — instead of leaving the TODO marker", () => {
-        // regression: the marker survived into the generated service and the correct line was only PRINTED,
-        // so an app that never read the console silently re-inserted every row the user had removed
+    test("writes no prepareItem override: the service leaves the rows marked _deleted out of a save by itself", () => {
         run("PurchaseOrder", "--owns", "PurchaseOrderLine", "--owns", "PurchaseOrderNote", "--as", "notes", "--no-auth")
-        const service = readFileSync(app("src", "entities", "purchase-orders", "data", "EntityService.ts"), "utf8")
-
-        expect(service).toContain("item.purchaseOrderLines = item.purchaseOrderLines?.filter((x) => !x._deleted)")
-        expect(service).toContain("item.notes = item.notes?.filter((x) => !x._deleted)") // --as renames the key
-        expect(service).not.toContain("TODO (owned collections only)")
-        expect(service).toContain("return super.prepareItem(item)")
-    })
-
-    test("does not coalesce an unloaded owned collection to an empty array", () => {
-        // regression: `|| []` turned "this form never loaded the collection" (undefined) into "delete every
-        // row" — the back-end contract is null = untouched, [] = delete-all, and the failure is silent.
-        run("PurchaseOrder", "--owns", "PurchaseOrderLine", "--no-auth")
-        const filterLines = readFileSync(app("src", "entities", "purchase-orders", "data", "EntityService.ts"), "utf8")
-            .split("\n")
-            .filter((l) => !/^\s*\/\//.test(l) && l.includes("_deleted"))
-
-        expect(filterLines.length).toBeGreaterThan(0)
-        expect(filterLines.some((l) => l.includes("|| []"))).toBe(false)
-    })
-
-    test("strips the marker line entirely when nothing is owned", () => {
         run("Colour", "--no-auth")
-        const service = readFileSync(app("src", "entities", "colours", "data", "EntityService.ts"), "utf8")
+        for (const folder of ["purchase-orders", "colours"]) {
+            const service = readFileSync(app("src", "entities", folder, "data", "EntityService.ts"), "utf8")
 
-        expect(service).not.toContain("TODO")
-        expect(service).toContain("return super.prepareItem(item)")
+            expect(service).not.toContain("prepareItem")
+            expect(service).not.toContain("_deleted")
+            expect(service).not.toContain("TODO")
+        }
     })
 
     test("the owned editor's CSS class is kebab-case, like every other class in the templates", () => {
@@ -506,7 +486,7 @@ describe("scaffold.mjs owned collections", () => {
         expect(overview).not.toContain("@keyup.enter")
     })
 
-    // the generated prepareItem filter reads the field, so the parent model declares it — as --rel declares its own
+    // the owned editor binds the field, so the parent model declares it — as --rel declares its own
     test("declares each owned field on the parent model it scaffolds", () => {
         const out = run("Workshop", "--owns", "WorkshopLine", "--owns", "WorkshopTag", "--as", "tags", "--picker", "Tag", "--no-auth")
         const model = readFileSync(app("src", "entities", "workshops", "data", "Entity.ts"), "utf8")

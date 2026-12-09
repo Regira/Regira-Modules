@@ -167,6 +167,42 @@ heading.
 - Scaffold: Fix: the app shell's `TheFooter.vue` shows the app's own title, where it showed "© Regira".
 - Guides — `useForm`'s `original` is a copy of the row as loaded or saved; `item` starts as `props.modelValue` itself,
   edited in place.
+- `theme.css`: the suggestion panel (`.autocomplete-items`) stacks above modals and sticky bars (`--rg-dropdown-z`) and
+  scrolls a long list, without `style.css`.
+- Guides — `react`: the examples pass the app's `clientApp` (the JWT audience) to `createRegira`; a new example edits
+  an owned collection's rows with `useListItemInput`. The React guide says a details answer carries every registered
+  include, and that an anonymous visitor on a protected page only sets `authRequired`. The JSDoc says a route `policy`
+  gets the whole `AuthView` (`hasRole` included) and `useListView` fetches one page; `IConfig.baseQueryParams` is
+  documented.
+- Guides — `core`: `getFile` returns the Blob and `saveAs` downloads it. The front-end bootstrap's React pointer sits
+  under *Reading order*, so a heading fetch carries it.
+- Guides — `vue/entities`: the scaffold's `--picker` row covers rows another aggregate owns, the setup guide says where
+  per-account state is reset (`onAuthenticationChange`), and the *Permission-gated UI* recipe answers queries that
+  name roles or role-gated buttons.
+- `react`: re-exports the `SaveResult` type, so a form's `onSave` is typed from `@regira/modules/react` alone.
+- `core` (`vue/entities`, `react`): `EntityServiceBase` leaves the owned rows marked `_deleted` out of what `insert` and
+  `update` send, at every depth, before `prepareItem` runs; the form's model keeps its marks. A service needs no
+  `prepareItem` filter of its own (one that still has it keeps working), and the scaffold no longer writes one for
+  `--owns` or `--attachments`.
+- `core` (`vue/entities`, `react`): a `defaultPageSize` of `0` asks for every row in the overviews, as it already did
+  in the service, and the paging shows one page for it. A route overview reads a URL without a page size with the one
+  the view's paging started with, unless it is given a `defaultPageSize` of its own. The lean overview and the
+  scaffold's paging take a page size of `0` too. A config that set `defaultPageSize: 0` for the default 10 rows now
+  lists every row; set `10` to keep a page of 10.
+- `react`: `AuthView` has `ready`, so `useAuth().ready` tells a component that the stored token was checked, and
+  re-renders it when that flips.
+- `react`: `RouteHandle` types a route's `policy` over the whole `AuthView` by default, so
+  `policy: (auth: AuthView) => auth.hasRole("Administrator")` compiles in a handle typed `RouteHandle`.
+- `react`: `entityRoutes(config, { Overview })` without a `Form` gives the overview route alone, for an entity edited in
+  a modal from its overview; a `Details` or `Fiche` without a `Form` does not compile.
+- `react` guides: a hand-authored index card (`react.card.md`), the must-know bullets for a React SPA: the app and its
+  router, route access, the sign-in prompt, `clientApp`, the hooks, owned rows, paging and the look.
+- `react` guides: the dependency set the library is tested against (versions, `tsconfig` `compilerOptions`, Vite), in
+  the React instructions and README.
+- `react` guides: `clientApp` is optional on sign-in; without it the API issues the token for its configured
+  audience.
+- `core` (`vue/entities`, `react`): `EntityServiceBase` resolves the `*Url` fields it is not given into a config of
+  its own, which inherits from the one passed in, instead of writing them into the app's config object.
 
 ## 6.6.3 — 2026-11-18
 

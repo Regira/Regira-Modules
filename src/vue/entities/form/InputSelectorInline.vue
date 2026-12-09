@@ -31,8 +31,8 @@ import IconButton from "../../ui/icons/IconButton.vue"
 import type { InputSelectorInlineProps, InputSelectorInlineEmits, InputSelectorInlineSlots } from "./inputSelectorInline"
 
 // Inline chip editor for an owned/join collection edited inside the parent's form.
-// Removing a persisted row MARKS it (`_deleted`, undoable until save) — pair with an
-// `EntityService.prepareItem` override that filters marked rows so the server deletes by omission.
+// Removing a persisted row MARKS it (`_deleted`, undoable until save); the service leaves a marked row
+// out of the save, so the server deletes it by omission.
 // A row added in this session (via `add`, not yet persisted) has nothing to undo and is removed
 // outright — tracked by identity, so the row shape needs no `id` field; pass `isNew` to override.
 const model = defineModel<Array<T>>()

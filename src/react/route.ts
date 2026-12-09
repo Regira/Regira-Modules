@@ -2,15 +2,18 @@ import { createElement, type ComponentType } from "react"
 import { generatePath, Navigate, Outlet, type RouteObject } from "react-router"
 import type { IConfig } from "../core/entities/abstractions/IConfig"
 import { routeAllows as recordsAllow, type RouteAccess } from "../core/auth/route-allows"
+import type { AuthView } from "./regira"
 
 /**
  * What a route's `handle` carries: the name the Vue `createRoutes()` gives the same page (`${key}Overview`, …), and
  * who may see it. A mark of a route stands for its children until one of them says otherwise, as Vue's route meta does.
+ * The guard calls `policy` with the whole `AuthView`, so a role check is a policy too:
+ * `handle: { policy: (auth: AuthView) => auth.hasRole("Administrator") }`.
  */
-export type RouteHandle<S = AuthCheck> = RouteAccess<S> & {
+export type RouteHandle<S = AuthView> = RouteAccess<S> & {
     name?: string
 }
-/** what a route's `policy` and `permissions` are checked against: the auth state */
+/** what `routeAllows` needs of the auth it checks a route's `permissions` against; an `AuthView` has it */
 export type AuthCheck = { hasPermission(permission: string): boolean }
 
 /** a matched route, as `useMatches()` holds it (`id`, `handle`) or a data router's state (`route.id`, `route.handle`) */
@@ -81,19 +84,26 @@ export function pathByName(routes: Array<RouteObject>, { name, params = {}, sear
     return `${path}${query ? `?${query}` : ""}${hash ? `#${hash.replace(/^#/, "")}` : ""}`
 }
 
-export type EntityRouteComponents = {
-    Overview: ComponentType
-    /** the page around the fiche and the form, rendering an `<Outlet />`; an `<Outlet />` alone when left out */
-    Details?: ComponentType
-    /** the read-only summary on `…/:id/details`; no such route when left out */
-    Fiche?: ComponentType
-    Form: ComponentType
-}
+/**
+ * The pages of a slice: with a `Form`, the overview and the details routes; without one, the overview alone, for an
+ * entity edited in a modal from its overview, which then takes no `Details` or `Fiche` either.
+ */
+export type EntityRouteComponents =
+    | {
+          Overview: ComponentType
+          /** the page around the fiche and the form, rendering an `<Outlet />`; an `<Outlet />` alone when left out */
+          Details?: ComponentType
+          /** the read-only summary on `…/:id/details`; no such route when left out */
+          Fiche?: ComponentType
+          Form: ComponentType
+      }
+    | { Overview: ComponentType; Details?: never; Fiche?: never; Form?: never }
 
 /**
  * An entity slice's routes, named as the Vue `createRoutes()` names them: `${key}Overview` on `/${routePrefix}`, and
  * `${key}Details` on `/${routePrefix}/:id` with `${key}Fiche` (`details`) and `${key}Form` (`edit`) below it; `:id`
- * alone goes to the form. `access` marks both routes, for the route guard.
+ * alone goes to the form. Without a `Form`, the overview route alone: the slice is edited in a modal. `access` marks
+ * the routes, for the route guard.
  */
 export function entityRoutes(
     config: Pick<IConfig, "key" | "routePrefix">,
@@ -102,11 +112,13 @@ export function entityRoutes(
 ): Array<RouteObject> {
     const { key, routePrefix } = config
     const { Overview, Details, Fiche, Form } = components
+    const overview: RouteObject = { path: `/${routePrefix}`, element: createElement(Overview), handle: { ...access, name: `${key}Overview` } }
+    if (!Form) return [overview]
     const children: Array<RouteObject> = [{ index: true, element: createElement(Navigate, { to: "edit", replace: true }) }]
     if (Fiche) children.push({ path: "details", element: createElement(Fiche), handle: { name: `${key}Fiche` } })
     children.push({ path: "edit", element: createElement(Form), handle: { name: `${key}Form` } })
     return [
-        { path: `/${routePrefix}`, element: createElement(Overview), handle: { ...access, name: `${key}Overview` } },
+        overview,
         { path: `/${routePrefix}/:id`, element: createElement(Details ?? Outlet), handle: { ...access, name: `${key}Details` }, children },
     ]
 }

@@ -66,10 +66,9 @@
 //                       imports only public @regira/modules/... API, so behavior keeps flowing from the library
 //   --attachments       this entity owns files: scaffold the shared entity-attachments slice (offline
 //                       add/rename/replace/remove + drop zone, committed on the parent's save; a list view and a
-//                       file manager with folders) and wire it into the
-//                       slice — the attachments field, the insert/update overrides, the prepareItem filter
-//                       that drops rows marked for deletion, and the toEntity lift of the rows into
-//                       EntityAttachment. Only the form tab is left to place.
+//                       file manager with folders) and wire it into the slice — the attachments field, the
+//                       insert/update overrides, and the toEntity lift of the rows into EntityAttachment.
+//                       Only the form tab is left to place.
 //                       Passed alone (no entity), it scaffolds the shared slice and stops.
 //   --no-auth           strip the auth wiring (slice: reload hooks; shell: auth plugins/UI, the auth-only files, config.json keys + auth translations)
 //   --force             overwrite files that already exist (--shell / --ui / --attachments only — never an
@@ -141,7 +140,7 @@ if (argv.includes("--ui")) {
 // With an entity named, --attachments means "this entity owns files": the shared slice is scaffolded (once,
 // idempotently) and then wired into that entity's slice below. Alone, it scaffolds the shared slice only.
 // Before this branched, `scaffold.mjs Product --attachments` scaffolded the shared slice and silently ignored
-// Product — leaving the owner's prepareItem unwired, which submits rows the user marked for deletion.
+// Product — leaving the owner without its attachments field, its file flush and its row lift.
 // With an owner the shared slice is scaffolded further down, AFTER the slice guard has had its say: doing it
 // here would announce a wiring the guard then refuses to perform, leaving nothing written and a non-zero exit.
 const attachmentsOwner = argv.includes("--attachments") ? firstBareArg() : undefined
@@ -441,8 +440,8 @@ for (const o of owns) warnDomGlobal(o.child, " (--owns)")
 for (const r of rels) warnDomGlobal(r.name, " (--rel)")
 
 // The owned-collection JSON key — the back-end navigation's camelCase key, defaulting to the camelCase plural
-// of the child class. Derived once: the generated prepareItem filter and the sub-slice scaffolder below must
-// agree on it, or the filter would clear a field the DTO does not have.
+// of the child class. Derived once: the model's generated field and the sub-slice scaffolder's binding below must
+// agree on it, or the editor would bind a field the DTO does not have.
 const ownedField = ({ child, field }) => field ?? lowerFirst(pluralizeOwned(child))
 
 // The import alias mirrors the target folder: `--dir src/modules` must emit "@/modules/...", not the
@@ -654,14 +653,11 @@ function withFilterReset(text) {
     )
 }
 
-// data/EntityService.ts ships a TODO marker for the owned-collection filter — its source is the entities
-// template doc, where it has to read as a worked example. `--owns` knows the real lines, so write them here;
-// with nothing owned the marker is dead weight in a file the user is told to leave alone, so drop it.
-const OWNED_FILTER_TODO = /^[^\S\r\n]*\/\/ TODO \(owned collections only\):.*\r?\n/m
+// The owned rows need no filter in the service: EntityServiceBase leaves the rows marked `_deleted` out of a save.
 function applyOwnedCollections(relPath, text) {
     const path = relPath.replace(/\\/g, "/")
-    // the field each editor binds, so the prepareItem filter below type-checks as scaffolded — as --rel declares
-    // its fields. `import type`: an owned row never needs the parent at runtime, and the erased form cannot cycle
+    // the field each editor binds, so the editor's v-model type-checks as scaffolded — as --rel declares its
+    // fields. `import type`: an owned row never needs the parent at runtime, and the erased form cannot cycle
     if (path === "data/Entity.ts" && owns.length) {
         text = insertAfter(
             text,
@@ -671,33 +667,15 @@ function applyOwnedCollections(relPath, text) {
         const fields = owns.map((o) => `    ${ownedField(o)}?: Array<${o.child}>`).join("\n")
         return insertAfterOrFail(text, MODEL_FIELDS_ANCHOR, fields, "data/Entity.ts")
     }
-    if (path !== "data/EntityService.ts") return text
-    const marker = text.match(OWNED_FILTER_TODO)
-    if (!marker) {
-        console.error(
-            '✗ data/EntityService.ts no longer carries the "// TODO (owned collections only):" line this scaffolder rewrites — regenerate _template/entity-slice from the ai docs, or update the anchor in scaffold.mjs.'
-        )
-        process.exit(1)
-    }
-    const indent = marker[0].match(/^[^\S\r\n]*/)[0]
-    // One filter line per owned collection, in the order the flags were given. No `|| []`: the back-end
-    // contract is null = untouched, [] = delete every row, so coalescing an unloaded collection to [] tells
-    // the server to delete all of its rows. `?.filter(...)` keeps undefined and still yields [] when the user
-    // removed the last row.
-    return text.replace(
-        OWNED_FILTER_TODO,
-        owns.map((o) => `${indent}item.${ownedField(o)} = item.${ownedField(o)}?.filter((x) => !x._deleted)\n`).join("")
-    )
+    return text
 }
 
 // --------------------------------------------------- attachments host wiring
-// The four edits §Wire it into an owning entity prescribes. Hand-applied, step 2 is the one that gets missed,
-// and its failure is silent: without the prepareItem filter a row the user marked for deletion is submitted
-// unchanged, so the file comes back after a save with no error anywhere.
+// The edits §Wire it into an owning entity prescribes. Hand-applied, the toEntity lift is the one that gets missed,
+// and a row's fileName is a getter: without it the rows from the API show no names.
 const ATTACHMENT_ANCHORS = {
-    // the overrides go ABOVE this comment block, which documents prepareItem and has to stay against it
-    prepareDoc: "    // Owned child collections use the `_deleted` mark (never splice): removed rows are filtered out here so",
-    superPrepare: "        return super.prepareItem(item)",
+    // the overrides go ABOVE this comment block, which documents toEntity and has to stay against it
+    toEntityDoc: "    // Keep this IDEMPOTENT — it runs inside computeds (fromPool, FormModalButton.modalTitle). Return an",
     toEntity: "        return item instanceof Entity ? item : Object.assign(this.createInstance(Entity as new () => Entity), item || {})",
 }
 function applyAttachments(relPath, text) {
@@ -719,8 +697,7 @@ function applyAttachments(relPath, text) {
             )
             return insertAfterOrFail(text, MODEL_FIELDS_ANCHOR, `    attachments?: Array<EntityAttachment>`, "data/Entity.ts")
         case "data/EntityService.ts":
-            need(ATTACHMENT_ANCHORS.prepareDoc, "data/EntityService.ts")
-            need(ATTACHMENT_ANCHORS.superPrepare, "data/EntityService.ts")
+            need(ATTACHMENT_ANCHORS.toEntityDoc, "data/EntityService.ts")
             need(ATTACHMENT_ANCHORS.toEntity, "data/EntityService.ts")
             text = insertAfter(
                 text,
@@ -739,8 +716,8 @@ function applyAttachments(relPath, text) {
                     `        return e`
             )
             // insert stages the pending files against the id the FIRST save returns, hence the update callback
-            text = text.replace(
-                ATTACHMENT_ANCHORS.prepareDoc,
+            return text.replace(
+                ATTACHMENT_ANCHORS.toEntityDoc,
                 `    // Files are staged in memory until the owner has an id, so both write paths flush them. The helpers\n` +
                     `    // upload through useAxios(); call useAxios() in endpoints of your own too, for upload/getFile -\n` +
                     `    // this.axios stays a plain AxiosInstance (the base declares it), whatever the ctor takes.\n` +
@@ -750,12 +727,7 @@ function applyAttachments(relPath, text) {
                     `    override async update(item: Entity): Promise<Entity | undefined> {\n` +
                     `        return await updateWithAttachments(this.config.api, item, () => super.update(item))\n` +
                     `    }\n\n` +
-                    ATTACHMENT_ANCHORS.prepareDoc
-            )
-            // deleted by omission — the same contract as an owned collection, and the same trap if it is missed
-            return text.replace(
-                ATTACHMENT_ANCHORS.superPrepare,
-                `        item.attachments = item.attachments?.filter((x) => !x._deleted)\n` + ATTACHMENT_ANCHORS.superPrepare
+                    ATTACHMENT_ANCHORS.toEntityDoc
             )
         default:
             return text
@@ -985,7 +957,7 @@ if (sliceGenerated) {
     )
     if (!dataOnly) missingChromeKeys()
     if (attachmentsOwner) {
-        console.log(`  Files: the attachments field, the insert/update overrides, the prepareItem filter and the toEntity lift are written in.`)
+        console.log(`  Files: the attachments field, the insert/update overrides and the toEntity lift are written in.`)
         attachmentsTodo()
     }
     for (const r of relations) {
@@ -1244,7 +1216,6 @@ function scaffoldOwned(childName, fieldName, pickerName, fkName) {
         writeFileSync(resolve(childDest, entry.name), childSubst(readFileSync(join(srcRoot, entry.name), "utf8")))
     }
     const p = (f) => join(baseDir, plural, f)
-    const filterLine = `item.${childField} = item.${childField}?.filter((x) => !x._deleted)`
     console.log(`✓ Owned collection ${childName} → ${join(baseDir, plural, childFolder)} (${pickerName ? `${pickerName} chips` : "editable table"})`)
     if (pickerName && !findSliceFolder(pickerName)) {
         console.log(
@@ -1252,9 +1223,9 @@ function scaffoldOwned(childName, fieldName, pickerName, fkName) {
         )
     }
     // a --picker row is a plain interface: there is no create() to lift it with
-    const lines = ["one line connects it", "these two lines connect it", "these three lines connect it", "these four lines connect it"]
+    const lines = ["one line connects it", "these two lines connect it", "these three lines connect it"]
     console.log(
-        `  Wire it into the ${name} slice (the editor is generated; ${lines[(sliceGenerated ? 0 : 2) + (pickerName ? 0 : 1)]}):`
+        `  Wire it into the ${name} slice (the editor is generated; ${lines[(sliceGenerated ? 0 : 1) + (pickerName ? 0 : 1)]}):`
     )
     console.log(
         sliceGenerated
@@ -1264,14 +1235,9 @@ function scaffoldOwned(childName, fieldName, pickerName, fkName) {
     console.log(
         `    ${sliceGenerated ? "1" : "2"}. ${p("details/Form.vue")}       render  <${childName}Overview v-model="item.${childField}" :readonly="readonly" />   // import { ${childName}Overview } from "../${childFolder}"`
     )
-    console.log(
-        sliceGenerated
-            ? `    ✓ ${p("data/EntityService.ts")}  prepareItem   ${filterLine}   // already written by this run`
-            : `    3. ${p("data/EntityService.ts")}  prepareItem   ${filterLine}   // add it yourself: the existing service was left untouched`
-    )
     if (!pickerName) {
         console.log(
-            `    ${sliceGenerated ? "2" : "4"}. ${p("data/EntityService.ts")}  toEntity      lift item.${childField} with ${childName}.create, guarded, as ${join(childFolder, "Entity.ts")} shows   // import { Entity as ${childName} } from "../${childFolder}"`
+            `    ${sliceGenerated ? "2" : "3"}. ${p("data/EntityService.ts")}  toEntity      lift item.${childField} with ${childName}.create, guarded, as ${join(childFolder, "Entity.ts")} shows   // import { Entity as ${childName} } from "../${childFolder}"`
         )
     }
     console.log(`    back-end: e.Related(x => x.${ChildrenPascal}) on ${name} (owned child — no For<>()/controller/budget slot).`)
@@ -1434,9 +1400,6 @@ function attachmentsManualSteps() {
     )
     console.log(
         `    2. data/EntityService.ts  override insert/update via insertWithAttachments/updateWithAttachments   // import { insertWithAttachments, updateWithAttachments } from "../../entity-attachments/data/functions"`
-    )
-    console.log(
-        `                              ⚠️ prepareItem must drop _deleted rows — without it a file the user removed is submitted unchanged and comes back after the save, with no error`
     )
     console.log(
         `                              toEntity lifts item.attachments with EntityAttachment.create, guarded — a row's fileName is a getter   // import EntityAttachment from "../../entity-attachments/data/Entity"`

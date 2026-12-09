@@ -13,7 +13,7 @@ export type PagingIn = {
     count: number
     /** the button budget on a viewport from the sm breakpoint up; half of it (rounded up) below. 9 when left out */
     maxPages?: number
-    /** the page size when `pagingInfo.pageSize` is not a number; `DEFAULT_PAGESIZE` (10) when left out */
+    /** the page size when `pagingInfo.pageSize` is not a number; `DEFAULT_PAGESIZE` (10) when left out. A page size of `0` is every row, on one page */
     defaultPageSize?: number
     /** `handleChangePage`: the owner's new paging info, `pagingInfo` with the chosen page */
     onChange?(pagingInfo: IPagingInfo): void

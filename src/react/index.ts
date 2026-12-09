@@ -62,6 +62,7 @@ export {
 export { useDetails, useDetailsRoute, type DetailsOut, type DetailsRouteOut } from "./details"
 export { useForm, type FormIn, type FormOut } from "./form"
 export { FormStates, type FormFailure } from "../core/entities/form/form"
+export type { SaveResult } from "../core/entities/abstractions/IEntityService"
 export { useFilter, type FilterIn, type FilterOut } from "./filter"
 export { useModalForm, useOwnedModal, type ModalFormIn, type ModalFormOut, type OwnedModalIn, type OwnedModalOut } from "./modal"
 export type { ModalItemDefaults } from "../core/entities/form/modal"

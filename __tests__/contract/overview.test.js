@@ -1,5 +1,6 @@
 import { describe, test, expect, vi, afterEach } from "vitest"
 import { FeedbackStatus } from "../../src/core/feedback/feedback"
+import { DEFAULT_PAGESIZE } from "../../src/core/entities/abstractions"
 import { runOn } from "./drivers"
 import { deferredService } from "./services"
 
@@ -98,6 +99,16 @@ runOn(["core", "vue", "react"], "overview", (driver) => {
             await driver.settle(view.call("listHandler"))
 
             expect(service.calls[0]).toMatchObject({ q: "widget", page: 1, pageSize: 20 })
+        })
+
+        test("a defaultPageSize of 0 asks for every row", async () => {
+            const service = recordingService()
+            const view = driver.listView({ service, searchObject: {}, defaultPageSize: 0 })
+
+            await driver.settle(view.call("listHandler"))
+
+            expect(view.read("pagingInfo")).toMatchObject({ page: 1, pageSize: 0 })
+            expect(service.calls[0]).toMatchObject({ page: 1, pageSize: 0 })
         })
 
         test("follows the search object the view writes, not the one it was constructed with", async () => {
@@ -329,6 +340,11 @@ runOn(["core", "vue", "react"], "overview", (driver) => {
     })
 
     describe("the overview core", () => {
+        test("a defaultPageSize of 0 is kept, and an unset one is DEFAULT_PAGESIZE", () => {
+            expect(driver.overviewCore({ service: {}, searchObject: {}, defaultPageSize: 0 }).read("pagingInfo")).toMatchObject({ pageSize: 0 })
+            expect(driver.overviewCore({ service: {}, searchObject: {} }).read("pagingInfo")).toMatchObject({ pageSize: DEFAULT_PAGESIZE })
+        })
+
         test("resetPage goes back to the first page and keeps the page size", () => {
             const view = driver.overviewCore({ service: {}, searchObject: {}, defaultPageSize: 30 })
             view.write("pagingInfo", { ...view.read("pagingInfo"), page: 4 })

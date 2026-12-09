@@ -69,11 +69,14 @@ export function useLang(): LangView {
     )
 }
 
-/** who is signed in: re-renders on a sign-in, a sign-out, a refresh and a navigation (for `isRequired`) */
+/**
+ * who is signed in: re-renders on a sign-in, a sign-out, a refresh, a navigation (for `isRequired`) and when auth has
+ * started (`ready`)
+ */
 export function useAuth(): AuthView {
     const regira = useRegira()
     const version = useBoxStore(storesOf(regira).auth)
-    return useMemo(() => authView(regira.authState), [regira, version])
+    return useMemo(() => authView(regira.authState, regira.ready.value), [regira, version])
 }
 
 /** the app-wide feedback */

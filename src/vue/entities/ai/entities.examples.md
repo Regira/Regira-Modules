@@ -52,7 +52,7 @@ barrel → setup), with the real `UnitType` code for each.
 
 A genuinely **simple** entity: `isComplex: false`, four plain fields (`id`/`code`/`title`/`description`
 plus `created`/`lastModified` timestamps), **no** relations, selectors, or child collections, a minimal
-`SearchObject`, and `defaultPageSize: 0`. This is the canonical, fully-printed slice — Part 2 (and the
+`SearchObject`, and `defaultPageSize: 10`. This is the canonical, fully-printed slice — Part 2 (and the
 complex `Vehicle` slice) reuse most of these files unchanged.
 
 **SIMPLE-tier markers — what `isComplex: false` actually toggles:**
@@ -141,8 +141,9 @@ export default config
 ## 3. Service — `data/EntityService.ts` (c)
 
 `UnitType` has no attachments and no transient children, so it uses the plain service. The only required
-override is `toEntity`. Override `prepareItem` to drop transient children before save, and add bespoke
-endpoints by calling `this.axios` with URLs built off `this.config.api` (see
+override is `toEntity`. Override `prepareItem` only to change the payload in other ways (the service already
+leaves `_deleted` child rows out), and add bespoke endpoints by calling `this.axios` with URLs built off
+`this.config.api` (see
 [entities.patterns.md](entities.patterns.md)). For the attachments-aware variant of this file, see
 [entities.advanced.example.md](entities.advanced.example.md).
 
@@ -634,7 +635,7 @@ const item = defineModel<Entity>({ required: true })
                 <template v-if="pagingInfo != null">
                     <Paging
                         class="mt-2"
-                        v-show="!isLoading && itemsCount != null && itemsCount > pagingInfo.pageSize!"
+                        v-show="!isLoading && itemsCount != null && pagingInfo.pageSize! > 0 && itemsCount > pagingInfo.pageSize!"
                         v-model="pagingInfo"
                         :count="itemsCount || 0"
                         @change="updateOverviewRoute(false)"
@@ -669,7 +670,7 @@ const item = defineModel<Entity>({ required: true })
         <template v-if="pagingInfo != null">
             <Paging
                 class="mt-2"
-                v-show="!isLoading && itemsCount != null && itemsCount > pagingInfo.pageSize!"
+                v-show="!isLoading && itemsCount != null && pagingInfo.pageSize! > 0 && itemsCount > pagingInfo.pageSize!"
                 v-model="pagingInfo"
                 :count="itemsCount || 0"
                 @change="updateOverviewRoute(false)"
@@ -1810,7 +1811,7 @@ defineExpose({ open })
                 <template v-if="pagingInfo != null">
                     <Paging
                         class="mt-2"
-                        v-show="!isLoading && itemsCount != null && itemsCount > pagingInfo.pageSize!"
+                        v-show="!isLoading && itemsCount != null && pagingInfo.pageSize! > 0 && itemsCount > pagingInfo.pageSize!"
                         v-model="pagingInfo"
                         :button-type="ButtonType.button"
                         :count="itemsCount || 0"
@@ -1834,7 +1835,7 @@ defineExpose({ open })
         <template v-if="pagingInfo != null">
             <Paging
                 class="mt-2"
-                v-show="!isLoading && itemsCount != null && itemsCount > pagingInfo.pageSize!"
+                v-show="!isLoading && itemsCount != null && pagingInfo.pageSize! > 0 && itemsCount > pagingInfo.pageSize!"
                 v-model="pagingInfo"
                 :button-type="ButtonType.button"
                 :count="itemsCount || 0"
@@ -1885,7 +1886,7 @@ const {
 } = useSearchView<Entity, SearchObject>({
     service,
     searchObject: Object.assign(new SearchObject(), props.filterDefaults || {}),
-    defaultPageSize: props.pageSize || config.defaultPageSize,
+    defaultPageSize: props.pageSize ?? config.defaultPageSize,
 })
 
 console.debug("SelectorSearch", {
@@ -2044,7 +2045,7 @@ do not rewrite them:
 - **Selector dropdown** — `selecting/SelectorDropdown.vue` → see [Part 1 §18](#18-selector-dropdown--selectingselectordropdownvue).
 - **Selector modal button** — `selecting/SelectorModalButton.vue` → see [Part 1 §20](#20-selector-modal-button--selectingselectormodalbuttonvue).
 - **Selector search** — `selecting/SelectorSearch.vue` → see [Part 1 §21](#21-selector-search--selectingselectorsearchvue).
-- **Service** — `data/EntityService.ts`: same `toEntity`-only shape as [Part 1 §3](#3-service--dataentityservicets-c); `Product` additionally overrides `prepareItem` (shown in §3 below) to drop transient children before save.
+- **Service** — `data/EntityService.ts`: same `toEntity`-only shape as [Part 1 §3](#3-service--dataentityservicets-c) (shown in §3 below with the owned-collection notes).
 - **Barrel** — `index.ts`: same export shape as [Part 1 §22](#22-barrel--indexts).
 - **Plugin** — `setup.ts`: same plugin shape as [Part 1 §23](#23-plugin--setupts).
 
@@ -2127,12 +2128,13 @@ export default config
 
 ## 3. Product service — `data/EntityService.ts` (c)
 
-Same `toEntity`-only shape as [Part 1 §3](#3-service--dataentityservicets-c), plus a `prepareItem` override
-that manages **related (owned child) collections** on save — the **`_deleted` pattern**: when the user removes
-a child row in the form, the owned-collection composables (`useOwnedCollection` / `useListItemInput`) don't
-splice it out — they set `_deleted = true` so the removal survives round-trips. `prepareItem` then **filters
-out the `_deleted` rows** before the entity is sent, so the server deletes them (`EntityServiceBase` also
-strips any leftover `_`-prefixed keys). Repeat per child collection (`components`, `facets`, `suppliers`, …).
+Same `toEntity`-only shape as [Part 1 §3](#3-service--dataentityservicets-c). Its **related (owned child)
+collections** (`components`, `facets`, `suppliers`, …) need no code in the service — the **`_deleted` pattern**:
+when the user removes a persisted child row in the form, the row is not spliced out but marked `_deleted = true`
+(by `useListItemInput`, or by the template over `useOwnedCollection`), so the removal stays visible and undoable
+until save. `insert` / `update` leave every marked row out of the payload, at every nesting level, so the server
+deletes it by omission; `prepareItem` then strips the item's own `_`-prefixed keys. A collection this form never
+loaded stays `undefined`: never default it to `[]`, which tells the server to delete every row.
 
 > **→ See:** [entities.patterns.md → Owned (child) collections](entities.patterns.md#owned-child-collections)
 > and [→ Transient client-only fields](entities.patterns.md#transient-client-only-fields) for the full
@@ -2147,15 +2149,6 @@ import Entity from "./Entity"
 export class EntityService extends EntityServiceBase<Entity> {
     constructor(axios: AxiosInstance, config: IConfig) {
         super(axios, config)
-    }
-
-    protected override prepareItem(item: Entity): Entity {
-        // related (owned) collections — drop rows the user removed (marked `_deleted` by useOwnedCollection)
-        // so the server deletes them. Repeat per child collection, e.g.:
-        // item.components = item.components?.filter((x) => !x._deleted)
-        // ⚠️ never `|| []` — null means "untouched" to the server, [] means "delete every row", and a
-        // collection this form never loaded is undefined.
-        return super.prepareItem(item) // strips the root `_`-prefixed fields
     }
 
     override toEntity(item: object): Entity {
@@ -2827,7 +2820,7 @@ const { fromPool: getFacet } = useFacetStore()
                 <template v-if="pagingInfo != null">
                     <Paging
                         class="mt-2"
-                        v-show="!isLoading && itemsCount != null && itemsCount > pagingInfo.pageSize!"
+                        v-show="!isLoading && itemsCount != null && pagingInfo.pageSize! > 0 && itemsCount > pagingInfo.pageSize!"
                         v-model="pagingInfo"
                         :count="itemsCount || 0"
                         @change="updateOverviewRoute(false)"
@@ -2862,7 +2855,7 @@ const { fromPool: getFacet } = useFacetStore()
         <template v-if="pagingInfo != null">
             <Paging
                 class="mt-2"
-                v-show="!isLoading && itemsCount != null && itemsCount > pagingInfo.pageSize!"
+                v-show="!isLoading && itemsCount != null && pagingInfo.pageSize! > 0 && itemsCount > pagingInfo.pageSize!"
                 v-model="pagingInfo"
                 :count="itemsCount || 0"
                 @change="updateOverviewRoute(false)"

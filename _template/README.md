@@ -51,10 +51,10 @@ Then register the slice's `plugin` in `src/entities/index.ts` (see the entities 
 ## Owned collections (`--owns <Child>`)
 
 `--owns <Child>` also scaffolds `owned-slice/` under the entity — an editable, `_deleted`-marked scalar-row
-table (`useOwnedCollection`) for a back-end `e.Related(...)` child. Three lines wire it into the parent: the
-`Array<Child>` field, `<ChildOverview>` in the form, and the `prepareItem` `_deleted` filter. A run that also
-scaffolds the parent writes the field and the filter itself and prints the form line; against an existing parent
-it prints all three. The
+table (`useOwnedCollection`) for a back-end `e.Related(...)` child. Two lines wire it into the parent: the
+`Array<Child>` field and `<ChildOverview>` in the form; the parent's service leaves the rows marked `_deleted` out of
+a save by itself. A run that also scaffolds the parent writes the field itself and prints the form line; against an
+existing parent it prints both. The
 child model carries a `static create(values?)` named constructor: stored rows arrive as plain JSON (only the
 root item passes through a service's `toEntity`), so lift them with it in the **owning** service's `toEntity`.
 Use `InputSelectorInline` chips instead when the rows link to another entity (see the entities patterns guide).
@@ -99,9 +99,9 @@ node node_modules/@regira/modules/_template/scaffold.mjs --attachments          
 ```
 
 Into a slice it generates, it writes the `attachments?: Array<EntityAttachment>` field, the
-`insert`/`update` overrides, and the `prepareItem` `_deleted` filter — that last one is what makes a file
-the user removed actually disappear on save, and it is the step that gets missed by hand. Against a slice
-that already exists it prints those edits instead, since those files are yours.
+`insert`/`update` overrides, and the `toEntity` lift of the rows — the step that gets missed by hand, since a
+row's `fileName` is a getter. A file the user removed is left out of the save by the service itself. Against a
+slice that already exists it prints those edits instead, since those files are yours.
 
 Left to you either way: the `<EntityAttachments>` (list) or `<FileManager>` (folders) tab in the form — ⚠️ either
 renders its **own** `FormSection`, so it goes in a tab or beside the form's section, never inside one — the

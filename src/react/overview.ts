@@ -123,7 +123,11 @@ export function useSearchView<T extends IEntity, SO extends ISearchObject = ISea
     )
 }
 
-/** an unpaged list over the service; it fetches nothing on mount, so the view starts the first fetch */
+/**
+ * one page of the list over the service (page 1, `defaultPageSize` or 10 rows, and every row with `defaultPageSize: 0`;
+ * a `pageSize` in the search object is overwritten by the paging). It fetches nothing on mount, so the view starts the
+ * first fetch
+ */
 export function useListView<T extends IEntity, SO extends ISearchObject = ISearchObject, F extends FeedbackSink = FeedbackView>(
     input: ListViewIn<T, SO, F>
 ): ListViewOut<T, SO, F> {
@@ -144,6 +148,7 @@ export type RouteOverviewIn<SO extends ISearchObject = ISearchObject> = {
     /** the boxes the URL is bound to: a search view's own, `useRouteOverview({ ...view.controller, handler })` */
     pagingInfo: Box<IPagingInfo>
     searchObject: Box<SO>
+    /** the page size of a URL that names none; left out, the page size `pagingInfo` started with */
     defaultPageSize?: number
     /** the search; it runs on mount and after each navigation to another query on this page */
     handler(): Promise<void>

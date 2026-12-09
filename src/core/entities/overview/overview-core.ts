@@ -13,7 +13,7 @@ export function createOverviewCore<T extends IEntity, SO extends ISearchObject =
     active = () => true,
 }: OverviewCoreInput<T, SO, F>): OverviewCore<T, SO, F> & OverviewCoreInternals {
     const searchObjectBox = box<SO>(searchObject)
-    const pagingInfo = box<IPagingInfo>(new PagingInfo(defaultPageSize || DEFAULT_PAGESIZE))
+    const pagingInfo = box<IPagingInfo>(new PagingInfo(defaultPageSize ?? DEFAULT_PAGESIZE))
     const itemsCount = box<number | undefined>(undefined)
     const items = box<Array<T> | undefined>(undefined)
     const isLoading = box<boolean>(false)

@@ -66,7 +66,7 @@
                 <template v-if="pagingInfo != null">
                     <Paging
                         class="mt-2"
-                        v-show="!isLoading && itemsCount != null && itemsCount > pagingInfo.pageSize!"
+                        v-show="!isLoading && itemsCount != null && pagingInfo.pageSize! > 0 && itemsCount > pagingInfo.pageSize!"
                         v-model="pagingInfo"
                         :button-type="ButtonType.button"
                         :count="itemsCount || 0"
@@ -90,7 +90,7 @@
         <template v-if="pagingInfo != null">
             <Paging
                 class="mt-2"
-                v-show="!isLoading && itemsCount != null && itemsCount > pagingInfo.pageSize!"
+                v-show="!isLoading && itemsCount != null && pagingInfo.pageSize! > 0 && itemsCount > pagingInfo.pageSize!"
                 v-model="pagingInfo"
                 :button-type="ButtonType.button"
                 :count="itemsCount || 0"
@@ -141,7 +141,7 @@ const {
 } = useSearchView<Entity, SearchObject>({
     service,
     searchObject: Object.assign(new SearchObject(), props.filterDefaults || {}),
-    defaultPageSize: props.pageSize || config.defaultPageSize,
+    defaultPageSize: props.pageSize ?? config.defaultPageSize,
 })
 
 console.debug("SelectorSearch", {

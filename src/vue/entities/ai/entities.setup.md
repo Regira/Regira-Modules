@@ -1222,7 +1222,9 @@ and each `node.value` is an `INavItem` (`routeName` / `initialQuery` / `icon` / 
 App-wide glue only — a plugin that remembers the chosen language, the role/permission names, and a small plugin
 that exposes `$isAdmin` from the auth store. A no-auth app keeps the first and skips the other two. `setLangCode`
 holds the language in memory only, so without the first the app opens in its default language on every visit. In a
-larger app, helpers that import no entity (formatting, date math) go in `src/utilities/`, not here.
+larger app, helpers that import no entity (formatting, date math) go in `src/utilities/`, not here. State keyed to the
+signed-in account is reset from `main.ts` → `onAuthenticationChange`, never by a watcher inside a composable
+(`auth.instructions` → App-lifetime state registers once).
 
 ```ts
 // src/infrastructure/permissions.ts — erasableSyntaxOnly-safe const maps (not enums)
