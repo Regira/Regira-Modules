@@ -96,15 +96,9 @@ before VitePress, so they pick up module doc edits without a separate step.
 
 ## 5. Adding/renaming/removing a module
 
-Update together: `src/<path>/README.md` + `ai/` set (incl. `module.json`), the root `README.md` index,
-`package.json` `exports`, and the `MODULES` array in `docs/sync-modules.mjs` (§7) — that list is
-hand-maintained, and the sync skips an unknown module with a warning instead of failing, so a module
-left out of it is simply absent from the published site with a green build.
-
-The `src/bootstrap/ai/` meta package (front-end consumer bootstrap) is the exception: update its `ai/` set
-only. It is served by the MCP (§6), has **no `package.json` `exports` entry** (not a runtime subpath), and
-is **not** listed in the developer `README.md` (which stays purely developer-facing — agent docs and
-developer docs never cross-reference).
+Read [CONTRIBUTING.md § Adding, renaming or removing a module](CONTRIBUTING.md#adding-renaming-or-removing-a-module)
+first. Several hand-kept lists change together, and missing one fails nothing: the docs sync skips an unknown
+module with a warning, and the build stays green.
 
 ## 6. MCP
 
@@ -116,18 +110,10 @@ degrades what every agent sees — hence §1.
 ## 7. Docs site (developer-facing)
 
 `https://regira.github.io/Regira-Modules/` — the VitePress site in `docs/`, the developer counterpart to
-the MCP's agent guides. `.github/workflows/deploy-docs.yml` rebuilds and deploys it on every push to
-`main` touching `docs/**` or `src/**`, so a module doc edit publishes itself; there is no release step.
-
-`docs/sync-modules.mjs` runs before every build and copies each module's **`README.md` + `docs/*.md`**
-from `src/` into `docs/reference/<id>/`, rewriting relative links to the site's flat routes and writing
-`.vitepress/sidebar.json`. Nothing is duplicated in git — the canonical markdown stays in `src/**`, and
-`reference/` plus `sidebar.json` are `.gitignore`d. Two consequences worth holding on to:
-
-- **A stale `docs/reference/` on disk is a local build artifact, not drift.** Re-run the sync rather than
-  reconciling it by hand, and never edit a file under `reference/` — the next build overwrites it.
-- The site sets `ignoreDeadLinks`, because module docs legitimately link to source files that have no
-  published page. A broken link therefore **will not** fail the build; check links in `src/**` yourself.
+the MCP's agent guides. `.github/workflows/deploy-docs.yml` deploys it on every push to `main` touching
+`docs/**` or `src/**`, so a module doc edit publishes itself; there is no release step. A broken link
+**does not** fail its build: check links in `src/**` yourself. How the build copies the module docs into the
+generated `docs/reference/` (§2): [CONTRIBUTING.md § Docs site](CONTRIBUTING.md#docs-site).
 
 ## 8. Versioning & releases
 
@@ -151,7 +137,32 @@ Published npm versions are **immutable** — never reuse or overwrite one.
 
 Release/deploy mechanics for the wider Regira toolchain live outside this repository.
 
-## 9. Code Reviews
+## 9. Scope of a fix or an improvement, and reviews
+
+For working out a fix or improvement from a report, and for reviewing a change. A report usually comes from
+an app built on Regira: the app is the evidence, not the yardstick.
+
+**Regira owns the behaviour; the app owns its look and its decisions:** its design system, its own
+components (a toast host, a wizard), its routes, flows and policy. The views, layout, shell and entity
+navigation are default implementations it may replace (`src/vue/ui/ai/ui.customize.md`). An app that
+restyles, recomposes or replaces a default is the design working. Only an app that has to patch around the
+library is a finding.
+
+Ask in order and stop at the first yes:
+
+1. **A defect in what ships** (code, a guide or example, a template or its ejectable copy, the scaffolder's
+   output)? Fix it, in `src/core` when both layers need it (§4).
+2. **Does the app go around the library for lack of a seam** (`!important` over a kit rule, an ejected
+   component changed for its behaviour, an interceptor that recovers what the library drops, a copied file)?
+   Add the smallest seam: an opt-in prop, option or slot, every default unchanged.
+3. **A look, a policy or a new capability?** It stays in the app. A README recipe if apps keep rebuilding it;
+   a new component or module is a proposal under `proposals/`, for the owner.
+4. **Would it change a default or a documented answer?** Not before the next major. A security fix may change
+   behaviour in a patch; its changelog bullet says what an app sees change.
+
+What a TypeScript or Vue developer would know or look up is not a finding, unless a guide or a default points
+the wrong way. A review asks the same of the diff (which of the four, and does it stay that size?) before
+§4, §1 and §8.
 
 When writing a report, present it as a single markdown block or give the user a link that he can open.
 The content of the report should always be (temporarily) accessible to the user.
