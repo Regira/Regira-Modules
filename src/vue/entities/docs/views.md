@@ -161,6 +161,13 @@ chip takes the row out of the array at once, so a collection that needs the mark
 `confirmSelection` gives a single control the same keyboard behaviour, for a filter that should not search on every
 arrow key.
 
+The button before the control opens the selected row in its form, or creates a row while the control is empty; each
+chip of a `multiple` control has one too. Two props narrow it. `readonly` makes the control read-only: nothing to
+pick, no "new", and a selected row or chip opens read-only. `:can-edit="false"` keeps the picking but takes away
+writing the related entity: no "new" button, on the control or in its browse modal, and a selected row or chip opens
+read-only — so its details stay one click away. Derive it from the signed-in user where writes to that entity are
+gated: `:can-edit="canWrite('Employee')"`.
+
 ## Overview
 
 1. [Abstractions](abstractions.md)

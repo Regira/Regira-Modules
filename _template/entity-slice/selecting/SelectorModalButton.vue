@@ -17,7 +17,13 @@
                 @cancel="handleCancel"
                 @submit="handleSubmit"
             >
-                <SelectorSearch v-model="selected" :filter-defaults="filterDefaults" :item-defaults="itemDefaults" :page-size="maxResults" />
+                <SelectorSearch
+                    v-model="selected"
+                    :filter-defaults="filterDefaults"
+                    :item-defaults="itemDefaults"
+                    :can-edit="canEdit"
+                    :page-size="maxResults"
+                />
             </component>
         </Teleport>
     </button>
@@ -42,10 +48,12 @@ const props = withDefaults(
         modelValue?: Entity
         filterDefaults?: Record<string, any>
         itemDefaults?: Ref<Record<string, any>> | Record<string, any>
+        // false: the search offers no "new" button, and the selected row opens read-only
+        canEdit?: boolean
         label?: string
         maxResults?: number
     }>(),
-    { maxResults: 5 }
+    { canEdit: true, maxResults: 5 }
 )
 
 const selected = ref<Entity>()

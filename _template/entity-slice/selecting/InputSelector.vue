@@ -2,7 +2,7 @@
     <div v-if="multiple" class="input-selector-multiple row g-1 align-items-center">
         <div v-for="row in rows" :key="row.$id" class="col-auto">
             <div class="text-nowrap p-1 border rounded-1">
-                <FormModalButton v-if="canEdit" :model-value="row" :readonly="readonly" :close-on-save="closeOnSave" class="m-0 p-0" />
+                <FormModalButton :model-value="row" :readonly="readonly || !canEdit" :close-on-save="closeOnSave" class="m-0 p-0" />
                 {{ row.$title }}
                 <button v-if="!readonly" type="button" class="btn btn-sm m-0 py-0 px-1" :aria-label="$t('remove')" @click="handleRemove(row)">
                     <Icon name="delete" />
@@ -28,10 +28,10 @@
     <div v-else class="input-selector input-group text-nowrap">
         <slot name="prepend">
             <FormModalButton
-                v-if="canEdit && (!readonly || item?.id)"
+                v-if="item?.id || (canEdit && !readonly)"
                 v-model="item"
                 :item-defaults="itemDefaults"
-                :readonly="readonly"
+                :readonly="readonly || !canEdit"
                 :close-on-save="closeOnSave"
                 class="btn btn-outline-secondary"
                 @save="({ saved }) => handleSelect(saved)"
@@ -67,6 +67,7 @@
                 <SelectorModalButton
                     v-model="item"
                     :filter-defaults="filterDefaults"
+                    :can-edit="canEdit"
                     :disabled="readonly"
                     @select="handleSelect"
                     class="btn btn-outline-info"
@@ -103,6 +104,7 @@ const props = withDefaults(
         // one value is a list of one: a query string with a single id comes back as a scalar
         idsValue?: Array<number | string> | number | string
         readonly?: boolean
+        // false: no "new" button, and a selected row opens read-only — the selection itself stays editable
         canEdit?: boolean
         itemDefaults?: Ref<Record<string, any>> | Record<string, any>
         filterDefaults?: Record<string, any>

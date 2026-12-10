@@ -1073,7 +1073,7 @@ const displayItemFormatter = (item?: Entity) => item?.$title as string
     <div v-if="multiple" class="input-selector-multiple row g-1 align-items-center">
         <div v-for="row in rows" :key="row.$id" class="col-auto">
             <div class="text-nowrap p-1 border rounded-1">
-                <FormModalButton v-if="canEdit" :model-value="row" :readonly="readonly" :close-on-save="closeOnSave" class="m-0 p-0" />
+                <FormModalButton :model-value="row" :readonly="readonly || !canEdit" :close-on-save="closeOnSave" class="m-0 p-0" />
                 {{ row.$title }}
                 <button v-if="!readonly" type="button" class="btn btn-sm m-0 py-0 px-1" :aria-label="$t('remove')" @click="handleRemove(row)">
                     <Icon name="delete" />
@@ -1099,10 +1099,10 @@ const displayItemFormatter = (item?: Entity) => item?.$title as string
     <div v-else class="input-selector input-group text-nowrap">
         <slot name="prepend">
             <FormModalButton
-                v-if="canEdit && (!readonly || item?.id)"
+                v-if="item?.id || (canEdit && !readonly)"
                 v-model="item"
                 :item-defaults="itemDefaults"
-                :readonly="readonly"
+                :readonly="readonly || !canEdit"
                 :close-on-save="closeOnSave"
                 class="btn btn-outline-secondary"
                 @save="({ saved }) => handleSelect(saved)"
@@ -1138,6 +1138,7 @@ const displayItemFormatter = (item?: Entity) => item?.$title as string
                 <SelectorModalButton
                     v-model="item"
                     :filter-defaults="filterDefaults"
+                    :can-edit="canEdit"
                     :disabled="readonly"
                     @select="handleSelect"
                     class="btn btn-outline-info"
@@ -1174,6 +1175,7 @@ const props = withDefaults(
         // one value is a list of one: a query string with a single id comes back as a scalar
         idsValue?: Array<number | string> | number | string
         readonly?: boolean
+        // false: no "new" button, and a selected row opens read-only — the selection itself stays editable
         canEdit?: boolean
         itemDefaults?: Ref<Record<string, any>> | Record<string, any>
         filterDefaults?: Record<string, any>
@@ -1518,7 +1520,13 @@ function handleSelect(item?: Entity) {
                 @cancel="handleCancel"
                 @submit="handleSubmit"
             >
-                <SelectorSearch v-model="selected" :filter-defaults="filterDefaults" :item-defaults="itemDefaults" :page-size="maxResults" />
+                <SelectorSearch
+                    v-model="selected"
+                    :filter-defaults="filterDefaults"
+                    :item-defaults="itemDefaults"
+                    :can-edit="canEdit"
+                    :page-size="maxResults"
+                />
             </component>
         </Teleport>
     </button>
@@ -1543,10 +1551,12 @@ const props = withDefaults(
         modelValue?: Entity
         filterDefaults?: Record<string, any>
         itemDefaults?: Ref<Record<string, any>> | Record<string, any>
+        // false: the search offers no "new" button, and the selected row opens read-only
+        canEdit?: boolean
         label?: string
         maxResults?: number
     }>(),
-    { maxResults: 5 }
+    { canEdit: true, maxResults: 5 }
 )
 
 const selected = ref<Entity>()
@@ -1630,14 +1640,14 @@ watchEffect(() => (selected.value = props.modelValue))
                         <div class="col-auto">
                             <div v-if="selected?.id" class="form-control bg-info py-0">
                                 <IconButton icon="selected" class="px-1 me-1" :aria-label="$t('clear')" @click="handleSelect(undefined)" />
-                                <FormModalButton v-model="selected" class="px-1" />
+                                <FormModalButton v-model="selected" :readonly="!canEdit" class="px-1" />
                                 {{ selected.$title }}
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
-            <div class="col-auto order-2 mb-2">
+            <div v-if="canEdit" class="col-auto order-2 mb-2">
                 <FormModalButton
                     :item-defaults="itemDefaults"
                     :close-on-save="true"
@@ -1708,11 +1718,16 @@ import FilterAdv from "../filter/FilterAdv.vue"
 import Filter from "../filter/Filter.vue"
 import List from "./SelectorList.vue"
 
-const props = defineProps<{
-    filterDefaults?: Record<string, any>
-    itemDefaults?: Ref<Record<string, any>> | Record<string, any>
-    pageSize?: number
-}>()
+const props = withDefaults(
+    defineProps<{
+        filterDefaults?: Record<string, any>
+        itemDefaults?: Ref<Record<string, any>> | Record<string, any>
+        // false: no "new" button, and the selected row opens read-only
+        canEdit?: boolean
+        pageSize?: number
+    }>(),
+    { canEdit: true }
+)
 
 const selected = defineModel<Entity>()
 
