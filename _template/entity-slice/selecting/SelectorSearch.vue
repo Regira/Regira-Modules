@@ -50,14 +50,14 @@
                         <div class="col-auto">
                             <div v-if="selected?.id" class="form-control bg-info py-0">
                                 <IconButton icon="selected" class="px-1 me-1" :aria-label="$t('clear')" @click="handleSelect(undefined)" />
-                                <FormModalButton v-model="selected" class="px-1" />
+                                <FormModalButton v-model="selected" :readonly="!canEdit" class="px-1" />
                                 {{ selected.$title }}
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
-            <div class="col-auto order-2 mb-2">
+            <div v-if="canEdit" class="col-auto order-2 mb-2">
                 <FormModalButton
                     :item-defaults="itemDefaults"
                     :close-on-save="true"
@@ -128,11 +128,16 @@ import FilterAdv from "../filter/FilterAdv.vue"
 import Filter from "../filter/Filter.vue"
 import List from "./SelectorList.vue"
 
-const props = defineProps<{
-    filterDefaults?: Record<string, any>
-    itemDefaults?: Ref<Record<string, any>> | Record<string, any>
-    pageSize?: number
-}>()
+const props = withDefaults(
+    defineProps<{
+        filterDefaults?: Record<string, any>
+        itemDefaults?: Ref<Record<string, any>> | Record<string, any>
+        // false: no "new" button, and the selected row opens read-only
+        canEdit?: boolean
+        pageSize?: number
+    }>(),
+    { canEdit: true }
+)
 
 const selected = defineModel<Entity>()
 
