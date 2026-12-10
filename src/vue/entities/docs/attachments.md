@@ -91,6 +91,11 @@ Wire it into a tab alongside the main form. An extra field on the link (a featur
 `extra` slot, rendered beside each row with `{ row, readonly, change }`: bind the field on `row` and call `change()`
 after an edit, so the host's form sees it.
 
+Both views — this list and the `FileManager` below — emit their own array as `update:modelValue`, mutated in place:
+an upload after a move pushes into the array emitted before. A host that derives state from it watches it deeply
+(`{ deep: true }`; a shallow `watch` sees only the first emit) and compares arrays with `toRaw`, since the emitted
+array is a reactive proxy.
+
 Replacing a file keeps the row's place in the list. The new file is staged like an added one and goes out on the
 host's save: a stored row `PUT`s it to `{api}/{id}/files/{linkId}`, then the host's own `PUT` applies the row's
 name, which follows the new file until the user edits it. The file goes out before the host's `PUT`, so when the API

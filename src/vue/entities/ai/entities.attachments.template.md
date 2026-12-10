@@ -123,6 +123,8 @@ export default EntityAttachment
 
 ## `data/functions.ts`
 
+`update:modelValue` always emits the view's own array, mutated in place: an upload after a move pushes into the array emitted before. A host that derives state from it watches it deeply (`{ deep: true }`; a shallow `watch` sees only the first emit) and compares arrays with `toRaw`, since the emitted array is a reactive proxy. The file manager shares this contract.
+
 ```ts
 import { ref, watch } from "vue"
 import { browse, fileToBlob, saveAs } from "@regira/modules/utilities/file-utility"
@@ -170,6 +172,7 @@ export function useEntityAttachments({
             }
         }
     )
+    // always the same array, mutated in place: a host watching it needs { deep: true }
     const sync = () => emit("update:modelValue", items.value)
 
     function handleBrowse(files: Array<Blob>) {

@@ -75,6 +75,8 @@ folder does not depend on the browser sending a `/` in a multipart file name unt
 inline (_Files in the creating request_, `entities.patterns`) needs nothing either: `newFileName` already carries the
 path.
 
+**Binding.** `update:modelValue` always emits the view's own array, mutated in place: an upload after a move pushes into the array emitted before. A host that derives state from it watches it deeply (`{ deep: true }`; a shallow `watch` sees only the first emit) and compares arrays with `toRaw`, since the emitted array is a reactive proxy.
+
 **Styling.** The view renders the library's class contract (`vue/ui` → `ui.customize`): the pane is an `rg-surface`
 holding an `entity-list` with one `entity-list__row` per folder or file (`entity-list__title`, `entity-list__detail`),
 each with an `rg-avatar rg-avatar--sm` icon and quiet `btn-link` actions; the state classes `is-deleted` (marked for

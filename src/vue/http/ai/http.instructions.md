@@ -51,7 +51,9 @@ Both are attached to the instance _and_ exported as functions:
 ## Query strings
 
 `createQueryString(obj)` → `URLSearchParams`, appending **array values as repeated keys**
-(`includes=A&includes=B`). The entities service uses it to build list/search URLs.
+(`includes=A&includes=B`). The entities service uses it to build list/search URLs. `null` and `undefined` are sent
+as the strings `null` / `undefined`: pass a search object through `cleanQueryParams` (`@regira/modules/core`) first,
+as the entity services do — it drops `null` and `undefined` keys, `$`-prefixed ones and `page` 1.
 
 ⚠️ **A `Date` serializes as ISO-8601 with the local offset** (`2026-07-29T07:00:00.000+02:00`) — the same
 wall-clock convention `dateExtensions.use()` gives request bodies, and what ASP.NET Core's `DateTime` binder

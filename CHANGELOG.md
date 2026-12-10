@@ -207,6 +207,21 @@ heading.
   audience.
 - `core` (`vue/entities`, `react`): `EntityServiceBase` resolves the `*Url` fields it is not given into a config of
   its own, which inherits from the one passed in, instead of writing them into the app's config object.
+- `react`: Fix: `pathByName` and `useNavigateByName` write an array in `search` as a repeated key
+  (`categoryId=5&categoryId=22`), as the overview reads it, where they wrote one comma-joined value the API refused
+  with `400`. `null` and `undefined` items are left out.
+- `_template`: the attachments slice's `data/functions.ts` says `update:modelValue` always emits the same array.
+- Guides — **entities:** the attachments and file-manager templates and the attachments doc say the views emit their own
+  array, mutated in place, so a host deriving state from it watches it deeply and compares with `toRaw`; app-level
+  notices go through `useAppFeedback()`; toolbar actions (export, import) go in `overview/Overview.vue`; the
+  contact-data and address editor recipes say the blueprint ships no component source.
+- Guides — **react:** an app that calls its own API in dev adds a `vite.config.ts` with an `/api` proxy, kept out of the
+  type-check with `"include": ["src"]`; the signatures say which core symbols to import from `@regira/modules/react`,
+  since `@regira/modules/core` exports only `SaveResult` of them.
+- Guides — **http:** `createQueryString` sends `null` and `undefined` as text; clean a search object with
+  `cleanQueryParams` first.
+- Guides — **auth:** a signed-out deep link to a details page shows its 401 banner behind the login modal until the
+  fetch after sign-in.
 
 ## 6.6.3 — 2026-11-18
 

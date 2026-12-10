@@ -53,8 +53,10 @@ and `date-fns` are peers too; `vue`, `vue-router` and `pinia` stay out.
 }
 ```
 
-An app builds on Vite's defaults, with no `vite.config.ts`. JSX needs `"jsx": "react-jsx"` in `compilerOptions`;
-Vite builds it without a config. `@vitejs/plugin-react` adds Fast Refresh in dev and is not part of the tested set.
+An app builds on Vite's defaults. JSX needs `"jsx": "react-jsx"` in `compilerOptions`. An app that calls its own API
+in dev adds a `vite.config.ts` — a fixed `server.port` and an `/api` proxy with `xfwd: true` (`Regira.Entities` →
+`entities.setup` → Local development vs production) — and keeps it out of the type-check with a top-level
+`"include": ["src"]`. `@vitejs/plugin-react` adds Fast Refresh in dev and is not part of the tested set.
 
 ## The app
 

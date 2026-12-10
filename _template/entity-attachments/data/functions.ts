@@ -44,6 +44,7 @@ export function useEntityAttachments({
             }
         }
     )
+    // always the same array, mutated in place: a host watching it needs { deep: true }
     const sync = () => emit("update:modelValue", items.value)
 
     function handleBrowse(files: Array<Blob>) {

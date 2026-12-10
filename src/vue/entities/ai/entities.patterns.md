@@ -364,7 +364,7 @@ Use the pooled store `service` for ordinary CRUD (so views share the reactive ca
 shows it only where it **renders** `<Feedback :feedback="feedback" />` — the scaffolded `Form.vue` / `Details.vue`
 do (a form that renders none saves silently). `FormButtonsRow` takes the same `feedback` only to disable its
 Save/Delete/Restore buttons while an operation is in flight. The global `$feedback` (`feedbackPlugin`, shown once in `App.vue`) is a **separate**
-instance for app-level notices — route cross-cutting messages there via `inject("feedback")`, not the form's.
+instance for app-level notices — route cross-cutting messages there via `useAppFeedback()` (`@regira/modules/vue/ui`, called during setup), not the form's.
 
 Anything you save **yourself** — an inline row toggle, a quantity edit, a custom action button, a storefront
 checkout that calls `service.save()` / `remove()` directly — gets none of the composable's feedback. Give it its

@@ -310,7 +310,9 @@ In-app navigation to a role-gated route is redirected before the target mounts. 
 the guard:
 
 - **A protected route opened while signed out** mounts its view, and each view's mount fetch answers `401`: one
-  `axios error` line per view in the console, while the login modal opens. Judge the console after sign-in.
+  `axios error` line per view in the console, and a details page shows its _Fetching item #… failed_ (401) banner
+  behind the login modal. The scaffolded details page fetches again after sign-in, which clears the banner. Judge the
+  console and the page after sign-in.
 - **A reload or deep link to a role-gated route** mounts the view and fetches with the stored token; its
   `onAuthenticated` runs once that token is validated, and both answer `403` before the guard redirects to
   `forbidden`. A view that must not ask checks `store.hasRole(…)` or `routeAllows(route, store)` before

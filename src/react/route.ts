@@ -58,7 +58,7 @@ export function routeNames(routes: Array<RouteObject>, parent = ""): Map<string,
 export type NamedRoute = {
     name: string
     params?: Record<string, string | number | undefined>
-    /** the query string: an object, or text with or without its `?` */
+    /** the query string: an object (an array value → a repeated key, as the overview reads it), or text with or without its `?` */
     search?: string | Record<string, unknown>
     hash?: string
 }
@@ -77,9 +77,12 @@ export function pathByName(routes: Array<RouteObject>, { name, params = {}, sear
             : typeof search === "string"
               ? search.replace(/^\?/, "")
               : new URLSearchParams(
-                    Object.entries(search)
-                        .filter(([, v]) => v != null)
-                        .map(([k, v]) => [k, String(v)])
+                    Object.entries(search).flatMap(([k, v]) =>
+                        [v]
+                            .flat()
+                            .filter((x) => x != null)
+                            .map((x) => [k, String(x)])
+                    )
                 ).toString()
     return `${path}${query ? `?${query}` : ""}${hash ? `#${hash.replace(/^#/, "")}` : ""}`
 }

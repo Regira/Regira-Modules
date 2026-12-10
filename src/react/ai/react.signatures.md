@@ -4,9 +4,10 @@ The exports of `@regira/modules/react` (experimental), as the build declares the
 guess — look up here first. The core types they name (`IEntity`, `IEntityService`, `ISearchObject`, `IConfig`,
 `IAuthData`, …) are in [core.signatures.md](../../core/ai/core.signatures.md).
 
-The entry also re-exports, unchanged from the core: `FeedbackStatus`, `FormStates`, and the types `Box`,
+The entry also exports these symbols of the core unchanged: `FeedbackStatus`, `FormStates`, and the types `Box`,
 `FormFailure`, `SaveResult`, `ModalItemDefaults`, `IPoolHandler`, `IPoolCache`, `PoolCacheOptions`, `ForgotPasswordOptions` and
-`RouteAccess`.
+`RouteAccess`. Import them from `@regira/modules/react`: `@regira/modules/core` itself exports only `SaveResult` of
+them.
 
 ## The app: `createRegira`, the state it holds, and `AuthView`
 
@@ -208,7 +209,7 @@ export declare function routeAllows<S extends AuthCheck>(matches: Array<Match>, 
 export type NamedRoute = {
     name: string
     params?: Record<string, string | number | undefined>
-    /** the query string: an object, or text with or without its `?` */
+    /** the query string: an object (an array value → a repeated key, as the overview reads it), or text with or without its `?` */
     search?: string | Record<string, unknown>
     hash?: string
 }

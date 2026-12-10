@@ -17,7 +17,8 @@ install them. The entity model, the services, the HTTP helpers and the formatter
 The library is tested against React and React DOM 19.3, React Router 8.5, axios 1.16, date-fns 4.1, TypeScript 6.0 and
 Vite 8.3, type-checked with `strict` on, `skipLibCheck` off and `moduleResolution: "bundler"`, which reads the package's
 `exports` subpaths. An app builds on Vite's defaults; JSX needs `"jsx": "react-jsx"`; `@vitejs/plugin-react` adds
-Fast Refresh.
+Fast Refresh. An app that calls its own API in dev adds a `vite.config.ts` with an `/api` proxy, kept out of the
+type-check with `"include": ["src"]` in `tsconfig.json`.
 
 ## Setting up an app
 

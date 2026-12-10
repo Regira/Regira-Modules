@@ -436,7 +436,7 @@ The owner's service needs no code for removal — same contract as every owned c
 
 <!-- how_to: key=contact-data-editor aliases=contact-editor,contact-data,contactdata,phone-input,email-input,contact-rows -->
 
-Copy the contact-data half of the **Contact data & address editors blueprint**: a `ContactDetails extends
+Write the contact-data half of the **Contact data & address editors blueprint** (the blueprint gives the client class; no component source ships): a `ContactDetails extends
 EntityBase` client class (`$title` = `value`, `_deleted` mark), `getDataType(value)` sniffing via
 `isPhone`/`isEmail`/`isUrl` on every edit, and a component set around `useOwnedCollection` — `Overview`
 with an always-present add-row input, `ActionButton` rendering the detected type as a working `tel:` /
@@ -450,7 +450,7 @@ payload by itself, and the back-end `Related()` sync deletes them by omission.
 
 <!-- how_to: key=addresses-editor aliases=address-editor,addresses,address-input,address-list,gmaps,map-button -->
 
-Copy the address half of the **Contact data & address editors blueprint**: an `Address extends EntityBase`
+Write the address half of the **Contact data & address editors blueprint** (the blueprint gives the client class and describes the formatter; no component source ships): an `Address extends EntityBase`
 client class mirroring the back-end `AddressBase` fields, a `formatter.ts` owning the display string, and a
 component set around `useOwnedCollection` — `Overview` (draggable rows), `AddressDisplay`,
 `AddressButton` wrapping the shipped `GMapButton` so every address opens in Google Maps, and a `Form` for

@@ -477,8 +477,9 @@ pages, picked by no form (a cart behind a storefront) — takes `--data-only`: `
 
 > **The files you actually edit** are the eight marked `(c)`: `data/Entity.ts`, `config/config.ts`,
 > `filter/SearchObject.ts`, `filter/FilterAdv.vue`, `overview/List.vue`, `overview/ListItem.vue`,
-> `details/Form.vue`, `selecting/SelectorList.vue`. Everything else is verbatim boilerplate the scaffold writes;
-> a **lookup** drops the overview trio (`List`/`ListItem`/`FilterAdv`). A modal slice (`isComplex: false`) hides the
+> `details/Form.vue`, `selecting/SelectorList.vue`. Everything else is verbatim boilerplate the scaffold writes,
+> except that toolbar actions (export, import) go in `overview/Overview.vue` beside the New button
+> (`entities.examples` §11); a **lookup** drops the overview trio (`List`/`ListItem`/`FilterAdv`). A modal slice (`isComplex: false`) hides the
 > advanced-filter toggle: its `FilterAdv.vue` opens only with `:show-toggle-adv="true"` on `FilterInline` in
 > `filter/Filter.vue` (`entities.card` → _Page vs modal_). `--modal` scaffolds both.
 >

@@ -717,6 +717,9 @@ describe("routing", () => {
         expect(pathByName(routes, { name: "ProductForm", params: { id: 7 }, search: { tab: "lines", empty: undefined }, hash: "top" })).toBe(
             "/products/7/edit?tab=lines#top"
         )
+        expect(pathByName(routes, { name: "ProductOverview", search: { categoryId: [5, 22, null], q: "x" } })).toBe(
+            "/products?categoryId=5&categoryId=22&q=x"
+        )
         expect(() => pathByName(routes, { name: "Nowhere" })).toThrow(/No route is named "Nowhere"/)
     })
 
