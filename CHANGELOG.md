@@ -222,6 +222,16 @@ heading.
   `cleanQueryParams` first.
 - Guides — **auth:** a signed-out deep link to a details page shows its 401 banner behind the login modal until the
   fetch after sign-in.
+- Guides — **react:** the overview example navigates to `` `${productConfig.key}Form` ``, the name `entityRoutes` gives
+  the form route, where it used a name no route had; the guide and README say the key is used as written
+  (`key: "product"` names `productForm`). A React app imports `theme.css` alone, since `style.css` styles the Vue
+  components; the guide names the ui customize guide's MCP section beside its link.
+- `_template` and guides — **entities:** the scaffolded form's comment and the attachments row of the playbook name the
+  `FileManager`, beside the attachments overview, as a component that brings its own `FormSection` and so goes after
+  the form's section or in a `#files` tab.
+- `theme.css`: carries `.entity-list--scroll-x` (horizontal scroll for a list whose rows cannot fit) and the pointer
+  cursor on an autocomplete suggestion, so an app that imports `theme.css` without `style.css`, as a React app does,
+  has them too. A Vue app's output is unchanged: `style.css` already sets both.
 
 ## 6.6.3 — 2026-11-18
 

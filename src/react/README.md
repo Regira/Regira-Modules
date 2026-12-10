@@ -83,7 +83,8 @@ code-split page keeps its `handle` on the route and loads the rest:
 
 `entityRoutes(config, { Overview, Details?, Fiche?, Form }, access?)` builds a slice's routes, named as in Vue:
 `${key}Overview` on `/${routePrefix}`, `${key}Details` on `/${routePrefix}/:id`, and below it `${key}Fiche`
-(`details`) and `${key}Form` (`edit`); `/:id` alone goes to the form. `Details` renders an `<Outlet />`; it is one when
+(`details`) and `${key}Form` (`edit`); `/:id` alone goes to the form. The key is used as written: `key: "product"`
+names `productForm`. `Details` renders an `<Outlet />`; it is one when
 left out. A slice edited in a modal from its overview passes no `Form`, and gets the overview route alone:
 `entityRoutes(config, { Overview })`; it then takes no `Details` or `Fiche` either.
 
@@ -500,7 +501,8 @@ and offline events and re-renders every component that uses it. An app may set i
 ## The finished look
 
 `@regira/modules/theme.css` is framework-free, so a React app imports the same file a Vue app does — after Bootstrap's
-CSS and before its own styles:
+CSS and before its own styles. It imports `theme.css` alone: `@regira/modules/style.css` styles the Vue components, and
+`theme.css` carries the structural rules it builds on.
 
 ```ts
 import "bootstrap/dist/css/bootstrap.min.css"

@@ -56,12 +56,12 @@ export function ProductOverview() {
         null,
         h("input", { value: view.searchObject.q ?? "", onChange: (e) => view.setSearchObject({ ...view.searchObject, q: e.target.value }) }),
         h("button", { onClick: () => updateOverviewRoute(true), disabled: view.isLoading }, "Search"),
-        h("button", { onClick: () => navigateByName({ name: "ProductForm", params: { id: "new" } }) }, "New"),
+        h("button", { onClick: () => navigateByName({ name: `${productConfig.key}Form`, params: { id: "new" } }) }, "New"),
         h(
             "ul",
             null,
             (view.items ?? []).map((p) =>
-                h("li", { key: p.$id, onClick: () => navigateByName({ name: "ProductForm", params: { id: p.$id } }) }, p.$title)
+                h("li", { key: p.$id, onClick: () => navigateByName({ name: `${productConfig.key}Form`, params: { id: p.$id } }) }, p.$title)
             )
         ),
         view.feedback.message

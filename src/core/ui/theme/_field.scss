@@ -260,6 +260,9 @@
         --bs-list-group-action-active-color: var(--bs-body-color);
         --bs-list-group-action-active-bg: var(--rg-accent-bg);
     }
+    .autocomplete-item {
+        cursor: pointer;
+    }
     .autocomplete-item[aria-selected="true"] {
         background-color: var(--rg-accent-bg);
     }

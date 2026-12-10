@@ -78,9 +78,10 @@ that arrived while hidden. `regira.dispose()` undoes `start()`, the axios interc
 
 ## Routes carry Vue's names in `handle`
 
-`{ path, Component, handle: { name: "ProductForm", allowAnonymous?, permissions?, policy? } }`. Use
+`{ path, Component, handle: { name: "productForm", allowAnonymous?, permissions?, policy? } }`. Use
 `entityRoutes(config, { Overview, Details?, Fiche?, Form }, access?)` for a slice: it names `${key}Overview`,
-`${key}Details`, `${key}Fiche`, `${key}Form` as the Vue `createRoutes()` does. A slice edited in a modal from its
+`${key}Details`, `${key}Fiche`, `${key}Form` as the Vue `createRoutes()` does. The key is used as written:
+`key: "product"` names `productForm`, so navigate with `` `${productConfig.key}Form` `` rather than a typed name. A slice edited in a modal from its
 overview passes no `Form` (and so no `Details` or `Fiche`): `entityRoutes(config, { Overview })` gives the overview route
 alone. Navigate by name with
 `useNavigateByName()({ name, params, search, hash })`; build a URL with `regira.pathByName(…)`. The guard sends a
@@ -215,11 +216,13 @@ flipped to the side with room, and follows the control while open. There is no `
 ## The finished look
 
 `@regira/modules/theme.css` is framework-free: a React app imports it after Bootstrap's CSS and before its own styles,
-exactly as a Vue app does. It styles markup by class, not by component, so the app's own components get the look by
+exactly as a Vue app does. A React app imports `theme.css` alone: `@regira/modules/style.css` styles the Vue
+components, and `theme.css` carries the structural rules it builds on. It styles markup by class, not by component, so the app's own components get the look by
 carrying the contract — `input-group rg-field` with `rg-field__actions` for a selector, `rg-field rg-field--multi
 rg-anchor` with `rg-chip` children for several values, `rg-surface` around an `entity-list` with `entity-list__header`
 and `entity-list__row` rows, `autocomplete-items` / `autocomplete-item` / `rg-autocomplete__footer` for the suggestion
-panel. The tokens and classes are in the [ui customize guide](../../vue/ui/ai/ui.customize.md); do not invent
+panel. The tokens and classes are in the [ui customize guide](../../vue/ui/ai/ui.customize.md)
+(`get_package(id: "regira_modules.vue.ui", section: "ui.customize")`); do not invent
 component-scoped CSS that duplicates them.
 
 ## What does not exist in React

@@ -60,6 +60,10 @@
         min-width: 0;
     }
 }
+// the opt-in horizontal scroll for a list whose rows cannot fit, as in style.css
+.entity-list--scroll-x {
+    overflow-x: auto;
+}
 .entity-list__header,
 .entity-list__row {
     border-bottom: var(--bs-border-width) solid var(--rg-surface-border);
