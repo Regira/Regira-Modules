@@ -181,6 +181,10 @@ is offered only while nothing is selected. A keyboard reaches both with ↓ past
 them with ←/→ and goes back to the search with ↑; the new-row and browse buttons, which Tab reaches, do the same. The
 selector modal's footer shows the row Select will hand back as a chip that clears it, beside Cancel and Select.
 
+`SelectorDropdown.vue` is a plain `<select>` over every row, for a small lookup set. It binds the same `v-model` and
+`v-model:idValue`, and emits `select` when the user picks an option: the chosen row, or `undefined` for the empty
+option. Filling `v-model` from the loaded rows emits nothing.
+
 A form opened in a modal carries `rg-form--popup`: with `@regira/modules/theme.css` loaded, its buttons move below
 the fields as a footer that sticks to the bottom of the dialog, which is full-screen on a phone.
 

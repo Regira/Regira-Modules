@@ -361,7 +361,7 @@ const { filterIsActive, handleReset, handleUpdate, handleToggle } = useFilter({
 > pickers. `showToggleAdv` defaults to `config.isComplex` (false here), so the "advanced" toggle is hidden
 > on the inline filter; the panel is still wired for consumers that opt in.
 >
-> ⚠️ Every input carries `@change="handleUpdate"`. Custom components (`InputSelector`, `NullableCheckBox`,
+> ⚠️ Every input carries `@change="handleUpdate"`. Custom components (`InputSelector`, `SelectorDropdown`, `NullableCheckBox`,
 > `DateInput`) emit Vue events only and need `@select`/`@update:modelValue` instead — see Part 2 §5.
 
 ```vue
@@ -1508,7 +1508,7 @@ onMounted(async () => {
 
 ```vue
 <template>
-    <select v-model="selectedId" class="form-select">
+    <select v-model="selectedId" class="form-select" @change="handlePick">
         <option :value="undefined">{{ placeholder }}</option>
         <option v-for="item in items" :value="item.id" :key="item.id">
             {{ item.$title }}
@@ -1530,6 +1530,9 @@ import useEntityStore from "../data/store"
 
 // placeholder: the empty option's text ("Any status", "Choose a team"); empty when not given
 defineProps<{ placeholder?: string }>()
+const emit = defineEmits<{
+    (e: "select", args?: Entity): void
+}>()
 const selectedItem = defineModel<Entity>()
 const selectedId = defineModel<number | string>("idValue")
 watch(selectedId, () => (selectedItem.value = items.value.find((x) => x.id == selectedId.value)))
@@ -1539,6 +1542,15 @@ watch(selectedId, () => (selectedItem.value = items.value.find((x) => x.id == se
 // control is for small lookup sets; use InputSelector for a large one.
 const { list, fromPool } = useEntityStore()
 const items = ref<Array<Entity>>([])
+
+// `select` fires when the user picks an option, after v-model:idValue: with the chosen row, or undefined for the
+// empty option. Filling the model from a load fires nothing.
+function handlePick(event: Event) {
+    const index = (event.target as HTMLSelectElement).selectedIndex
+    selectedItem.value = index > 0 ? items.value[index - 1] : undefined
+    emit("select", selectedItem.value)
+}
+
 async function load() {
     try {
         loading ??= list({ pageSize: 0 }).finally(() => (loading = undefined))

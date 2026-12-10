@@ -18,6 +18,8 @@ node node_modules/@regira/modules/_template/scaffold.mjs Order --owns OrderLine
 node node_modules/@regira/modules/_template/scaffold.mjs Intervention --rel Vehicle
 # the API cannot filter on that relation? --no-filter after its --rel leaves the advanced filter out:
 node node_modules/@regira/modules/_template/scaffold.mjs Intervention --rel Vehicle --no-filter
+# a relation that identifies the row (the employee an allocation is for)? --always-visible keeps its overview column at every width:
+node node_modules/@regira/modules/_template/scaffold.mjs Allocation --rel Employee --always-visible
 # the entity owns files? scaffold the shared attachments slice and wire it into this one:
 node node_modules/@regira/modules/_template/scaffold.mjs Intervention --attachments
 # server exposes the resource under a different name than the slice folder?

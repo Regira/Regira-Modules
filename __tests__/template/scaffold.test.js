@@ -352,6 +352,35 @@ describe("scaffold.mjs --rel", () => {
         expect(runFailing("Stall", "--rel", "Desk", "--no-filter", "--no-filter", "--no-auth")).toContain("directly after the --rel")
         expect(isDir("src", "entities", "stalls")).toBe(false)
     })
+
+    test("--always-visible gives that relation's column no hiding class, and the others keep their position's breakpoint", () => {
+        // a relation that identifies the row (the employee an allocation is for) must not disappear on a phone
+        run("Nurse", "--no-auth")
+        run("Ward", "--no-auth")
+        run("Allocation", "--rel", "Nurse", "--always-visible", "--rel", "Ward", "--no-auth")
+        const view = (file) => readFileSync(app("src", "entities", "allocations", "overview", file), "utf8")
+
+        expect(view("ListItem.vue")).toContain('<div class="col text-truncate">\n            <NurseButton v-if="item.nurse"')
+        expect(view("List.vue")).toContain('<div class="col">{{ $t("nurse") }}</div>')
+        expect(view("ListItem.vue")).toContain('<div class="col d-none d-lg-block text-truncate">\n            <WardButton')
+        expect(view("List.vue")).toContain('<div class="col d-none d-lg-block">{{ $t("ward") }}</div>')
+    })
+
+    test("--always-visible chains with --as and --no-filter, and must come directly after a --rel", () => {
+        run("Assignment", "--rel", "Nurse", "--as", "assignedTo", "--no-filter", "--always-visible", "--no-auth")
+        const listItem = readFileSync(app("src", "entities", "assignments", "overview", "ListItem.vue"), "utf8")
+        expect(listItem).toContain('<div class="col text-truncate">\n            <NurseButton v-if="item.assignedTo"')
+        // the other order: the modifier first, then --as and --no-filter
+        run("Duty", "--rel", "Nurse", "--always-visible", "--as", "assignedTo", "--no-filter", "--no-auth")
+        const duty = (...segments) => readFileSync(app("src", "entities", "duties", ...segments), "utf8")
+        expect(duty("overview", "ListItem.vue")).toContain('<div class="col text-truncate">\n            <NurseButton v-if="item.assignedTo"')
+        expect(duty("filter", "FilterAdv.vue")).not.toContain("Nurse")
+
+        expect(runFailing("Kiosk", "--always-visible", "--rel", "Nurse", "--no-auth")).toContain("directly after the --rel")
+        expect(runFailing("Kiosk", "--owns", "KioskLine", "--always-visible", "--no-auth")).toContain("directly after the --rel")
+        expect(runFailing("Kiosk", "--rel", "Nurse", "--always-visible", "--always-visible", "--no-auth")).toContain("directly after the --rel")
+        expect(isDir("src", "entities", "kiosks")).toBe(false)
+    })
 })
 
 describe("scaffold.mjs stdout", () => {

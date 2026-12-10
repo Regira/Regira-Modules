@@ -605,7 +605,7 @@ export function useFilter<SO extends ISearchObject = DefaultSearchObject>({ sear
 ```
 
 ⚠️ **`useFilter` refreshes nothing on its own — bind `handleUpdate` on every filter input.** A native
-`<input>` takes `@change="handleUpdate"`; a custom component (`InputSelector`, `NullableCheckBox`,
+`<input>` takes `@change="handleUpdate"`; a custom component (`InputSelector`, `SelectorDropdown`, `NullableCheckBox`,
 `DateInput`) emits Vue custom events only, so it needs `@select="handleUpdate"` /
 `@update:modelValue="handleUpdate"`. Miss it and the results **and** the result count keep showing the
 previous search while the control displays the new value. Do **not** substitute a deep `watch` on the search

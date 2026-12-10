@@ -7,6 +7,13 @@ heading.
 
 ## Unreleased
 
+- `_template`: the slice's `SelectorDropdown` emits `select` when the user picks an option, with the chosen row or
+  `undefined` for the empty option, as `InputSelector` does, so a filter binds `@select="handleUpdate"` on it. Filling
+  `v-model` from the loaded rows emits nothing. An app that scaffolded a slice before gets it by copying the emit and
+  `handlePick` from the template's `selecting/SelectorDropdown.vue`.
+- `_template`: `scaffold.mjs` takes a trailing `--always-visible` after a `--rel` (or its `--as`): that relation's
+  overview column gets no hiding class and shows at every width, for a relation that identifies the row. The other
+  relation columns keep the breakpoint of their position; a run without the flag writes what it wrote before.
 - `_template`: New: the attachments slice's `FileManager` shows an entity's files as folders — browse, create, rename
   and move folders, move and rename files, upload into a folder (drop on the pane, a folder row or a breadcrumb), and
   delete or restore a folder with every file in it. A file's folder is part of its name (`contracts/2026/nda.pdf`), so

@@ -31,6 +31,8 @@
 //                       binds assignedToEmployee(Id) instead of the default employee(Id), still the Employee slice.
 //                       A trailing `--no-filter` leaves that relation's advanced filter out, for an API whose
 //                       SearchObject cannot filter on it: `--rel Employee --as assignedToEmployee --no-filter`.
+//                       A trailing `--always-visible` shows that relation's overview column at every width, for a
+//                       relation that identifies the row: `--rel Employee --always-visible`.
 //   --dir <path>        target base folder for a slice (default: src/entities; under src/, the @/ alias) or an ejected
 //                       skin (default: src/components/ui)
 //   --owns <Child>      also scaffold an editable owned-collection sub-slice (a `_deleted`-marked scalar-row
@@ -323,7 +325,7 @@ for (let i = 0; i < argv.length; i++) {
             console.error("✗ --rel requires a PascalCase related class name (e.g. --rel Vehicle).")
             process.exit(1)
         }
-        const entry = { name: value, field: undefined, filter: true }
+        const entry = { name: value, field: undefined, filter: true, alwaysVisible: false }
         rels.push(entry)
         pending = { entry, set: (f) => (entry.field = f), kind: "--rel", valueIndex: i + 1 }
     } else if (flag === "--as") {
@@ -357,12 +359,24 @@ for (let i = 0; i < argv.length; i++) {
         pending.valueIndex = i + 1
     } else if (flag === "--no-filter") {
         if (!pending || pending.kind !== "--rel" || pending.valueIndex !== i - 1 || pending.noFilter) {
-            console.error("✗ --no-filter must come directly after the --rel it applies to (e.g. --rel Employee --no-filter), chaining with --as.")
+            console.error(
+                "✗ --no-filter must come directly after the --rel it applies to (e.g. --rel Employee --no-filter), chaining with --as and --always-visible."
+            )
             process.exit(1)
         }
         pending.entry.filter = false
         pending.noFilter = true
         pending.valueIndex = i // a flag without a value: the next one chains from here
+    } else if (flag === "--always-visible") {
+        if (!pending || pending.kind !== "--rel" || pending.valueIndex !== i - 1 || pending.alwaysVisible) {
+            console.error(
+                "✗ --always-visible must come directly after the --rel it applies to (e.g. --rel Employee --always-visible), chaining with --as and --no-filter."
+            )
+            process.exit(1)
+        }
+        pending.entry.alwaysVisible = true
+        pending.alwaysVisible = true
+        pending.valueIndex = i
     } else if (flag === "--fk") {
         if (!pending || pending.kind !== "--owns" || pending.valueIndex !== i - 1 || pending.fk) {
             console.error(
@@ -502,6 +516,7 @@ const relations = rels
             key: r.field ?? lowerFirst(r.name), // header i18n key — distinct per role when `--as` renames it
             alias: `@/${aliasRoot}/${folder}`,
             filter: r.filter, // false: --no-filter, no SearchObject field and no FilterAdv control
+            alwaysVisible: r.alwaysVisible, // true: --always-visible, a column without a hiding class
         }
     })
 // The per-ENTITY blocks (imports, store consts, model imports) de-dupe by class name, so two --rel to the
@@ -535,8 +550,9 @@ const insertAfter = (text, anchor, addition) => {
     return text.slice(0, at) + "\n" + addition + text.slice(at)
 }
 // Relation columns are revealed progressively, widest breakpoint last: every column carrying a .btn costs
-// ~4.5rem it cannot shrink below, so revealing them all at md is what overflows a narrow viewport.
-const relationBreakpoint = (i) => ["d-none d-md-block", "d-none d-lg-block", "d-none d-xl-block"][Math.min(i, 2)]
+// ~4.5rem it cannot shrink below, so revealing them all at md is what overflows a narrow viewport. An
+// --always-visible column has no hiding class; the others keep the breakpoint of their position.
+const relationColumn = (r, i) => (r.alwaysVisible ? "col" : `col ${["d-none d-md-block", "d-none d-lg-block", "d-none d-xl-block"][Math.min(i, 2)]}`)
 const relationBlocks = {
     // overview/ListItem.vue
     cells: relations
@@ -545,7 +561,7 @@ const relationBlocks = {
         // guarded: bound to nothing it is a "create new" button, which an optional FK would put on every row
         .map(
             (r, i) =>
-                `        <div class="col ${relationBreakpoint(i)} text-truncate">\n            <${r.name}Button v-if="item.${r.field}" :model-value="get${r.name}(item.${r.field})" /> {{ get${r.name}(item.${r.field})?.$title }}\n        </div>`
+                `        <div class="${relationColumn(r, i)} text-truncate">\n            <${r.name}Button v-if="item.${r.field}" :model-value="get${r.name}(item.${r.field})" /> {{ get${r.name}(item.${r.field})?.$title }}\n        </div>`
         )
         .join("\n"),
     imports: relEntities
@@ -553,7 +569,7 @@ const relationBlocks = {
         .join("\n"),
     stores: relEntities.map((r) => `const { fromPool: get${r.name} } = use${r.name}Store()`).join("\n"),
     // overview/List.vue — headers mirror the cells 1:1
-    headers: relations.map((r, i) => `            <div class="col ${relationBreakpoint(i)}">{{ $t("${r.key}") }}</div>`).join("\n"),
+    headers: relations.map((r, i) => `            <div class="${relationColumn(r, i)}">{{ $t("${r.key}") }}</div>`).join("\n"),
     // data/Entity.ts — the FK and the nested relation, so the generated column type-checks as scaffolded.
     // Barrels export the model as `Entity`, hence the alias.
     // `import type { … }`, not the inline `import { type … }`: under verbatimModuleSyntax the inline modifier
@@ -1532,6 +1548,8 @@ Entity slice:
                       A differently-named FK takes a trailing --as <field> (--rel Employee --as assignedToEmployee)
   --no-filter         after a --rel (or its --as): no FilterAdv filter for that relation, for an API whose
                       SearchObject cannot filter on it (--rel Employee --no-filter)
+  --always-visible    after a --rel (or its --as): that relation's overview column shows at every width, for a
+                      relation that identifies the row (--rel Employee --always-visible)
   --dir <path>        target base folder (slice default: src/entities, under src/ — the @/ alias; ejected skin
                       default: src/components/ui)
   --modal             a modal slice: isComplex: false (create/edit in FormModalButton), with the FilterAdv toggle
