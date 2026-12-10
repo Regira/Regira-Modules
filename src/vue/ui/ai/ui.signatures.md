@@ -467,7 +467,7 @@ import {
 //   `form-check-label`, so it does not pick up Bootstrap's check alignment. Pair the bare input with your own
 //   <label class="form-check-label" for> there, and use the `label` prop everywhere else.
 // DescriptionInput contract (DescriptionInputProps): { label?: string; readonly?: boolean }   (v-model: string)
-// FileDropZone contract (FileDropZoneEmits/Slots): emits "drop-files" (files: Array<Blob>) ; default slot scoped { isDropping }
+// FileDropZone contract (FileDropZoneEmits/Slots): emits "drop-files" (files: Array<Blob>, only for a drag carrying files) ; default slot scoped { isDropping } (true while files are dragged over the zone)
 //   It renders no <input> or browse button: pair it with browse() from @regira/modules/utilities/file-utility for
 //   click and keyboard users.
 // FormButtonsRow contract (FormButtonsRowProps/Emits/Slots): { item?: unknown; readonly?: boolean; feedback?: FeedbackOut; showDelete?: boolean; labels?: { save?: string; cancel?: string; delete?: string; restore?: string }; modalTitle?: string } (reads item.isArchived — truthy, 0/1 ok — to gate Restore, item.$title for the delete prompt; feedback busy-gates Save/Delete/Restore against double-submits; labels/modalTitle override the English defaults for i18n — `labels.cancel`/`labels.delete` also label the confirm dialog's buttons; `readonly` renders NO buttons — nothing to save, delete or restore, and no edits for Cancel to discard; the way back is the page's navigation or the modal's close button) ; emits: cancel | remove | restore ; slots: delete (delete-confirm body; defaults to "Delete {$title}?")

@@ -133,7 +133,10 @@ inside it. `entity-list--scroll-x` is the per-list opt-in for the rare row that 
 - `FormButtonsRow` with `readonly` renders no buttons: nothing can be saved, deleted or restored, and there
   are no edits for Cancel to discard. The way back is the page's navigation or the modal's close button.
 - `FileDropZone` takes drops only: it renders no `<input>` or browse button, so pair it with `browse()` from
-  `@regira/modules/utilities/file-utility` for click and keyboard users.
+  `@regira/modules/utilities/file-utility` for click and keyboard users. Its `isDropping` is `true` while a drag
+  that carries files is over the zone, children included, and `false` again once it leaves or drops, even when a
+  child handles the drop and stops it. Other drags, such as a row dragged inside the zone, neither set it nor emit
+  `drop-files`. Every drop on the zone is cancelled, so the browser never opens a dropped file in place of the page.
 - `TabContainer` shows the first visible, enabled tab among the URL hash (with `use-route-nav`) or the last
   selection (without), then `active`, and otherwise the default tab. `active` is read once, when the container
   is created. With `use-route-nav` the hash is written only when a tab is selected — mounting never navigates.

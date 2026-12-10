@@ -21,6 +21,10 @@ heading.
   `PUT` that follows states it again — a folder in the name no longer depends on the browser sending a `/` in a
   multipart file name. Its `download` saves a file under its current name (a renamed file's new one), without the
   folder; it used the name as last stored.
+- `vue/ui`: `FileDropZone`'s `isDropping` goes back to `false` after a drop, also when a child handles the drop and
+  stops it, and stays `true` while the pointer crosses the zone's children. Only a drag that carries files sets it and
+  emits `drop-files`; a row dragged inside the zone does neither. Every drop on the zone is still cancelled, so the
+  browser never opens a dropped file. The attachments slice's `FileManager` tints its pane from that `isDropping`.
 - `vue/ui`: new icon keys `folderOpen` and `folderNew` in both sets; the Font Awesome set adds `folder`, `restore`,
   `pdf`, `docx`, `xlsx`, `zip`, `csv` and `xml`, which the Bootstrap set already had.
 - New: `@regira/modules/theme.css`, an opt-in finished look over Bootstrap 5 for the entity views and modals — a

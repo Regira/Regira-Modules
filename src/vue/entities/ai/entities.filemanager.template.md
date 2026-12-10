@@ -596,17 +596,11 @@ The toolbar, the breadcrumb and the pane, a `FileDropZone`. Props: `modelValue`,
 
         <!-- the pane: files dropped on it land in the current folder (a read-only pane still takes the drop, so the
              browser never navigates to the file and unloads the form) -->
-        <FileDropZone @drop-files="upload">
+        <FileDropZone v-slot="{ isDropping }" @drop-files="upload">
             <!-- the pane tints while files from the OS are over it (not while a row is dragged inside it); the tint sits on
                  the list, since the surface paints its own background -->
             <div class="rg-surface">
-                <div
-                    class="entity-list"
-                    :class="{ 'rg-accent-bg': filesOver > 0 && !readonly }"
-                    @dragenter="hasFiles($event) && filesOver++"
-                    @dragleave="hasFiles($event) && filesOver--"
-                    @drop.capture="filesOver = 0"
-                >
+                <div class="entity-list" :class="{ 'rg-accent-bg': isDropping && !readonly }">
                     <div class="row entity-list__header">
                         <div class="col-auto">
                             <span class="rg-avatar rg-avatar--sm invisible" aria-hidden="true"><Icon name="file" /></span>
@@ -682,10 +676,6 @@ const {
     handleDragEnd,
     handleDrop,
 } = useFileManager({ props, emit })
-
-// dragenter/dragleave fire for every child the pointer crosses: count them. Only a drag that carries files counts.
-const filesOver = ref(0)
-const hasFiles = (e: DragEvent) => !!e.dataTransfer?.types.includes("Files")
 
 const currentName = computed(() => breadcrumb.value[breadcrumb.value.length - 1]!.name)
 

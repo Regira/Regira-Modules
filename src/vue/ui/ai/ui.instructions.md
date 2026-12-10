@@ -211,7 +211,10 @@ it before writing a new component.
   Shift+Tab stay inside the dialog, and the page behind does not scroll while any modal is open; nested modals give
   the scroll back once, when the last one closes.
 - **`FileDropZone` takes drops only.** It renders no `<input>` or browse button: pair it with `browse()` from
-  `@regira/modules/utilities/file-utility` for click and keyboard users.
+  `@regira/modules/utilities/file-utility` for click and keyboard users. Its `isDropping` is `true` while a drag
+  that carries files is over the zone, children included, and `false` again once it leaves or drops, even when a
+  child handles the drop and stops it. Other drags, such as a row dragged inside the zone, neither set it nor emit
+  `drop-files`. Every drop on the zone is cancelled, so the browser never opens a dropped file in place of the page.
 - **`Feedback` needs a `FeedbackOut`** — pass the one from a composable (`useFeedback()` or an
   overview/form composable), not a string.
 - **`Autocomplete`'s result panel places itself.** It is teleported to `<body>` and `position: fixed`, so a
