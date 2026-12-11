@@ -46,7 +46,7 @@
             <div class="col-12 col-md order-3 order-md-2">
                 <Feedback v-bind="{ feedback }" :hideCloseButton="true" />
             </div>
-            <div class="col-auto order-2 mb-2">
+            <div v-if="canEdit" class="col-auto order-2 mb-2">
                 <FormModalButton
                     :item-defaults="itemDefaults"
                     :close-on-save="true"
@@ -117,11 +117,16 @@ import FilterAdv from "../filter/FilterAdv.vue"
 import Filter from "../filter/Filter.vue"
 import List from "./SelectorList.vue"
 
-const props = defineProps<{
-    filterDefaults?: Record<string, any>
-    itemDefaults?: Ref<Record<string, any>> | Record<string, any>
-    pageSize?: number
-}>()
+const props = withDefaults(
+    defineProps<{
+        filterDefaults?: Record<string, any>
+        itemDefaults?: Ref<Record<string, any>> | Record<string, any>
+        // false: no "new" button
+        canEdit?: boolean
+        pageSize?: number
+    }>(),
+    { canEdit: true }
+)
 
 const selected = defineModel<Entity>()
 

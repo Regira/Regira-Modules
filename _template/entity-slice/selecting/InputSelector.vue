@@ -3,10 +3,9 @@
          pick the next one. Read-only, they are a plain line of chips. -->
     <div v-if="multiple" class="input-selector-multiple" :class="readonly ? 'rg-readonly-value' : 'rg-field rg-field--multi rg-anchor'">
         <span v-for="row in rows" :key="row.$id" class="rg-chip">
-            <FormModalButton v-if="canEdit" :model-value="row" :readonly="readonly" :close-on-save="closeOnSave" class="rg-chip__open">
+            <FormModalButton :model-value="row" :readonly="readonly || !canEdit" :close-on-save="closeOnSave" class="rg-chip__open">
                 <span class="rg-chip__title">{{ row.$title }}</span>
             </FormModalButton>
-            <span v-else class="rg-chip__title">{{ row.$title }}</span>
             <button
                 v-if="!readonly"
                 type="button"
@@ -37,11 +36,11 @@
     <div v-else class="input-selector input-group rg-field text-nowrap">
         <slot name="prepend">
             <FormModalButton
-                v-if="canEdit && (!readonly || item?.id)"
+                v-if="item?.id || (canEdit && !readonly)"
                 ref="formButton"
                 v-model="item"
                 :item-defaults="createDefaults ?? itemDefaults"
-                :readonly="readonly"
+                :readonly="readonly || !canEdit"
                 :close-on-save="closeOnSave"
                 class="btn-outline-secondary rg-field__lead"
                 @save="({ saved }) => handleSelect(saved)"
@@ -89,6 +88,7 @@
                     ref="browseButton"
                     v-model="item"
                     :filter-defaults="filterDefaults"
+                    :can-edit="canEdit"
                     @select="handleSelect"
                     class="btn-outline-info rg-field__action--accent"
                 />
@@ -124,6 +124,7 @@ const props = withDefaults(
         // one value is a list of one: a query string with a single id comes back as a scalar
         idsValue?: Array<number | string> | number | string
         readonly?: boolean
+        // false: no "new" button, and a selected row opens read-only — the selection itself stays editable
         canEdit?: boolean
         itemDefaults?: Ref<Record<string, any>> | Record<string, any>
         filterDefaults?: Record<string, any>

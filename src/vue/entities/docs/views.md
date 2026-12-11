@@ -181,6 +181,13 @@ is offered only while nothing is selected. A keyboard reaches both with ↓ past
 them with ←/→ and goes back to the search with ↑; the new-row and browse buttons, which Tab reaches, do the same. The
 selector modal's footer shows the row Select will hand back as a chip that clears it, beside Cancel and Select.
 
+The button before the control opens the selected row in its form, or creates a row while the control is empty; each
+chip of a `multiple` control has one too. Two props narrow it. `readonly` makes the control read-only: nothing to
+pick, no "new", and a selected row or chip opens read-only. `:can-edit="false"` keeps the picking but takes away
+writing the related entity: no "new" button, on the control or in its browse modal, and a selected row or chip opens
+read-only — so its details stay one click away. Derive it from the signed-in user where writes to that entity are
+gated: `:can-edit="canWrite('Employee')"`.
+
 `SelectorDropdown.vue` is a plain `<select>` over every row, for a small lookup set. It binds the same `v-model` and
 `v-model:idValue`, and emits `select` when the user picks an option: the chosen row, or `undefined` for the empty
 option. Filling `v-model` from the loaded rows emits nothing.

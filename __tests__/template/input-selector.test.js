@@ -50,8 +50,17 @@ vi.mock("../../_template/entity-slice/selecting/Autocomplete.vue", () => ({
         },
     },
 }))
+// the browse button records what it is given, and `opened` what it is opened on
+const { browse } = vi.hoisted(() => ({ browse: {} }))
 vi.mock("../../_template/entity-slice/selecting/SelectorModalButton.vue", () => ({
-    default: { methods: { open: (q) => opened.push({ browse: q }) }, render: () => null },
+    default: {
+        props: ["modelValue", "filterDefaults", "canEdit"],
+        methods: { open: (q) => opened.push({ browse: q }) },
+        render() {
+            browse.canEdit = this.canEdit
+            return null
+        },
+    },
 }))
 vi.mock("@regira/modules/vue/ui", () => ({ Icon: { render: () => null } }))
 
@@ -71,7 +80,7 @@ const flush = async () => {
 }
 
 /** a parent binding both v-models, the way a scaffolded form does — or only `v-model` with `modelOnly` */
-function mount(state, { modelOnly = false, readonly = false } = {}) {
+function mount(state, { modelOnly = false, readonly = false, canEdit = undefined } = {}) {
     const Parent = defineComponent({
         setup: () => () =>
             h(InputSelector, {
@@ -79,6 +88,7 @@ function mount(state, { modelOnly = false, readonly = false } = {}) {
                 "onUpdate:modelValue": (v) => (state.model = v),
                 ...(modelOnly ? {} : { idValue: state.id, "onUpdate:idValue": (v) => (state.id = v) }),
                 readonly,
+                canEdit,
             }),
     })
     return mountApp(Parent)
@@ -280,6 +290,36 @@ describe("generated InputSelector — readonly", () => {
         await flush()
 
         expect(button(el)).not.toBeNull()
+        expect(modalButtons.get("new").readonly).toBe(false)
+        expect(browse.canEdit).toBe(true)
+    })
+})
+
+// canEdit false: no writing the related entity, but the selection stays editable and a selected row stays one click away
+describe("generated InputSelector — canEdit false", () => {
+    const button = (el) => el.querySelector(".form-modal-button")
+
+    test("an empty control shows no button, to create a row", async () => {
+        const el = mount(reactive({ id: undefined, model: undefined }), { canEdit: false })
+        await flush()
+
+        expect(button(el)).toBeNull()
+    })
+
+    test("a selected row keeps its button, read-only", async () => {
+        modalButtons.clear()
+        const el = mount(reactive({ id: 5, model: { id: 5, $title: "Row 5" } }), { canEdit: false })
+        await flush()
+
+        expect(button(el)).not.toBeNull()
+        expect(modalButtons.get(5).readonly).toBe(true)
+    })
+
+    test("the browse modal is told, so it offers no new row either", async () => {
+        mount(reactive({ id: undefined, model: undefined }), { canEdit: false })
+        await flush()
+
+        expect(browse.canEdit).toBe(false)
     })
 })
 
@@ -600,11 +640,14 @@ describe("generated InputSelector — multiple", () => {
         expect(modalButtons.get(1).readonly).toBe(true)
     })
 
-    test("canEdit false shows no edit button, on the chips or the picker", async () => {
+    test("canEdit false opens the chips read-only and offers no new row on the picker", async () => {
+        modalButtons.clear()
         const el = mountMultiple(reactive({ ids: [1], model: [row(1)] }), { canEdit: false })
         await flush()
 
-        expect(el.querySelector(".form-modal-button")).toBeNull()
+        expect(el.querySelectorAll(".form-modal-button")).toHaveLength(1) // the chip's
+        expect(modalButtons.get(1).readonly).toBe(true)
+        expect(modalButtons.has("new")).toBe(false)
     })
 
     test("slots go to the picker", async () => {

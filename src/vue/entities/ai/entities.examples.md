@@ -1168,10 +1168,9 @@ function handleFooter(action: "create" | "browse", q: string | undefined, close:
          pick the next one. Read-only, they are a plain line of chips. -->
     <div v-if="multiple" class="input-selector-multiple" :class="readonly ? 'rg-readonly-value' : 'rg-field rg-field--multi rg-anchor'">
         <span v-for="row in rows" :key="row.$id" class="rg-chip">
-            <FormModalButton v-if="canEdit" :model-value="row" :readonly="readonly" :close-on-save="closeOnSave" class="rg-chip__open">
+            <FormModalButton :model-value="row" :readonly="readonly || !canEdit" :close-on-save="closeOnSave" class="rg-chip__open">
                 <span class="rg-chip__title">{{ row.$title }}</span>
             </FormModalButton>
-            <span v-else class="rg-chip__title">{{ row.$title }}</span>
             <button
                 v-if="!readonly"
                 type="button"
@@ -1202,11 +1201,11 @@ function handleFooter(action: "create" | "browse", q: string | undefined, close:
     <div v-else class="input-selector input-group rg-field text-nowrap">
         <slot name="prepend">
             <FormModalButton
-                v-if="canEdit && (!readonly || item?.id)"
+                v-if="item?.id || (canEdit && !readonly)"
                 ref="formButton"
                 v-model="item"
                 :item-defaults="createDefaults ?? itemDefaults"
-                :readonly="readonly"
+                :readonly="readonly || !canEdit"
                 :close-on-save="closeOnSave"
                 class="btn-outline-secondary rg-field__lead"
                 @save="({ saved }) => handleSelect(saved)"
@@ -1254,6 +1253,7 @@ function handleFooter(action: "create" | "browse", q: string | undefined, close:
                     ref="browseButton"
                     v-model="item"
                     :filter-defaults="filterDefaults"
+                    :can-edit="canEdit"
                     @select="handleSelect"
                     class="btn-outline-info rg-field__action--accent"
                 />
@@ -1289,6 +1289,7 @@ const props = withDefaults(
         // one value is a list of one: a query string with a single id comes back as a scalar
         idsValue?: Array<number | string> | number | string
         readonly?: boolean
+        // false: no "new" button, and a selected row opens read-only — the selection itself stays editable
         canEdit?: boolean
         itemDefaults?: Ref<Record<string, any>> | Record<string, any>
         filterDefaults?: Record<string, any>
@@ -1665,7 +1666,13 @@ function handleSelect(item?: Entity) {
                 @cancel="handleCancel"
                 @submit="handleSubmit"
             >
-                <SelectorSearch v-model="selected" :filter-defaults="searchDefaults" :item-defaults="itemDefaults" :page-size="maxResults" />
+                <SelectorSearch
+                    v-model="selected"
+                    :filter-defaults="searchDefaults"
+                    :item-defaults="itemDefaults"
+                    :can-edit="canEdit"
+                    :page-size="maxResults"
+                />
                 <!-- the footer shows what Select hands back, as a chip that clears it, beside Cancel and Select -->
                 <template #buttons>
                     <div class="d-flex flex-wrap align-items-center gap-2 w-100">
@@ -1714,10 +1721,12 @@ const props = withDefaults(
         modelValue?: Entity
         filterDefaults?: Record<string, any>
         itemDefaults?: Ref<Record<string, any>> | Record<string, any>
+        // false: the search offers no "new" button
+        canEdit?: boolean
         label?: string
         maxResults?: number
     }>(),
-    { maxResults: 5 }
+    { canEdit: true, maxResults: 5 }
 )
 
 const selected = ref<Entity>()
@@ -1803,7 +1812,7 @@ defineExpose({ open })
             <div class="col-12 col-md order-3 order-md-2">
                 <Feedback v-bind="{ feedback }" :hideCloseButton="true" />
             </div>
-            <div class="col-auto order-2 mb-2">
+            <div v-if="canEdit" class="col-auto order-2 mb-2">
                 <FormModalButton
                     :item-defaults="itemDefaults"
                     :close-on-save="true"
@@ -1874,11 +1883,16 @@ import FilterAdv from "../filter/FilterAdv.vue"
 import Filter from "../filter/Filter.vue"
 import List from "./SelectorList.vue"
 
-const props = defineProps<{
-    filterDefaults?: Record<string, any>
-    itemDefaults?: Ref<Record<string, any>> | Record<string, any>
-    pageSize?: number
-}>()
+const props = withDefaults(
+    defineProps<{
+        filterDefaults?: Record<string, any>
+        itemDefaults?: Ref<Record<string, any>> | Record<string, any>
+        // false: no "new" button
+        canEdit?: boolean
+        pageSize?: number
+    }>(),
+    { canEdit: true }
+)
 
 const selected = defineModel<Entity>()
 

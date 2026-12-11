@@ -5,7 +5,7 @@ bullet under **Unreleased** in the same change, and leaves `version` in `package
 the last published release. On publish, the Unreleased block becomes a `## x.y.z — YYYY-MM-DD`
 heading.
 
-## Unreleased
+## 6.7.0 — 2026-12-11
 
 - `_template`: the slice's `SelectorDropdown` emits `select` when the user picks an option, with the chosen row or
   `undefined` for the empty option, as `InputSelector` does, so a filter binds `@select="handleUpdate"` on it. Filling
@@ -95,7 +95,7 @@ heading.
   A form can word a rate limit (`429`) itself; the stock `LoginForm` shows no text of its own for it.
 - `core`, `vue/entities`: the warning for a navigation entry that matches no entity config asks whether the slice's
   plugin is in the `plugins` array of `src/entities/index.ts` before pointing at the key.
-- `core`, `react`: declaration comments on `IConfig.defaultPageSize` (0 or unset is 10 rows, never every row),
+- `core`, `react`: declaration comments on `IConfig.defaultPageSize` (unset is 10 rows, `0` is every row),
   `IEntityService.list` (a positive `pageSize` is clamped to the server's `MaxPageSize` without an error),
   `SaveResult` and React's `FeedbackView.error` (the server's field map, entity-level messages under `""`).
 - `_template`: `scaffold.mjs --shell` prints the shape of `navigation.navbar` in `public/config.json` with its next
@@ -239,6 +239,10 @@ heading.
 - `theme.css`: carries `.entity-list--scroll-x` (horizontal scroll for a list whose rows cannot fit) and the pointer
   cursor on an autocomplete suggestion, so an app that imports `theme.css` without `style.css`, as a React app does,
   has them too. A Vue app's output is unchanged: `style.css` already sets both.
+- Scaffold: Fix: a slice's `InputSelector` with `:can-edit="false"` keeps the button that opens the selected row, and
+  each chip's, and opens it read-only; it hid them, so a reader lost the way to a row's details. It still offers no
+  "new" button, and now its browse modal offers none either: `SelectorModalButton` and `SelectorSearch` take
+  `canEdit` too.
 
 ## 6.6.3 — 2026-11-18
 
