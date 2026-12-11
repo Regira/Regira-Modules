@@ -75,7 +75,7 @@ async addAttachment(itemId: number, file: Blob): Promise<EntityAttachment> {
 
 Attachments marked `_deleted` (and other owned rows) need no override: the base `insert` / `update` leave them
 out of the payload, at every depth, so the API deletes them by omission — see
-[services.md](services.md#entityservicebaset) for `prepareItem` / `processItem`.
+[services.md](services.md#entityservicebase-t) for `prepareItem` / `processItem`.
 
 ## Upload / download UI — file fields
 
