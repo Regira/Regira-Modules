@@ -193,6 +193,9 @@ describe("scaffold.mjs derived paths", () => {
                     select: 1,
                     remove: 1,
                     download: 1,
+                    selected: 1,
+                    createItem: 1,
+                    browseAll: 1,
                 })
             )
             const current = runIn("Receipt", "--no-auth")
@@ -349,6 +352,35 @@ describe("scaffold.mjs --rel", () => {
         expect(runFailing("Stall", "--rel", "Desk", "--no-filter", "--no-filter", "--no-auth")).toContain("directly after the --rel")
         expect(isDir("src", "entities", "stalls")).toBe(false)
     })
+
+    test("--always-visible gives that relation's column no hiding class, and the others keep their position's breakpoint", () => {
+        // a relation that identifies the row (the employee an allocation is for) must not disappear on a phone
+        run("Nurse", "--no-auth")
+        run("Ward", "--no-auth")
+        run("Allocation", "--rel", "Nurse", "--always-visible", "--rel", "Ward", "--no-auth")
+        const view = (file) => readFileSync(app("src", "entities", "allocations", "overview", file), "utf8")
+
+        expect(view("ListItem.vue")).toContain('<div class="col text-truncate">\n            <NurseButton v-if="item.nurse"')
+        expect(view("List.vue")).toContain('<div class="col">{{ $t("nurse") }}</div>')
+        expect(view("ListItem.vue")).toContain('<div class="col d-none d-lg-block text-truncate">\n            <WardButton')
+        expect(view("List.vue")).toContain('<div class="col d-none d-lg-block">{{ $t("ward") }}</div>')
+    })
+
+    test("--always-visible chains with --as and --no-filter, and must come directly after a --rel", () => {
+        run("Assignment", "--rel", "Nurse", "--as", "assignedTo", "--no-filter", "--always-visible", "--no-auth")
+        const listItem = readFileSync(app("src", "entities", "assignments", "overview", "ListItem.vue"), "utf8")
+        expect(listItem).toContain('<div class="col text-truncate">\n            <NurseButton v-if="item.assignedTo"')
+        // the other order: the modifier first, then --as and --no-filter
+        run("Duty", "--rel", "Nurse", "--always-visible", "--as", "assignedTo", "--no-filter", "--no-auth")
+        const duty = (...segments) => readFileSync(app("src", "entities", "duties", ...segments), "utf8")
+        expect(duty("overview", "ListItem.vue")).toContain('<div class="col text-truncate">\n            <NurseButton v-if="item.assignedTo"')
+        expect(duty("filter", "FilterAdv.vue")).not.toContain("Nurse")
+
+        expect(runFailing("Kiosk", "--always-visible", "--rel", "Nurse", "--no-auth")).toContain("directly after the --rel")
+        expect(runFailing("Kiosk", "--owns", "KioskLine", "--always-visible", "--no-auth")).toContain("directly after the --rel")
+        expect(runFailing("Kiosk", "--rel", "Nurse", "--always-visible", "--always-visible", "--no-auth")).toContain("directly after the --rel")
+        expect(isDir("src", "entities", "kiosks")).toBe(false)
+    })
 })
 
 describe("scaffold.mjs stdout", () => {
@@ -448,36 +480,16 @@ describe("scaffold.mjs stdout", () => {
 })
 
 describe("scaffold.mjs owned collections", () => {
-    test("writes the real prepareItem filter — one line per --owns — instead of leaving the TODO marker", () => {
-        // regression: the marker survived into the generated service and the correct line was only PRINTED,
-        // so an app that never read the console silently re-inserted every row the user had removed
+    test("writes no prepareItem override: the service leaves the rows marked _deleted out of a save by itself", () => {
         run("PurchaseOrder", "--owns", "PurchaseOrderLine", "--owns", "PurchaseOrderNote", "--as", "notes", "--no-auth")
-        const service = readFileSync(app("src", "entities", "purchase-orders", "data", "EntityService.ts"), "utf8")
-
-        expect(service).toContain("item.purchaseOrderLines = item.purchaseOrderLines?.filter((x) => !x._deleted)")
-        expect(service).toContain("item.notes = item.notes?.filter((x) => !x._deleted)") // --as renames the key
-        expect(service).not.toContain("TODO (owned collections only)")
-        expect(service).toContain("return super.prepareItem(item)")
-    })
-
-    test("does not coalesce an unloaded owned collection to an empty array", () => {
-        // regression: `|| []` turned "this form never loaded the collection" (undefined) into "delete every
-        // row" — the back-end contract is null = untouched, [] = delete-all, and the failure is silent.
-        run("PurchaseOrder", "--owns", "PurchaseOrderLine", "--no-auth")
-        const filterLines = readFileSync(app("src", "entities", "purchase-orders", "data", "EntityService.ts"), "utf8")
-            .split("\n")
-            .filter((l) => !/^\s*\/\//.test(l) && l.includes("_deleted"))
-
-        expect(filterLines.length).toBeGreaterThan(0)
-        expect(filterLines.some((l) => l.includes("|| []"))).toBe(false)
-    })
-
-    test("strips the marker line entirely when nothing is owned", () => {
         run("Colour", "--no-auth")
-        const service = readFileSync(app("src", "entities", "colours", "data", "EntityService.ts"), "utf8")
+        for (const folder of ["purchase-orders", "colours"]) {
+            const service = readFileSync(app("src", "entities", folder, "data", "EntityService.ts"), "utf8")
 
-        expect(service).not.toContain("TODO")
-        expect(service).toContain("return super.prepareItem(item)")
+            expect(service).not.toContain("prepareItem")
+            expect(service).not.toContain("_deleted")
+            expect(service).not.toContain("TODO")
+        }
     })
 
     test("the owned editor's CSS class is kebab-case, like every other class in the templates", () => {
@@ -503,7 +515,7 @@ describe("scaffold.mjs owned collections", () => {
         expect(overview).not.toContain("@keyup.enter")
     })
 
-    // the generated prepareItem filter reads the field, so the parent model declares it — as --rel declares its own
+    // the owned editor binds the field, so the parent model declares it — as --rel declares its own
     test("declares each owned field on the parent model it scaffolds", () => {
         const out = run("Workshop", "--owns", "WorkshopLine", "--owns", "WorkshopTag", "--as", "tags", "--picker", "Tag", "--no-auth")
         const model = readFileSync(app("src", "entities", "workshops", "data", "Entity.ts"), "utf8")
@@ -610,6 +622,8 @@ describe("scaffold.mjs --no-auth", () => {
             expect(src, `${file} kept the marker comment`).not.toMatch(/no-auth app:/i)
             expect(src, `${file} kept the hook's comment block`).not.toMatch(/token arrives/i)
         }
+        const selectorSearch = readFileSync(app("src", "entities", "kiosks", "selecting", "SelectorSearch.vue"), "utf8")
+        expect(selectorSearch, "SelectorSearch's comment ends mid-sentence").toMatch(/\.\nonMounted\(searchHandler\)/)
     })
 
     test("keeps SelectorDropdown loading on mount without the hook", () => {
@@ -977,6 +991,164 @@ describe("scaffold.mjs --data-only", () => {
             expect(runFailing("Till", "--data-only", ...flags, "--no-auth")).toContain("--data-only scaffolds no views")
         }
         expect(isDir("src", "entities", "tills")).toBe(false)
+    })
+})
+
+describe("scaffold.mjs plugin registration", () => {
+    // every case writes its own src/entities/index.ts, so each gets its own app root
+    const roots = []
+    afterAll(() => roots.forEach((dir) => rmSync(dir, { recursive: true, force: true })))
+    function appRoot({ shell = false, aggregator } = {}) {
+        const root = mkdtempSync(join(tmpdir(), "regira-register-"))
+        roots.push(root)
+        const scaffoldHere = (...args) =>
+            execFileSync(process.execPath, [scaffold, ...args], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] })
+        if (shell) scaffoldHere("--shell", "--no-auth")
+        const index = join(root, "src", "entities", "index.ts")
+        if (aggregator !== undefined) {
+            mkdirSync(dirname(index), { recursive: true })
+            writeFileSync(index, aggregator)
+        }
+        return { run: scaffoldHere, index, read: () => readFileSync(index, "utf8") }
+    }
+    const handBack = /Then register its plugin in src[\\/]entities[\\/]index\.ts/
+
+    test("registers a generated slice in the shell's aggregator: the import and the end of the plugins array", () => {
+        const { run, read } = appRoot({ shell: true })
+
+        const out = run("ShoppingList", "--no-auth")
+        run("Cart", "--data-only", "--no-auth")
+        run("Department", "--modal", "--no-auth")
+
+        expect(out).toMatch(/Registered its plugin in src[\\/]entities[\\/]index\.ts \(shoppingListPlugin/)
+        expect(out).not.toMatch(handBack)
+        const index = read()
+        expect(index).toContain('import { plugin as shoppingListPlugin } from "./shopping-lists"\n')
+        expect(index).toContain('import { plugin as cartPlugin } from "./carts"\n')
+        expect(index).toContain('import { plugin as departmentPlugin } from "./departments"\n')
+        expect(index).toMatch(/^export const plugins: any\[\] = \[shoppingListPlugin, cartPlugin, departmentPlugin\]$/m)
+        // the imports follow the file's own, above the commented worked example
+        expect(index.indexOf("shoppingListPlugin }")).toBeGreaterThan(index.indexOf('from "vue-router"'))
+        expect(index.indexOf("departmentPlugin }")).toBeLessThan(index.indexOf("//   import { plugin as productPlugin }"))
+    })
+
+    test("is idempotent: a run that finds the plugin listed leaves the file unchanged", () => {
+        const { run, read } = appRoot({ shell: true })
+        run("Product", "--no-auth")
+        const once = read()
+
+        const out = run("Product", "--overwrite-slice", "--no-auth")
+
+        expect(read()).toBe(once)
+        expect(out).toContain("already registers its plugin (productPlugin) — left as-is")
+        // one real import: the shell's commented worked example names productPlugin too, and does not count as one
+        expect(once.match(/^import \{ plugin as productPlugin \}/gm)).toHaveLength(1)
+        expect(once).toMatch(/^export const plugins: any\[\] = \[productPlugin\]$/m)
+    })
+
+    test("follows a multi-line array, its trailing commas, CRLF line endings and single quotes", () => {
+        const { run, read } = appRoot({
+            aggregator:
+                "import type { App } from 'vue'\r\n" +
+                "import { plugin as categoryPlugin } from './categories'\r\n" +
+                "\r\n" +
+                "export const plugins = [\r\n" +
+                "    // order matters\r\n" +
+                "    categoryPlugin,\r\n" +
+                "]\r\n",
+        })
+
+        run("Product", "--no-auth")
+
+        expect(read()).toBe(
+            "import type { App } from 'vue'\r\n" +
+                "import { plugin as categoryPlugin } from './categories'\r\n" +
+                "import { plugin as productPlugin } from './products'\r\n" +
+                "\r\n" +
+                "export const plugins = [\r\n" +
+                "    // order matters\r\n" +
+                "    categoryPlugin,\r\n" +
+                "    productPlugin,\r\n" +
+                "]\r\n"
+        )
+    })
+
+    test("names the slice's own binding when another slice's import comes first", () => {
+        const aggregator =
+            'import { plugin as categoryPlugin } from "./categories"\nimport { plugin as productPlugin } from "./products"\nexport const plugins = [categoryPlugin, productPlugin]\n'
+        const { run, read } = appRoot({ aggregator })
+
+        const out = run("Product", "--no-auth")
+
+        expect(out).toContain("already registers its plugin (productPlugin) — left as-is")
+        expect(read()).toBe(aggregator)
+    })
+
+    test("never puts the import inside a block comment", () => {
+        const { run, read } = appRoot({
+            aggregator: 'import type { App } from "vue"\n/*\nimport { plugin as oldPlugin } from "./old"\n*/\nexport const plugins = []\n',
+        })
+
+        run("Product", "--no-auth")
+
+        expect(read()).toBe(
+            'import type { App } from "vue"\nimport { plugin as productPlugin } from "./products"\n/*\nimport { plugin as oldPlugin } from "./old"\n*/\nexport const plugins = [productPlugin]\n'
+        )
+    })
+
+    test("keeps a byte-order mark at the start of the file", () => {
+        const { run, read } = appRoot({ aggregator: '﻿import type { App } from "vue"\nexport const plugins = []\n' })
+
+        run("Product", "--no-auth")
+
+        expect(read()).toBe('﻿import type { App } from "vue"\nimport { plugin as productPlugin } from "./products"\nexport const plugins = [productPlugin]\n')
+    })
+
+    test("writes into the --dir folder's aggregator", () => {
+        const root = appRoot({ aggregator: "export const plugins = []\n" })
+        const modules = join(dirname(dirname(root.index)), "modules", "index.ts")
+        mkdirSync(dirname(modules), { recursive: true })
+        writeFileSync(modules, "export const plugins = []\n")
+
+        root.run("Product", "--dir", "src/modules", "--no-auth")
+
+        expect(readFileSync(modules, "utf8")).toBe('import { plugin as productPlugin } from "./products"\nexport const plugins = [productPlugin]\n')
+        expect(root.read()).toBe("export const plugins = []\n")
+    })
+
+    test("falls back to the printed step, and leaves the file as it is, when it cannot register", () => {
+        const cases = {
+            // no aggregator yet
+            missing: undefined,
+            // no plugins array
+            noArray: "export default { install() {} }\n",
+            // only a commented-out one
+            commented: "// export const plugins = [productPlugin]\nexport default {}\n",
+            // two declarations
+            twice: "export const plugins = []\nconst plugins = []\n",
+            // an array built some other way
+            computed: "export const plugins = [...base, [nested]]\n",
+            // the last entry carries a comment a comma would land behind
+            trailingComment: "export const plugins = [\n    categoryPlugin // first\n]\n",
+            // imported from the slice but not listed
+            unlisted: 'import { plugin as productPlugin } from "./products"\nexport const plugins = []\n',
+            // the same without semicolons, behind another slice's import that IS listed: the import lookup must not
+            // run on from the first import and read its binding
+            unlistedAfterAnother:
+                'import { plugin as categoryPlugin } from "./categories"\nimport { plugin as productPlugin } from "./products"\nexport const plugins = [categoryPlugin]\n',
+            // the identifier is taken
+            taken: 'import productPlugin from "./other"\nexport const plugins = [productPlugin]\n',
+        }
+        for (const [label, aggregator] of Object.entries(cases)) {
+            const { run, index, read } = appRoot({ aggregator })
+
+            const out = run("Product", "--no-auth")
+
+            expect(out, label).toMatch(handBack)
+            expect(out, label).not.toContain("Registered its plugin")
+            if (aggregator === undefined) expect(existsSync(index), label).toBe(false)
+            else expect(read(), label).toBe(aggregator)
+        }
     })
 })
 

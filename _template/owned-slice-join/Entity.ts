@@ -14,7 +14,7 @@ export interface __Child__ {
     id?: number
     __target__Id: number
     __target__?: __Target__ // eager-loaded by the API for the chip label
-    _deleted?: boolean // marked-for-removal — the parent's EntityService.prepareItem drops these before save
+    _deleted?: boolean // marked-for-removal — the parent's service leaves these out of the save
 }
 
 export type Entity = __Child__

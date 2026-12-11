@@ -12,6 +12,8 @@ export type OverviewCoreInput<T extends IEntity, SO extends ISearchObject = ISea
     defaultPageSize?: number
     /** where the controller reports; a feedback of its own when left out */
     feedback?: F
+    /** whether the view is still there; once it is not, a late answer leaves the spinner and `feedback` alone. Always, when left out */
+    active?(): boolean
 }
 export type OverviewCore<T extends IEntity, SO extends ISearchObject = ISearchObject, F extends FeedbackSink = FeedbackState> = {
     searchObject: Box<SO>

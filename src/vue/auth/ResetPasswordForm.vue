@@ -1,10 +1,10 @@
 <template>
     <form class="rg-reset-password-form" @submit.prevent="handleSubmit">
         <div v-if="isSuccess === false" class="mb-3">
-            <div class="bg-danger border rounded text-light p-2">{{ text.failed }}</div>
+            <div class="text-bg-danger border rounded p-2">{{ text.failed }}</div>
         </div>
         <div v-if="isSuccess" class="mb-3">
-            <div class="bg-success border rounded text-light p-2">
+            <div class="text-bg-success border rounded p-2">
                 {{ text.succeeded }}
                 <button type="button" class="btn btn-link p-0 align-baseline" @click="emit('login')">{{ text.signIn }}</button>
             </div>

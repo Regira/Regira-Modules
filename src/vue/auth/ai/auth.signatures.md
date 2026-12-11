@@ -272,6 +272,7 @@ export function useLoginForm(
     signingIn: Ref<boolean>
     isLockedOut: Ref<boolean> // the refusal's isLockedOut; cleared when an attempt starts
     isNotAllowed: Ref<boolean> // the refusal's isNotAllowed: right password, account not confirmed; cleared when an attempt starts
+    failedStatus: Ref<number | undefined> // the refusal's HTTP status (401, 429, …); undefined before a failure, after one without a response, and when an attempt starts
     handleSubmit: () => Promise<void>
     handleForgotPassword: () => void
 }

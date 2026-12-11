@@ -16,6 +16,7 @@ Edits are **bidirectional**: change one layer, update its counterparts in the sa
 | Root `README.md` index | the module set on disk (and vice-versa) |
 | A public signature/behavior in `src/**` | every doc layer that documents it — `…signatures.md` must match the built `dist/**/*.d.ts` (`npm run build`) |
 | A `src/vue/ui` component `_template/ui/manifest.json` lists | its ejectable copy — run `npm run build` in the same change. `_template/**` is committed build output, and the manifest tells apps to import their ejected copy, so a stale one ships the bug the release says it fixed |
+| What a composable or hook over a core controller does | the other layer's docs: `src/vue/<m>/` (`README.md`, `docs/`, `ai/`) ↔ `src/react/README.md` + `src/react/ai/*.md` (§4) |
 | Any user-visible change | `CHANGELOG.md` (bullet under *Unreleased*) + the `package.json` version (§8) |
 
 If a counterpart edit is out of scope, say so explicitly rather than leaving layers inconsistent.
@@ -28,8 +29,10 @@ been authored cleanly, with no record of prior errors or revisions.
 
 - **Core:** `src/{utilities,extensions,treelist,events,io}`, and `src/core` — the framework-free half of the Vue
   modules (entity model and services, http, ioc, formatters, auth service, translations, the error mapping),
-  published as `@regira/modules/core`; the `vue/*` barrels re-export what lives there. **Vue:** `src/vue/{entities,http,ioc,auth,ui,app,lang,formatters,directives,online,debug}` + `src/vue/vue-helper.ts` (code; its docs live in `src/vue/vue-helper/`).
-- Each module: `README.md` (developer docs) + `ai/` = `<m>.instructions.md`, `<m>.signatures.md`, `<m>.examples.md`, `module.json`, and optionally `<m>.card.md` (the hand-authored index card the MCP serves via `get_package_card`; entities and auth ship one). Entities adds `namespaces.md`, `patterns.md`, `setup.md`, `template.md`, `shell.template.md`, `attachments.template.md`, `advanced.example.md`, `blueprints.md`, a `docs/` folder, and `vue-entities-agent.md` at the module root —
+  published as `@regira/modules/core`; the `vue/*` barrels re-export what lives there. **React (experimental):**
+  `src/react` — hooks over the same core controllers, the app-wide `createRegira` / `RegiraProvider` and the React
+  Router glue, published as `@regira/modules/react`; it imports no Vue, and has no UI kit. **Vue:** `src/vue/{entities,http,ioc,auth,ui,app,lang,formatters,directives,online,debug}` + `src/vue/vue-helper.ts` (code; its docs live in `src/vue/vue-helper/`).
+- Each module: `README.md` (developer docs) + `ai/` = `<m>.instructions.md`, `<m>.signatures.md`, `<m>.examples.md`, `module.json`, and optionally `<m>.card.md` (the hand-authored index card the MCP serves via `get_package_card`; entities, auth and react ship one). Entities adds `namespaces.md`, `patterns.md`, `setup.md`, `template.md`, `shell.template.md`, `attachments.template.md`, `filemanager.template.md`, `advanced.example.md`, `blueprints.md`, a `docs/` folder, and `vue-entities-agent.md` at the module root —
 a Claude Code sub-agent definition, deliberately outside `ai/` because that folder is the MCP's knowledge
 base and this is tooling. Nothing here loads it: it is in neither `package.json` `files` nor a
 `.claude/agents/` folder, so an app that wants the persona copies the file into its own `.claude/agents/`.
@@ -61,15 +64,23 @@ before VitePress, so they pick up module doc edits without a separate step.
   run `npm run format` before finishing.
 - **`src/core` imports no framework** — not `vue`, `@vue/*`, `vue-router`, `pinia` or React, not even as a type,
   and no `declare module "@vue/runtime-core"`: an app without Vue compiles against its declarations.
-  `src/vue/**` imports framework-free code from `src/core` directly. Two tests guard this:
-  `__tests__/packaging/boundaries.test.js` (every source file under `src/core`, and what each built entry reaches)
+  `src/vue/**` and `src/react/**` import framework-free code from `src/core` directly, and `src/react` imports no
+  Vue. Two tests guard this: `__tests__/packaging/boundaries.test.js` (every source file under `src/core` and
+  `src/react`, and what each built entry reaches)
   and `__tests__/packaging/exports.test.js` (every entry's runtime and declared exports, snapshotted — an existing
   entry's snapshot changes only when its public API is meant to).
-- **A composable whose logic lives in `src/core` is a thin wrapper** over a core controller (`createSearchView`,
-  `createPoolHandler`, …) that keeps its state in boxes the composable passes as `ref`s. Its behaviour is tested once,
-  as a shared scenario in `__tests__/contract/` that runs on a core and a Vue driver — add a behaviour test there, not
-  under `__tests__/vue`. Whether a Vue view reacts (the composable's refs, `computed`, `reactive()`) is Vue's own and
-  is tested under `__tests__/vue`; the README in `__tests__/contract/` says which tests belong where.
+- **A change reaches both layers.** Logic that Vue and React both need — a fix, a feature, a new rule — goes into
+  `src/core`, and the Vue composable and the React hook over it pick it up in the same change, with a shared scenario
+  in `__tests__/contract/` (below). Never put such logic in a composable or a hook alone. Only what one layer has by
+  design stays in it: the Vue-only parts are listed under *What only the Vue modules have* in `src/react/README.md`,
+  and a new one is added there.
+- **A composable or hook whose logic lives in `src/core` is a thin wrapper** over a core controller
+  (`createSearchView`, `createPoolHandler`, …) that keeps its state in boxes its layer passes: `ref`s for a Vue
+  composable, a notifying box for a React hook. Its behaviour is tested once, as a shared scenario in
+  `__tests__/contract/` that runs on a core, a Vue and a React driver — add a behaviour test there, not under
+  `__tests__/vue` or `__tests__/react`. Whether a view re-renders is its framework's own: Vue's is tested under
+  `__tests__/vue` (the composable's refs, `computed`, `reactive()`), React's under `__tests__/react` (StrictMode,
+  which components re-render, unmounting); the README in `__tests__/contract/` says which tests belong where.
 - **Cross-module links in `ai/*.md` stay source-tree relative** — `](../../http/ai/http.instructions.md)`.
   They are read two ways, and this form serves the one that has a file system: a contributor browsing
   the repo. Over the MCP an agent gets the text without a tree to resolve against, so the path is inert
@@ -85,15 +96,9 @@ before VitePress, so they pick up module doc edits without a separate step.
 
 ## 5. Adding/renaming/removing a module
 
-Update together: `src/<path>/README.md` + `ai/` set (incl. `module.json`), the root `README.md` index,
-`package.json` `exports`, and the `MODULES` array in `docs/sync-modules.mjs` (§7) — that list is
-hand-maintained, and the sync skips an unknown module with a warning instead of failing, so a module
-left out of it is simply absent from the published site with a green build.
-
-The `src/bootstrap/ai/` meta package (front-end consumer bootstrap) is the exception: update its `ai/` set
-only. It is served by the MCP (§6), has **no `package.json` `exports` entry** (not a runtime subpath), and
-is **not** listed in the developer `README.md` (which stays purely developer-facing — agent docs and
-developer docs never cross-reference).
+Read [CONTRIBUTING.md § Adding, renaming or removing a module](CONTRIBUTING.md#adding-renaming-or-removing-a-module)
+first. Several hand-kept lists change together, and missing one fails nothing: the docs sync skips an unknown
+module with a warning, and the build stays green.
 
 ## 6. MCP
 
@@ -105,18 +110,10 @@ degrades what every agent sees — hence §1.
 ## 7. Docs site (developer-facing)
 
 `https://regira.github.io/Regira-Modules/` — the VitePress site in `docs/`, the developer counterpart to
-the MCP's agent guides. `.github/workflows/deploy-docs.yml` rebuilds and deploys it on every push to
-`main` touching `docs/**` or `src/**`, so a module doc edit publishes itself; there is no release step.
-
-`docs/sync-modules.mjs` runs before every build and copies each module's **`README.md` + `docs/*.md`**
-from `src/` into `docs/reference/<id>/`, rewriting relative links to the site's flat routes and writing
-`.vitepress/sidebar.json`. Nothing is duplicated in git — the canonical markdown stays in `src/**`, and
-`reference/` plus `sidebar.json` are `.gitignore`d. Two consequences worth holding on to:
-
-- **A stale `docs/reference/` on disk is a local build artifact, not drift.** Re-run the sync rather than
-  reconciling it by hand, and never edit a file under `reference/` — the next build overwrites it.
-- The site sets `ignoreDeadLinks`, because module docs legitimately link to source files that have no
-  published page. A broken link therefore **will not** fail the build; check links in `src/**` yourself.
+the MCP's agent guides. `.github/workflows/deploy-docs.yml` deploys it on every push to `main` touching
+`docs/**` or `src/**`, so a module doc edit publishes itself; there is no release step. A broken link
+**does not** fail its build: check links in `src/**` yourself. How the build copies the module docs into the
+generated `docs/reference/` (§2): [CONTRIBUTING.md § Docs site](CONTRIBUTING.md#docs-site).
 
 ## 8. Versioning & releases
 
@@ -132,15 +129,51 @@ Published npm versions are **immutable** — never reuse or overwrite one.
   release, and the version is what tells it there is something new to ingest. Skipping the bump on a
   doc-only change leaves every agent on the previous text.
 - **Record every user-visible change in [CHANGELOG.md](CHANGELOG.md) in the same change**: one
-  bullet under `## Unreleased`. On release, the Unreleased block becomes a `## x.y.z — YYYY-MM-DD`
-  heading.
-- Publishing runs via `.github/workflows/publish-npm.yml` (version tag or manual dispatch). It
-  refuses to publish when the tag and `package.json` disagree, the version already exists on npm,
-  or the changelog lacks the release heading.
+  bullet under `## Unreleased`, prefixed with the area it touches (`` `react`: ``, `` `vue/entities`: ``,
+  `` `_template`: ``, `Guides — **auth:**`).
+- **On release, the Unreleased block becomes a `## x.y.z — YYYY-MM-DD` heading and is consolidated**, because
+  it is the release's notes. These sections, in this order, each left out when empty:
+  - `### ⚠️ Upgrade notes`: every change that can break an existing app or that the app has to act on, one
+    bullet each, saying what the app sees and what to do. Such a change appears here only.
+  - `### New` and `### Fixes`: one bullet per change, the headline feature first. A change's guide and doc
+    edits fold into its bullet.
+  - `### Guides`: one bullet per module for the guide-only changes, listing the topics.
+
+  A bullet says what changes for the app, not how it is built or tested. An internal change with no visible
+  effect gets no bullet.
+- Publishing runs via `.github/workflows/publish-npm.yml`, from a version tag: pushing it starts the
+  run, and a manual dispatch has to be started from it. It refuses to publish when the run is not on a
+  `v*` tag, the tag and `package.json` disagree, the tagged commit is not on `main`, the version already
+  exists on npm, or the changelog lacks the dated release heading.
 
 Release/deploy mechanics for the wider Regira toolchain live outside this repository.
 
-## 9. Code Reviews
+## 9. Scope of a fix or an improvement, and reviews
+
+For working out a fix or improvement from a report, and for reviewing a change. A report usually comes from
+an app built on Regira: the app is the evidence, not the yardstick.
+
+**Regira owns the behaviour; the app owns its look and its decisions:** its design system, its own
+components (a toast host, a wizard), its routes, flows and policy. The views, layout, shell and entity
+navigation are default implementations it may replace (`src/vue/ui/ai/ui.customize.md`). An app that
+restyles, recomposes or replaces a default is the design working. Only an app that has to patch around the
+library is a finding.
+
+Ask in order and stop at the first yes:
+
+1. **A defect in what ships** (code, a guide or example, a template or its ejectable copy, the scaffolder's
+   output)? Fix it, in `src/core` when both layers need it (§4).
+2. **Does the app go around the library for lack of a seam** (`!important` over a kit rule, an ejected
+   component changed for its behaviour, an interceptor that recovers what the library drops, a copied file)?
+   Add the smallest seam: an opt-in prop, option or slot, every default unchanged.
+3. **A look, a policy or a new capability?** It stays in the app. A README recipe if apps keep rebuilding it;
+   a new component or module is a proposal under `proposals/`, for the owner.
+4. **Would it change a default or a documented answer?** Not before the next major. A security fix may change
+   behaviour in a patch; its changelog bullet says what an app sees change.
+
+What a TypeScript or Vue developer would know or look up is not a finding, unless a guide or a default points
+the wrong way. A review asks the same of the diff (which of the four, and does it stay that size?) before
+§4, §1 and §8.
 
 When writing a report, present it as a single markdown block or give the user a link that he can open.
 The content of the report should always be (temporarily) accessible to the user.

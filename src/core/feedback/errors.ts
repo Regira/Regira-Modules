@@ -148,9 +148,14 @@ let defaultTranslator: ErrorTranslator | undefined
 let customTranslator: ErrorTranslator | undefined
 const errorTranslator: ErrorTranslator = (message, args) => (customTranslator ?? defaultTranslator)?.(message, args)
 
-/** Registers the translator {@link setErrorTranslator}`(undefined)` restores — called by a framework layer, once. */
-export function setDefaultErrorTranslator(translator: ErrorTranslator | undefined): void {
+/**
+ * Registers the translator {@link setErrorTranslator}`(undefined)` restores — called by a framework layer — and returns
+ * the one it replaces, for a layer that hands the default back when its app goes.
+ */
+export function setDefaultErrorTranslator(translator: ErrorTranslator | undefined): ErrorTranslator | undefined {
+    const previous = defaultTranslator
     defaultTranslator = translator
+    return previous
 }
 
 /**

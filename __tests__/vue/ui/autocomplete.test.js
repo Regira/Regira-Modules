@@ -3,6 +3,10 @@ import { createApp, defineComponent, h, nextTick } from "vue"
 import { useAutocomplete } from "../../../src/vue/ui/autocomplete/autocomplete"
 import Autocomplete from "../../../src/vue/ui/autocomplete/Autocomplete.vue"
 
+// What the Vue layer does with the DOM: the anchor, the measuring, the scroll containers, following the control, the
+// teleport, the ARIA wiring and the id sequence. The behaviour every layer shares is __tests__/contract/autocomplete.test.js,
+// and the geometry from numbers alone __tests__/core/autocomplete-placement.test.js.
+
 // jsdom has no layout engine: getBoundingClientRect is stubbed with the numbers measured live in the browser
 // (control 232px, input 151px, row height 38px). The panel is `position: fixed`, so every expected offset
 // below is in viewport coordinates.
@@ -146,18 +150,32 @@ describe("autocomplete result panel sizing", () => {
         expect(style.top).toBe("38px") // the control's bottom edge
     })
 
-    test("clamps its own width so the panel cannot become a new source of page overflow", async () => {
-        const { style } = await styleFor()
-
-        // 1024 viewport − control at x=0 − the 8px gutter
-        expect(style.maxWidth).toBe("min(90vw, 32rem, 1016px)")
-    })
-
     test("falls back to the input's own box when the input sits in no .input-group", async () => {
         const { style } = await styleFor({ wrapInInputGroup: false })
 
         expect(style.minWidth).toBe("151px")
         expect(style.left).toBe("81px") // the input's own left edge in the viewport
+    })
+
+    test("aligns to an .rg-anchor around the .input-group: a multi-value field's whole box", async () => {
+        // the add-field of a multi-value control is an .input-group inside the field that also holds the chips; the
+        // panel belongs under that whole field, not under the add-field squeezed in after the last chip
+        const { get } = mountComposable()
+        const input = stubControl({ controlLeft: 300, controlWidth: 150 })
+        const group = input.parentElement
+        const field = document.createElement("div")
+        field.className = "rg-field rg-field--multi rg-anchor"
+        field.getBoundingClientRect = () => rect(40, 500, 10)
+        group.replaceWith(field)
+        field.appendChild(group)
+        get().inputEl.value = input
+        await nextTick()
+        await nextTick()
+
+        const style = get().resultStyle.value
+        expect(style.minWidth).toBe("500px")
+        expect(style.left).toBe("40px")
+        expect(style.top).toBe("48px") // the field's bottom edge: 10 + 38
     })
 
     test("visibility follows the open state", async () => {
@@ -171,29 +189,6 @@ describe("autocomplete result panel sizing", () => {
 })
 
 describe("autocomplete result panel right-edge guard", () => {
-    test("caps the panel at the room left beside a control near the right edge", async () => {
-        // 360px phone, a 232px control starting at x=120 — max-content would otherwise run off the screen
-        setViewportWidth(360)
-        const { style } = await styleFor({ controlLeft: 120 })
-
-        expect(style.left).toBe("120px") // still left-aligned: the control's own width fits
-        expect(style.right).toBe("auto")
-        expect(style.maxWidth).toBe("min(90vw, 32rem, 232px)") // 360 − 120 − 8
-        // the widest the panel can render still ends inside the viewport
-        expect(120 + 232).toBeLessThanOrEqual(360)
-    })
-
-    test("flips to right-alignment when even the control's width cannot fit to the right", async () => {
-        // a 140px control flush against the right gutter: left-aligned it would spill, so it opens leftwards
-        setViewportWidth(360)
-        const { style } = await styleFor({ controlWidth: 140, controlLeft: 215 })
-
-        expect(style.left).toBe("auto")
-        expect(style.right).toBe("5px") // on the control's right edge: 360 − 355
-        expect(style.maxWidth).toBe("min(90vw, 32rem, 347px)") // 355 (control right) − 8
-        expect(style.minWidth).toBe("140px") // the "never narrower than its control" floor is untouched
-    })
-
     test("a flipped panel without an .input-group lands on the input's own right edge", async () => {
         setViewportWidth(360)
         const { style } = await styleFor({ wrapInInputGroup: false, controlWidth: 300, controlLeft: 125 })
@@ -201,37 +196,9 @@ describe("autocomplete result panel right-edge guard", () => {
         expect(style.left).toBe("auto")
         expect(style.right).toBe("3px") // 360 − (125 + input offset 81 + width 151)
     })
-
-    test("places the CLOSED panel too, and fixed, so it never extends the page's scroll area", async () => {
-        // the panel is visibility:hidden rather than display:none; fixed positioning keeps a closed one out of
-        // the document's scrollable overflow, and the placement is ready the moment it opens
-        setViewportWidth(360)
-        const { style } = await styleFor({ controlWidth: 140, controlLeft: 215 })
-
-        expect(style.visibility).toBe("hidden")
-        expect(style.position).toBe("fixed")
-        expect(style.left).toBe("auto")
-        expect(style.maxWidth).toBe("min(90vw, 32rem, 347px)")
-    })
-
-    test("leaves the clamp off entirely when there is no window to measure", async () => {
-        setViewportWidth(0) // stands in for a non-DOM render: nothing to guard against
-        const { style } = await styleFor()
-
-        expect(style.maxWidth).toBe("min(90vw, 32rem)")
-        expect(style.left).toBe("0px")
-    })
 })
 
 describe("autocomplete result panel bottom-edge guard", () => {
-    test("keeps the results below the control when they fit there", async () => {
-        const { style } = await styleFor({ panel: { height: 208 } })
-
-        expect(style.top).toBe("38px")
-        expect(style.bottom).toBe("auto")
-        expect(style.maxHeight).toBe("min(var(--rg-dropdown-max-height, 13rem), 722px)") // 768 − 38 − 8
-    })
-
     test("flips above the control when the results would fall off the bottom", async () => {
         // an autocomplete near the foot of a modal rendered its results off screen
         const { style } = await styleFor({ controlTop: 700, panel: { height: 208 } })
@@ -239,20 +206,6 @@ describe("autocomplete result panel bottom-edge guard", () => {
         expect(style.top).toBe("auto")
         expect(style.bottom).toBe("68px") // the panel's bottom edge on the control's top edge: 768 − 700
         expect(style.maxHeight).toBe("min(var(--rg-dropdown-max-height, 13rem), 692px)") // 700 − 8
-    })
-
-    test("a flipped panel without an .input-group sits on the input's own top edge", async () => {
-        const { style } = await styleFor({ wrapInInputGroup: false, controlTop: 700, inputOffsetTop: 20, panel: { height: 208 } })
-
-        expect(style.bottom).toBe("48px") // 768 − (700 + 20)
-    })
-
-    test("stays below and scrolls when below is cramped but still the roomier side", async () => {
-        setViewportHeight(200)
-        const { style } = await styleFor({ controlTop: 40, panel: { height: 208 } })
-
-        expect(style.top).toBe("78px")
-        expect(style.maxHeight).toBe("min(var(--rg-dropdown-max-height, 13rem), 114px)") // 200 − 78 − 8
     })
 
     test("a panel already limited below still discovers the roomier side above it", async () => {
@@ -267,19 +220,6 @@ describe("autocomplete result panel bottom-edge guard", () => {
         const { style } = await styleFor({ controlTop: 699.78, panel: { height: 300, limit: 22 } })
 
         expect(style.top).toBe("auto")
-    })
-
-    test("leaves a panel that genuinely fits that cramped room below", async () => {
-        const { style } = await styleFor({ controlTop: 700, panel: { height: 22 } })
-
-        expect(style.top).toBe("738px")
-        expect(style.bottom).toBe("auto")
-    })
-
-    test("a panel that wants exactly the room below stays there", async () => {
-        const { style } = await styleFor({ controlTop: 522, panel: { height: 200 } }) // 768 − 560 − 8
-
-        expect(style.top).toBe("560px")
     })
 
     test("measuring leaves the panel's own limit in place", async () => {
@@ -349,14 +289,6 @@ describe("autocomplete result panel bottom-edge guard", () => {
         await settle()
 
         expect(panel.style.bottom).toBe("auto")
-    })
-
-    test("leaves the vertical guard off entirely when there is no window to measure", async () => {
-        setViewportHeight(0) // stands in for a non-DOM render: nothing to guard against
-        const { style } = await styleFor({ controlTop: 700, panel: { height: 208 } })
-
-        expect(style.top).toBe("738px")
-        expect(style.maxHeight).toBeUndefined()
     })
 })
 
@@ -484,16 +416,100 @@ describe("Autocomplete component", () => {
         expect(options[1].getAttribute("aria-selected")).toBe("false")
     })
 
-    test("the arrow keys select as they move", async () => {
-        const selected = []
-        const { input, ac } = await mountAtRoom({ count: 3, below: 300, onSelect: (x) => selected.push(x) })
-        await ac.search("")
+    test("hands a custom result the highlighted parts, and renders a footer that can close the panel", async () => {
+        const host = document.createElement("div")
+        document.body.appendChild(host)
+        const exposed = {}
+        const seen = []
+        createApp({
+            render: () =>
+                h(
+                    Autocomplete,
+                    { data: ["Alpha", "Albert", "beta"], debounceTime: 0, ref: (r) => (exposed.ac = r) },
+                    {
+                        default: ({ item, parts }) => {
+                            seen.push({ item, parts })
+                            return h("span", { class: "custom" }, item)
+                        },
+                        footer: ({ q, items, close }) =>
+                            h("button", { class: "create", onClick: close }, `Create "${q}" (${items?.length ?? 0})`),
+                    }
+                ),
+        })
+            .directive("clickOutside", {})
+            .mount(host)
+        await nextTick()
+        const input = host.querySelector("input")
+        const panel = document.getElementById(input.getAttribute("aria-controls")).closest(".autocomplete-items")
+
+        input.value = "al"
+        input.dispatchEvent(new Event("input"))
         await settle()
 
-        await press(input, "ArrowDown")
-        await press(input, "ArrowDown")
+        expect(panel.querySelectorAll(".custom")).toHaveLength(2)
+        expect(seen.at(-1).parts).toEqual([
+            { text: "Al", match: true },
+            { text: "bert", match: false },
+        ])
+        const create = panel.querySelector(".rg-autocomplete__footer > .create")
+        expect(create.textContent).toBe('Create "al" (2)')
 
-        expect(selected).toEqual(["item 0", "item 1"])
+        create.click()
+        await nextTick()
+        expect(input.getAttribute("aria-expanded")).toBe("false")
+    })
+
+    test("the keyboard reaches the footer and comes back to the input without searching again", async () => {
+        const host = document.createElement("div")
+        document.body.appendChild(host)
+        const search = vi.fn(async (term) => ["Alpha", "Albert"].filter((x) => x.toLowerCase().startsWith((term ?? "").toLowerCase())))
+        createApp({
+            render: () =>
+                h(Autocomplete, { search, debounceTime: 0 }, { footer: () => [h("button", { class: "create" }, "Create"), h("button", { class: "browse" }, "Browse")] }),
+        })
+            .directive("clickOutside", {})
+            .mount(host)
+        await nextTick()
+        const input = host.querySelector("input")
+        const panel = document.getElementById(input.getAttribute("aria-controls")).closest(".autocomplete-items")
+        const key = (el, key) => el.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }))
+
+        input.focus()
+        await settle()
+        const searches = search.mock.calls.length
+        expect(input.getAttribute("aria-expanded")).toBe("true")
+
+        ;["ArrowDown", "ArrowDown", "ArrowDown"].forEach((k) => key(input, k))
+        await nextTick()
+        expect(document.activeElement).toBe(panel.querySelector(".create"))
+
+        key(document.activeElement, "ArrowRight")
+        expect(document.activeElement).toBe(panel.querySelector(".browse"))
+
+        key(document.activeElement, "ArrowUp")
+        await settle()
+        expect(document.activeElement).toBe(input)
+        expect(input.getAttribute("aria-expanded")).toBe("true")
+        expect(search.mock.calls.length).toBe(searches)
+
+        key(input, "ArrowDown")
+        key(document.activeElement, "Escape")
+        await settle()
+        expect(document.activeElement).toBe(input)
+        expect(input.getAttribute("aria-expanded")).toBe("false")
+        expect(search.mock.calls.length).toBe(searches)
+    })
+
+    test("renders no footer row without a footer slot", async () => {
+        const host = document.createElement("div")
+        document.body.appendChild(host)
+        createApp({ render: () => h(Autocomplete, { data: ["alpha"] }) })
+            .directive("clickOutside", {})
+            .mount(host)
+        await nextTick()
+        const panel = document.getElementById(host.querySelector("input").getAttribute("aria-controls")).closest(".autocomplete-items")
+
+        expect(panel.querySelector(".rg-autocomplete__footer")).toBeNull()
     })
 
     test("Escape closes the panel and leaves the next Escape to a surrounding modal", async () => {
@@ -514,125 +530,6 @@ describe("Autocomplete component", () => {
         document.removeEventListener("keydown", reachedModal)
 
         expect(reachedModal).toHaveBeenCalledTimes(1)
-    })
-
-    test("Escape clears text that selected nothing", async () => {
-        const { get } = mountComposable({ data: ["item"], debounceTime: 0 })
-        get().q.value = "it"
-        get().handleSearch()
-        await settle()
-
-        get().handleEscape(new KeyboardEvent("keydown"))
-
-        expect(get().q.value).toBe("")
-    })
-
-    test("Escape keeps the text of the selection", async () => {
-        const emitted = []
-        const { get } = mountComposable({ data: ["item 0"], debounceTime: 0, modelValue: "item 0" }, (e, v) => emitted.push([e, v]))
-        get().handleSearch()
-        await settle()
-
-        get().handleEscape(new KeyboardEvent("keydown"))
-
-        expect(get().q.value).toBe("item 0")
-        expect(emitted.filter(([e]) => e == "select")).toEqual([])
-    })
-
-    test("Escape on a closed panel leaves the text and the key alone", async () => {
-        const { get } = mountComposable({ data: ["item"], debounceTime: 0 })
-        get().q.value = "it"
-        const key = new KeyboardEvent("keydown", { cancelable: true })
-
-        get().handleEscape(key)
-
-        expect(get().q.value).toBe("it")
-        expect(key.defaultPrevented).toBe(false)
-    })
-
-    test("Escape keeps its default action from a native dialog around the control", async () => {
-        const { get } = mountComposable({ data: ["item"], debounceTime: 0 })
-        get().handleSearch()
-        await settle()
-        const key = new KeyboardEvent("keydown", { cancelable: true })
-
-        get().handleEscape(key)
-
-        expect(key.defaultPrevented).toBe(true)
-    })
-
-    test("Escape drops the pending close of every click outside", async () => {
-        const emitted = []
-        const { get } = mountComposable({ data: ["alpha"], debounceTime: 0, autoSelect: true }, (e, v) => emitted.push([e, v]))
-        get().handleSearch()
-        await settle()
-        get().closeGently()
-        get().closeGently()
-
-        get().handleEscape(new KeyboardEvent("keydown"))
-        get().q.value = "typed next"
-        get().openResults()
-        await new Promise((resolve) => setTimeout(resolve, 300))
-
-        expect(emitted.filter(([e]) => e == "select")).toEqual([])
-        expect(get().q.value).toBe("typed next")
-        expect(get().isOpen.value).toBe(true)
-    })
-
-    test("a click outside still closes the panel after its delay", async () => {
-        const { get } = mountComposable({ data: ["alpha"], debounceTime: 0 })
-        get().handleSearch()
-        await settle()
-
-        get().closeGently()
-        await new Promise((resolve) => setTimeout(resolve, 300))
-
-        expect(get().isOpen.value).toBe(false)
-    })
-
-    test("an arrow key after Escape searches and opens, selecting nothing", async () => {
-        const emitted = []
-        const { get } = mountComposable({ data: ["alpha", "beta"], debounceTime: 0 }, (e, v) => emitted.push([e, v]))
-        get().q.value = "al"
-        get().handleSearch()
-        await settle()
-        get().handleEscape(new KeyboardEvent("keydown"))
-
-        get().moveSelection(1)
-        await settle()
-
-        expect(emitted.filter(([e]) => e == "select")).toEqual([])
-        expect(get().isOpen.value).toBe(true)
-    })
-
-    test("an arrow key on a closed panel moves on from a selection", async () => {
-        const emitted = []
-        const { get } = mountComposable({ data: ["item 0", "item 0 b"], debounceTime: 0, modelValue: "item 0" }, (e, v) => emitted.push([e, v]))
-        get().handleSearch()
-        await settle()
-        get().closeResults()
-
-        get().moveSelection(1)
-
-        expect(emitted.filter(([e]) => e == "select")).toEqual([["select", "item 0 b"]])
-        expect(get().isOpen.value).toBe(false)
-    })
-
-    test("Enter with nothing to select closes the panel", async () => {
-        const { get } = mountComposable({ data: ["item"], debounceTime: 0 })
-        get().handleSearch()
-        await settle()
-
-        get().handleSelect(undefined, -1)
-
-        expect(get().isOpen.value).toBe(false)
-    })
-
-    test("an arrow key while the results load does nothing", async () => {
-        const { get } = mountComposable({ data: ["a"], debounceTime: 0 })
-        get().handleSearch()
-
-        expect(() => get().moveSelection(1)).not.toThrow()
     })
 
     test("the arrow keys scroll the panel to the row they reach", async () => {
@@ -687,109 +584,6 @@ describe("Autocomplete component", () => {
             await settle()
 
             expect(selected).toEqual(["item 2"])
-        })
-
-        test("Enter selects the highlighted result over a value already selected", async () => {
-            const { input, ac, selected } = await mountConfirming({ modelValue: "item 0" })
-            await ac.search("")
-            await settle()
-
-            await press(input, "ArrowDown")
-            await press(input, "Enter")
-
-            expect(selected).toEqual(["item 1"])
-        })
-
-        test("Enter on a closed panel ignores a highlight left behind", async () => {
-            const emitted = []
-            // the search runs on the selected row's text, so a second row has to match it
-            const { get } = mountComposable({ data: ["item 0", "item 0 b"], debounceTime: 0, confirmSelection: true, modelValue: "item 0" }, (e, v) =>
-                emitted.push([e, v])
-            )
-            get().handleSearch()
-            await settle()
-            get().moveSelection(1)
-            expect(get().selectedIndex.value).toBe(1)
-            get().closeResults()
-
-            get().handleSelect("item 0", 1) // what the input's Enter does
-
-            expect(emitted.filter(([e]) => e == "select")).toEqual([])
-        })
-
-        test("Enter on a closed panel ignores a highlighted row a skin passes", async () => {
-            const emitted = []
-            const { get } = mountComposable({ data: ["item 0", "item 1"], debounceTime: 0, confirmSelection: true }, (e, v) => emitted.push([e, v]))
-            get().handleSearch()
-            await settle()
-            get().moveSelection(1)
-            get().closeResults()
-
-            get().handleSelect(get().items.value[get().selectedIndex.value], get().selectedIndex.value)
-
-            expect(emitted.filter(([e]) => e == "select")).toEqual([])
-        })
-
-        test("a click takes its own row, whatever index the skin's order gives it", async () => {
-            const emitted = []
-            const { get } = mountComposable({ data: ["item 0", "item 1"], debounceTime: 0, confirmSelection: true }, (e, v) => emitted.push([e, v]))
-            get().handleSearch()
-            await settle()
-
-            get().handleSelect("item 1", 0)
-
-            expect(emitted.filter(([e]) => e == "select")).toEqual([["select", "item 1"]])
-        })
-
-        test("Enter takes the highlight over the current selection", async () => {
-            const emitted = []
-            const { get } = mountComposable({ data: ["item 0", "item 0 b"], debounceTime: 0, confirmSelection: true, modelValue: "item 0" }, (e, v) =>
-                emitted.push([e, v])
-            )
-            get().handleSearch()
-            await settle()
-            get().moveSelection(1)
-
-            get().handleSelect(get().selectedItem.value, get().selectedIndex.value)
-
-            expect(emitted.filter(([e]) => e == "select").at(-1)).toEqual(["select", "item 0 b"])
-        })
-
-        test("Enter on an emptied input selects no row with a blank title", async () => {
-            const emitted = []
-            const { get } = mountComposable({ data: ["", "item"], debounceTime: 0, confirmSelection: true }, (e, v) => emitted.push([e, v]))
-            get().handleSearch()
-            await settle()
-
-            get().handleSelect(undefined, -1)
-
-            expect(emitted.filter(([e]) => e == "select")).toEqual([])
-            expect(get().isOpen.value).toBe(true)
-        })
-
-        test("Enter without a highlight selects nothing", async () => {
-            const { input, ac, selected } = await mountConfirming()
-            await ac.search("")
-            await settle()
-
-            await press(input, "Enter")
-
-            expect(selected).toEqual([])
-        })
-
-        test("an arrow key on a closed panel opens it instead of highlighting a row nobody sees", async () => {
-            const { input, selected } = await mountConfirming()
-            expect(input.getAttribute("aria-expanded")).toBe("false")
-
-            await press(input, "ArrowDown")
-            await settle()
-
-            expect(input.getAttribute("aria-expanded")).toBe("true")
-            expect(input.getAttribute("aria-activedescendant")).toBeNull()
-
-            await press(input, "Enter")
-
-            expect(selected).toEqual([])
         })
     })
 

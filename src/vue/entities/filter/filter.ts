@@ -1,6 +1,7 @@
 import { computed, type Ref, type ComputedRef } from "vue"
 import type { ISearchObject } from "../../../core/entities/abstractions/ISearchObject"
-import { DefaultSearchObject } from "../../../core/entities/abstractions/SearchObjectBase"
+import type { DefaultSearchObject } from "../../../core/entities/abstractions/SearchObjectBase"
+import { createFilter, type FilterEvent } from "../../../core/entities/filter/filter"
 
 export interface FilterEmits<SO extends ISearchObject = ISearchObject> {
     (e: "update:modelValue", args: SO): void
@@ -22,41 +23,19 @@ export interface FilterOut {
 }
 
 export function useFilter<SO extends ISearchObject = DefaultSearchObject>({ searchObject, emit, Constructor }: FilterIn<SO>): FilterOut {
-    const handleUpdate = () => {
-        emit("update:modelValue", { ...searchObject.value })
-    }
-    const handleFilter = () => {
-        emit("filter", searchObject.value)
-    }
-
-    const filterIsActive = computed<boolean | undefined>(() => {
-        const defaultItem = Constructor ? new Constructor() : new DefaultSearchObject()
-        const defaultKeys = Object.keys(defaultItem)
-        const activeKeys = Object.entries(searchObject.value || {})
-            .filter(([, value]) => value != null && !(Array.isArray(value) && !value.length))
-            .map(([key]) => key)
-        return defaultKeys.some((dk) => activeKeys.some((ak) => dk == ak))
+    // the events and what makes a filter active are the core's; the search object is read through the ref when a handler runs
+    const filter = createFilter<SO>({
+        searchObject: () => searchObject.value,
+        emit: (...event: FilterEvent<SO>) => (emit as (...args: unknown[]) => void)(...event),
+        Constructor,
     })
 
     return {
-        filterIsActive,
-        handleToggle: () => emit("toggle-adv"),
-        handleFilter,
-        handleUpdate: () => {
-            handleUpdate()
-            handleFilter()
-        },
-        handleReset: () => {
-            //searchObject.value.reset()
-            //set all values to undefined
-            const newValue = Object.fromEntries(
-                Object.entries({
-                    ...searchObject.value,
-                }).map(([key]) => [key, undefined])
-            ) as SO
-            emit("update:modelValue", newValue)
-            handleFilter()
-        },
+        filterIsActive: computed<boolean | undefined>(filter.filterIsActive),
+        handleToggle: filter.handleToggle,
+        handleFilter: filter.handleFilter,
+        handleUpdate: filter.handleUpdate,
+        handleReset: filter.handleReset,
     }
 }
 

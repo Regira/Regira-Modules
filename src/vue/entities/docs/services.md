@@ -38,9 +38,11 @@ IoC registration in `setup.ts`. Useful members (`toEntity` / `newEntity` are pub
 
 - **`toEntity(item)`** _(abstract)_ — converts a plain server object into a model instance.
 - **`prepareItem(item)`** — runs before save, on a shallow copy of the item (`copyForSave`), so a refused save
-  leaves the form alone; reassign collections there rather than changing their rows. Strips **top-level** properties whose key starts with `_`
-  (transient client state). The strip does not recurse, so a `_deleted` child row is still sent — override
-  and filter such rows out per collection to drop soft-deleted children.
+  leaves the form alone; reassign collections there rather than changing their rows. Strips **top-level** properties
+  whose key starts with `_` (transient client state). The rows marked `_deleted` are already gone when it runs:
+  `insert` / `update` leave out every object whose `_deleted` is `true` from each array property, at every depth
+  reached through arrays, on copies, so the form keeps its marks and the API deletes those rows by omission. A
+  collection that is `undefined` stays `undefined`. A nested `_` field that is not a `_deleted` mark is still sent.
 - **`processItem(item)`** — runs after fetch/save; hydrates `created` / `lastModified` strings to `Date`. Any
   other date field is lifted in `toEntity`: `liftDates(entity, "publishedOn")` converts the named strings in place.
 - **`createInstance(Type)`** — `new`s a model without arguments (used inside `toEntity`).

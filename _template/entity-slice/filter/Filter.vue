@@ -1,7 +1,7 @@
 <template>
     <div>
         <slot name="inline" :handleToggle="handleToggle">
-            <FilterInline v-model="searchObject" @filter="handleFilter" @toggle-adv="handleToggle" />
+            <FilterInline v-model="searchObject" @filter="emit('filter', $event)" @toggle-adv="handleToggle" />
         </slot>
 
         <Teleport to="#modals">
@@ -53,7 +53,7 @@ const props = defineProps<{
 const searchObject = defineModel<SearchObject>({ required: true })
 
 const showAdv = ref(false)
-const { handleUpdate, handleFilter } = useFilter({ searchObject, emit })
+const { handleUpdate } = useFilter({ searchObject, emit })
 
 function handleToggle() {
     showAdv.value = !showAdv.value

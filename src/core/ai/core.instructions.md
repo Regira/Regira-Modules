@@ -14,6 +14,7 @@ TypeScript). A Vue app imports from the `vue/*` entries, which re-export these s
 | ------------------------- | ----------------------------------------------------------------------------------------------------- |
 | Vue 3 SPA                 | the `vue/*` entries (`@regira/modules/vue/entities`, `vue/http`, …), as their guides show             |
 | React or plain TypeScript | `@regira/modules/core`, plus the framework-free `utilities`, `treelist`, `events`, `io`, `extensions` |
+| React, for the hooks      | `@regira/modules/react` as well: [react guide](../../react/ai/react.instructions.md)                  |
 
 Never import a `vue/*` entry in an app without Vue: most of them, such as `vue/entities`, `vue/ui`, `vue/auth`,
 `vue/lang` and `vue/app`, load Vue at runtime, and others, such as `vue/ioc`, declare Vue's types. `vue`, `vue-router` and `pinia` are
@@ -33,7 +34,8 @@ Every export behaves exactly as its module's guide describes; read that guide fo
   `SearchObjectBase`, navigation and query helpers: [entities guide](../../vue/entities/ai/entities.instructions.md),
   [entities signatures](../../vue/entities/ai/entities.signatures.md).
 - **HTTP** — `initAxios`, `useAxios`, `getFile`, `upload`, `createQueryString`:
-  [http guide](../../vue/http/ai/http.instructions.md).
+  [http guide](../../vue/http/ai/http.instructions.md). `getFile(url)` returns the Blob, named from `filename` or
+  Content-Disposition, and saves nothing: `saveAs(blob)` from `@regira/modules/utilities/file-utility` downloads it.
 - **Service container** — `ServiceProvider`, `get`; `defaultServiceProvider` is the container `vue/ioc` exports as
   its default: [ioc guide](../../vue/ioc/ai/ioc.instructions.md).
 - **Formatters**: [formatters guide](../../vue/formatters/ai/formatters.instructions.md).
@@ -44,11 +46,16 @@ Every export behaves exactly as its module's guide describes; read that guide fo
   `useLang` and its reactive language state are Vue-only.
 - **Errors of a failed request** — `toFeedbackError`, `fieldMessages`, `fieldLabel`, `setErrorTranslator`:
   [ui guide](../../vue/ui/ai/ui.instructions.md). `useFeedback` and the feedback components are Vue-only.
+- **The finished look** — `@regira/modules/theme.css` (source `src/core/ui/theme/`), an opt-in stylesheet over
+  Bootstrap 5 with no framework code: a Vue app, a React app and plain markup import the same file, after Bootstrap
+  and before the app's theme. Its tokens and class contract (`rg-field`, `rg-chip`, `rg-surface`, `entity-list__*`, …):
+  [ui customize guide](../../vue/ui/ai/ui.customize.md).
 
 ## Translating validation messages
 
 `toFeedbackError` translates each validation message through the app's translator. A Vue app's default is the
-`useLang` messages; **without a framework layer there is no default**, so a message shows as the server sent it
+`useLang` messages, a React app's the messages of its `createRegira({ lang })`; **without a framework layer there is
+no default**, so a message shows as the server sent it
 until the app calls `setErrorTranslator` once at startup. Fill a message's args with
 `formatText(text, args, { ignoreCase: true })`, as the Vue default does: the server may name an arg `maxLength` for
 a `{MaxLength}` placeholder. An app's translator wins over the default whichever
@@ -64,4 +71,5 @@ views' own feedback texts_.
   `Object.assign(new Product(), …)` or the service's `toEntity`, never with a spread (`{ ...item }`), which drops
   the getters.
 - The composables, stores, plugins, route guard and components live in the `vue/*` modules; this entry has no
-  equivalent for them.
+  equivalent for them. A React app gets the same logic as hooks from `@regira/modules/react`
+  ([react guide](../../react/ai/react.instructions.md)); it has no UI kit.

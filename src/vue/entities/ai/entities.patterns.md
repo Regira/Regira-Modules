@@ -110,9 +110,9 @@ async function approve() {
 `EntityServiceBase.processItem` converts the server strings **`created`** and **`lastModified`** to
 `Date` automatically. Type them as `Date` on the model; do not parse them yourself. Any other date
 field arrives as a string — type it as `Date` on the model too, and convert it in `toEntity` with `liftDates`.
-Edit the override the scaffolded `data/EntityService.ts` already has: it overrides `toEntity` and `prepareItem`
-both, and a second member of the same name is TS2393 (_Duplicate function implementation_). The same goes for
-every `toEntity` and `prepareItem` snippet below.
+Edit the `toEntity` override the scaffolded `data/EntityService.ts` already has: a second member of the same name
+is TS2393 (_Duplicate function implementation_). The same goes for every `toEntity` snippet below, and for every
+`prepareItem` snippet once the service overrides `prepareItem`: merge them into one override.
 
 ```ts
 // data/EntityService.ts — the scaffolded toEntity
@@ -154,7 +154,7 @@ the field to `""`, which the API cannot read as a `DateOnly?` or a `decimal?`: t
 as absent from the service's `prepareItem` (it works on a copy, so the form keeps what the user typed):
 
 ```ts
-// data/EntityService.ts — the scaffolded prepareItem, for the model's optional date and number fields
+// data/EntityService.ts — a prepareItem override, for the model's optional date and number fields
 protected override prepareItem(item: Entity): Entity {
     for (const key of ["day", "budget"] as const) {
         if ((item[key] as unknown) === "") item[key] = undefined
@@ -189,27 +189,20 @@ class OrderLine extends EntityBase {
 }
 ```
 
-**Marking is not deleting.** The strip is root-only — it does **not** recurse, so a `_deleted` child row is
-still sent, and `e.Related(...)` keeps every row it receives. The delete happens by **omission**: filter the
-marked rows out so they are **absent** from the payload, then `Related(...)` removes them on save. Do it in a
-per-collection `prepareItem` override on the parent's service:
+**The service leaves marked rows out.** Before `prepareItem` runs, `insert` / `update` drop every row whose
+`_deleted` is `true` from each array property of the item, at every depth reached through arrays (a kept row's own
+arrays too, such as `relations[].contactData[]`). A marked row is therefore **absent** from the payload, and
+`e.Related(...)` deletes it on save by **omission**. No `prepareItem` override is needed for it, and an override
+sees only the rows that stay. What loses a row is copied, so a refused save leaves the form with its marks; a
+collection that is `undefined` (never loaded) stays `undefined`.
 
-```ts
-// data/EntityService.ts — the scaffolded prepareItem, one line per owned collection
-protected override prepareItem(item: Order): Order {
-    item.orderLines = item.orderLines?.filter((x) => !x._deleted) // unloaded stays absent: [] deletes every row
-    return super.prepareItem(item) // keep the root `_`-strip
-}
-```
-
-`prepareItem` gets a **shallow** copy of the item, so a refused save leaves the form as it was — as long as the
-override reassigns collections, as above. A nested level is filtered onto new objects
-(`.map((r) => ({ ...r, contactData: r.contactData?.filter((c) => !c._deleted) }))`), never by changing the rows
-themselves: those are still the form's.
+The root-only strip still applies to every other `_` field: a nested one that is not a `_deleted` mark (such as
+`row.attachment._file`) reaches the payload. Code that assigns a collection itself still decides what the API
+does with it: `[]` deletes every row, and an unset collection leaves the rows alone.
 
 For an owned/join collection like this, removal is a **mark**, not a splice — but only `useListItemInput` toggles `_deleted` for you (on a
 per-row `handleRemove`). `useOwnedCollection` / `useListInput` just expose the writable collection, so you set
-`row._deleted = true` yourself in the template. The override is what turns that mark into a delete.
+`row._deleted = true` yourself in the template. The service turns that mark into a delete.
 
 **Show the pending state.** A `_deleted` row stays in the list until save, so render it visibly tinted /
 struck-through — otherwise the delete looks like a no-op and invites splicing the row out (which skips the
@@ -335,7 +328,8 @@ const { items, count } = await service.searchUnion(
 
 Add methods that reuse the injected axios and `config.api`. `this.axios` is the IoC `"axios"` instance — the one
 `initAxios` built, with the app's `baseURL` and auth header — so a relative URL and a `FormData` body work as they do
-through `useAxios()`:
+through `useAxios()`. It is typed as a plain `AxiosInstance`, though: for a download or an upload, import `getFile` /
+`upload` from `@regira/modules/core`; they use the same shared instance:
 
 ```ts
 export class EntityService extends EntityServiceBase<Entity> {
@@ -370,7 +364,7 @@ Use the pooled store `service` for ordinary CRUD (so views share the reactive ca
 shows it only where it **renders** `<Feedback :feedback="feedback" />` — the scaffolded `Form.vue` / `Details.vue`
 do (a form that renders none saves silently). `FormButtonsRow` takes the same `feedback` only to disable its
 Save/Delete/Restore buttons while an operation is in flight. The global `$feedback` (`feedbackPlugin`, shown once in `App.vue`) is a **separate**
-instance for app-level notices — route cross-cutting messages there via `inject("feedback")`, not the form's.
+instance for app-level notices — route cross-cutting messages there via `useAppFeedback()` (`@regira/modules/vue/ui`, called during setup), not the form's.
 
 Anything you save **yourself** — an inline row toggle, a quantity edit, a custom action button, a storefront
 checkout that calls `service.save()` / `remove()` directly — gets none of the composable's feedback. Give it its
@@ -432,8 +426,8 @@ Render it with `<Feedback :feedback="feedback" />` (styling + the 400 field-map 
 > computed wrapping `fromPool`, is redundant here — pool by hand only for relations you render yourself.
 
 > **`multiple` turns the control into a list.** `v-model` holds an **array** of entities and `v-model:idsValue`
-> takes the place of `v-model:idValue`; bind both, for the same reason as above. Each row shows as a chip, the
-> control beside the chips picks the next row, and rows already selected leave the picker through `exclude`. In that
+> takes the place of `v-model:idValue`; bind both, for the same reason as above. Each row shows as a chip inside the
+> field, the input after the chips picks the next row, and rows already selected leave the picker through `exclude`. In that
 > control the arrow keys only highlight a result, and Enter or a click adds it. Once the results are in, a row's exact
 > title, typed, is added by Enter or by a click outside the control, not by Tab, and Enter with nothing to add leaves
 > the panel open. Rows are resolved from the ids whenever those change, so a
@@ -446,6 +440,15 @@ Render it with `<Feedback :feedback="feedback" />` (styling + the 400 field-map 
 > ```
 >
 > The browse modal stays single-pick: it adds one row each time it is confirmed.
+
+> **The suggestions create and browse.** Under the results, the generated control offers "Create '…'" — the form on a
+> new row holding the typed text, selected once it is saved — and "Browse all", the selector modal searching for the
+> typed text. The typed text goes into the new row's `title`; an entity whose label lives in another field changes
+> that one line in `handleCreate` (`selecting/InputSelector.vue`). The new row also starts from `itemDefaults`. A
+> `prepend` or `append` slot that replaces the edit or browse button turns that offer off, and a read-only control
+> offers neither. Create is offered only while nothing is selected. ↓ past the last suggestion moves the focus onto
+> them, ←/→ between them and ↑ back to the search; the new-row button before the search and the browse button after
+> it do the same. The selector modal's footer shows the row **Select** will hand back, as a chip that clears it.
 
 > **⚠️ Delete semantics differ.** The multi-`Selector` and `InputSelector multiple` **hard-remove** on their delete
 > icon — the row leaves the array immediately, so they cannot deliver the marked-deleted UX (visible, undoable until
@@ -511,7 +514,7 @@ so forms do `import { Selector as CategorySelector } from "@/entities/categories
 > Rebuilding the array is right for a **plain entity/id set**. When you instead **render join/owned rows** (a join
 > entity carrying extra fields, or an inline child editor) and want a visible pending-delete with undo, keep the
 > row and toggle `_deleted` — [Transient client-only fields](#transient-client-only-fields) /
-> [Owned collections](#owned-child-collections) — filtered out in `EntityService.prepareItem`.
+> [Owned collections](#owned-child-collections) — the service leaves the marked rows out of the payload.
 
 Type optional relations `Category | undefined`, not `| null` — selector/autocomplete `v-model`s are
 `T | undefined` (JSON `null` still deserializes fine). A Regira API leaves null properties out
@@ -565,7 +568,8 @@ not `service.search`) and bind the picked list — same model, richer control.
 A link such as `/interventions/new?vehicleId=3` (a "new intervention" button on a vehicle) starts the new row on
 that vehicle. `Form.vue` knows the route, so set the FK there, for a new item only — and on every item it is given,
 since the Details page loads the item again (after a sign-in behind the login modal, say) and `useForm` takes the new
-one. Defaults every new row shares belong in the service's `newEntity` override instead.
+one. Defaults every new row shares belong in the service's `newEntity` override instead (`entities.signatures` → §6
+_Defaults for a new item_).
 
 ```ts
 // details/Form.vue, after useForm(...)
@@ -596,7 +600,7 @@ _before_ scaffolding (`Regira.Entities` → `entities.instructions` → Step 0):
 | contract | the rows ride on the parent's DTO/InputDto; one `save(parent)` persists adds, edits, and deletes together                   |
 | form     | **`InputSelectorInline`** chips (below); heavier per-row editing → `useOwnedCollection` / `useOwnedModal`                   |
 | removal  | persisted row → mark `_deleted` (visible, undoable); row added this session → remove outright; never per-row `DELETE` calls |
-| service  | a per-collection `prepareItem` override drops `_deleted` rows so `Related()` deletes by omission                            |
+| service  | nothing to add: `insert` / `update` leave `_deleted` rows out at every depth, so `Related()` deletes by omission            |
 
 For rows only ever edited inside the parent's form, modelling them first-class instead (own
 service/routes, separate `DELETE` flushes) is the classic expensive rework — the parent's `Related()`
@@ -663,8 +667,9 @@ below are what it emits — read them when hand-writing the recipe or adapting t
     <template>
         <InputSelectorInline v-model="item.articleCategories" :row-key="(r) => r.categoryId" :exclude-key="(r) => r.categoryId">
             <template #chip="{ row }">
-                <CategoryButton :modelValue="hydrate(row.category)" />
-                {{ hydrate(row.category)?.$title }}
+                <CategoryButton :modelValue="hydrate(row.category)" class="rg-chip__open">
+                    <span class="rg-chip__title">{{ hydrate(row.category)?.$title }}</span>
+                </CategoryButton>
             </template>
             <template #selector="{ add, exclude }">
                 <CategorySelector :filter-defaults="{ exclude }" @select="(c?: Category) => c && add({ categoryId: c.id!, category: c })" />
@@ -680,20 +685,10 @@ below are what it emits — read them when hand-writing the recipe or adapting t
     DTO carries the API's fields but none of the model's getters, so `row.category.$title` reads `undefined`
     with no error to point at.
 
-3. **Purge on save** — the `prepareItem` override from [Transient client-only fields](#transient-client-only-fields)
-   filters `_deleted` rows per collection; `Related()` then deletes by omission. Purge **every nesting
-   level** that carries the flag:
-
-    ```ts
-    // data/EntityService.ts — the scaffolded prepareItem
-    protected override prepareItem(item: Party): Party {
-        item.addresses = item.addresses?.filter((x) => !x._deleted)
-        item.parentRelationships = item.parentRelationships
-            ?.filter((x) => !x._deleted)
-            .map((x) => ({ ...x, contactData: x.contactData?.filter((cd) => !cd._deleted) })) // nested level too
-        return super.prepareItem(item)
-    }
-    ```
+3. **Purge on save** — the service does it: `insert` / `update` leave every `_deleted` row out of the payload, at
+   every nesting level (the `articleCategories` here, and a nested level such as a relation row's own `contactData`), and
+   `Related()` then deletes them by omission. The service needs no code for it
+   ([Transient client-only fields](#transient-client-only-fields)).
 
 4. **Verify** — save the **same record twice** and reopen the form: the second save is where a mis-modelled
    join re-syncs and 500s, and reopening proves the Details eager-load returns the rows.
@@ -701,7 +696,7 @@ below are what it emits — read them when hand-writing the recipe or adapting t
 ### Shapes `--owns` does not scaffold
 
 `--owns` emits one level, and `--picker` picks from another scaffolded slice. Three shapes are written by hand on the
-same pieces — `InputSelectorInline`, the `_deleted` mark and the `prepareItem` purge:
+same pieces — `InputSelectorInline` and the `_deleted` mark, which the service purges on save:
 
 - **Picking rows that have no slice** — another aggregate's _owned_ rows, such as a registration picking sessions its
   event owns. `InputSelectorInline` needs no slice: fill the `#selector` slot from rows you load yourself (here the
@@ -758,8 +753,9 @@ same pieces — `InputSelectorInline`, the `_deleted` mark and the `prepareItem`
     <template>
         <InputSelectorInline v-model="model" :row-key="(r) => r.friendId" :exclude-key="(r) => r.friendId" :readonly="readonly">
             <template #chip="{ row }">
-                <PersonButton :modelValue="hydrate(row.friend)" :readonly="readonly" />
-                {{ hydrate(row.friend)?.$title }}
+                <PersonButton :modelValue="hydrate(row.friend)" :readonly="readonly" class="rg-chip__open">
+                    <span class="rg-chip__title">{{ hydrate(row.friend)?.$title }}</span>
+                </PersonButton>
             </template>
             <template #selector="{ add, exclude }">
                 <PersonSelector
@@ -771,12 +767,13 @@ same pieces — `InputSelectorInline`, the `_deleted` mark and the `prepareItem`
     </template>
     ```
 
-    Bind it in `Form.vue` as `<PersonFriendOverview v-model="item.personFriends" :person-id="item.id" :readonly="readonly" />`
-    and purge the collection in `prepareItem` as for any owned rows.
+    Bind it in `Form.vue` as `<PersonFriendOverview v-model="item.personFriends" :person-id="item.id" :readonly="readonly" />`;
+    the service leaves its marked rows out on save, as for any owned rows.
 
 - **Nested owned rows** — a session owns its speakers. Scaffold the outer table with `--owns Session`, then render an
-  `InputSelectorInline` bound to `row.sessionSpeakers` inside each row of the generated `Overview.vue`, and purge both
-  levels in `prepareItem` (step 3 above). On the API the inner collection is a nested `Related()` on the same
+  `InputSelectorInline` bound to `row.sessionSpeakers` inside each row of the generated `Overview.vue`. The service
+  leaves marked rows out at both levels on save, on copies, so the form keeps its own
+  ([the owned-m2m recipe](#the-owned-m2m-recipe--inputselectorinline), step 3). On the API the inner collection is a nested `Related()` on the same
   registration (`Regira.Entities` → `entities.patterns` → the `nested-related` recipe). A new inner row under a new
   outer row has no outer id yet: send its FK as `0` and the save assigns it through the navigation.
 
@@ -785,10 +782,10 @@ same pieces — `InputSelectorInline`, the `_deleted` mark and the `prepareItem`
 When the rows carry **their own scalar fields** and pick no other entity (order/invoice lines, request
 items, contact rows), there is nothing for `InputSelectorInline` to select — render an **editable table**
 instead. It is still owned via `e.Related(...)`, still removed by a `_deleted` **mark** (never a splice),
-and still purged in `prepareItem`. `useOwnedCollection` supplies the array + add-row over the parent's
-collection — bind the child editor to the **array**, not the parent. Scaffold the whole editor with
-`scaffold.mjs <Entity> --owns <Child>` (it emits this component + the child model and prints the wiring),
-then replace the placeholder scalar fields:
+and the service still leaves a marked row out of the payload on save. `useOwnedCollection` supplies the array +
+add-row over the parent's collection — bind the child editor to the **array**, not the parent. Scaffold the whole
+editor with `scaffold.mjs <Entity> --owns <Child>` (it emits this component + the child model and prints the
+wiring), then replace the placeholder scalar fields:
 
 ```vue
 <script setup lang="ts">
@@ -891,8 +888,8 @@ instanceof OrderLine))`** — this is the collection form of the
 > collection key.
 
 New rows mint
-**negative temp ids** and insert with the parent's single `save()`; `_deleted` rows drop in the `prepareItem`
-filter above. Use `useOwnedModal` when each row is edited in a modal instead of inline; `useListInput` /
+**negative temp ids** and insert with the parent's single `save()`; `_deleted` rows drop from the payload in the
+service. Use `useOwnedModal` when each row is edited in a modal instead of inline; `useListInput` /
 `useListItemInput` are the lower-level primitives (`useListItemInput`'s `handleRemove` toggles `_deleted`
 for you). **Table when there's nothing to pick; `InputSelectorInline` chips when rows link to another entity;**
 **the table with an `InputSelector` column when a row carries both** ([below](#owned-rows-with-a-relation-and-scalars)).
@@ -1086,8 +1083,9 @@ that was replaced, `PUT` it to `{api}/{id}/files/{linkId}`, which swaps the file
 `ICollection<EntityAttachmentInputDto>? Attachments` (back-end `entities.instructions` → Attachments, step 3). Without
 it a removal answers 200 and changes nothing.
 
-**Wire it into each file-owning entity** — the join field, the flush overrides + `_deleted` filter, and a
-tab. The service needs no change beyond the overrides: the helpers upload through `useAxios()`. The slice
+**Wire it into each file-owning entity** — the join field, the flush overrides + the `toEntity` lift, and a
+tab. The service needs no change beyond the overrides: the helpers upload through `useAxios()`, and the base
+leaves the marked rows out of the payload. The slice
 exports no single-file save helper; a service method that adds one file calls
 ``useAxios().upload(`${api}/${id}/files`, [file])`` itself and maps `data.item` (see §4 of
 [entities.advanced.example.md](entities.advanced.example.md)).
@@ -1099,7 +1097,7 @@ attachments?: Array<EntityAttachment>
 ```
 
 ```ts
-// data/EntityService.ts — flush on save; drop marked rows (deleted by omission) in the scaffolded prepareItem; lift the rows
+// data/EntityService.ts — flush on save; lift the rows (marked rows leave the payload by themselves)
 import EntityAttachment from "../../entity-attachments/data/Entity"
 import { insertWithAttachments, updateWithAttachments } from "../../entity-attachments/data/functions"
 override async insert(item: Owner): Promise<Owner | undefined> {
@@ -1108,10 +1106,6 @@ override async insert(item: Owner): Promise<Owner | undefined> {
 }
 override async update(item: Owner): Promise<Owner | undefined> {
     return await updateWithAttachments(this.config.api, item, () => super.update(item))
-}
-protected override prepareItem(item: Owner): Owner {
-    item.attachments = item.attachments?.filter((x) => !x._deleted)
-    return super.prepareItem(item)
 }
 override toEntity(item: object): Owner {
     // a row's fileName is a getter: rows from the API need the lift (guarded, as every toEntity conversion)
@@ -1126,6 +1120,21 @@ override toEntity(item: object): Owner {
 <template #files><EntityAttachments v-model="item.attachments" :readonly="readonly" /></template>
 <!-- import { Overview as EntityAttachments } from "../../entity-attachments" -->
 ```
+
+**Files in folders — the slice's `FileManager`.** The API stores a file's client name as a path
+(`contracts/2026/nda.pdf`), and writing another name re-files it, so folders need no API change: the slice's
+`FileManager` derives the folder tree from the rows' paths and turns browse, create, rename and move into edits of
+`newFileName` / `fileName`. It binds the same `v-model`, stages the same way and is saved by the same overrides, so a
+host switches by changing the tag:
+
+```vue
+<template #files><FileManager v-model="item.attachments" :readonly="readonly" /></template>
+<!-- import { FileManager } from "../../entity-attachments" -->
+```
+
+Keep the list for a few ordered pictures (it owns drag-to-reorder; the file manager never reorders). An empty
+folder lives in the form only, until a file lands in it. Its rules (unique paths, case-insensitive names, the
+256-character limit) and source: [entities.filemanager.template.md](entities.filemanager.template.md).
 
 ### Files in the creating request
 
@@ -1171,7 +1180,6 @@ export class EntityService extends EntityServiceBase<Owner> {
         if (saved) releaseStagedFiles(item.attachments)
         return saved
     }
-    // prepareItem keeps the `_deleted` filter shown above
 }
 ```
 
@@ -1420,14 +1428,18 @@ cheapest first:
 
 <!-- how_to: key=re-theme-the-app aliases=theme,theming,restyle,css,colors,accent,brand,branding,tokens,scss,bootstrap -->
 
-- **L0 — theme tokens** — the app's `src/assets/theme.scss` (imported in `main.ts` **after** bootstrap
-  and `@regira/modules/style.css`) overrides the `--rg-*` tokens (`--rg-accent-bg`, `--rg-deleted-bg`,
-  backdrop, z-indexes) and Bootstrap's **component-level** vars. Precompiled Bootstrap 5.3 bakes its
+- **L0 — theme tokens** — the app's `src/assets/theme.scss` (imported in `main.ts` **after** bootstrap,
+  `@regira/modules/style.css` and the opt-in `@regira/modules/theme.css`) overrides the `--rg-*` tokens
+  (`--rg-accent`, `--rg-radius`, `--rg-deleted-bg`, backdrop, z-indexes) and Bootstrap's **component-level** vars.
+  With `theme.css` loaded, `--rg-accent` alone re-accents buttons, pagination, focus and selection. Precompiled Bootstrap 5.3 bakes its
   colors into per-component vars, so re-theme like `.btn-primary { --bs-btn-bg: var(--rg-accent); }` —
   overriding `:root { --bs-primary }` alone recolors almost nothing.
 - **L1 — CSS only** — stable class hooks, no component changes: `rg-modal__header`, `rg-paging__page`,
   `.is-deleted` (pending-delete tint, incl. inside `InputSelectorInline`), `.is-selected`, a sticky
-  `.form-toolbar` (`position: sticky; top: 0`), `.form-section` framing. Style the app-owned
+  `.form-toolbar` (`position: sticky; top: 0`), `.form-section` framing, and the scaffold's own hooks —
+  `entity-list__header` / `__row` / `__title` / `__detail`, `rg-field` / `rg-chip` on the selectors, `rg-surface`
+  around the overview list, `rg-form--popup` on a form in a modal (theme.css turns its toolbar into the modal's
+  sticky footer). Style the app-owned
   `.form-toolbar` wrapper, not `.form-buttons` — the latter is `FormButtonsRow`'s own root and the
   scaffold nests one inside the other, so a rule on it applies twice.
 - **L2 — slots / wrap** — fill the typed slots, or wrap: e.g. a local `FormButtonsRow.vue` that renders
@@ -1552,9 +1564,12 @@ pooling has already seen.
 > **`fromPool` to render, `set`/`setMany` to land a payload.** `save()`/`details()`/`search()` already write
 > through; only a hand-written endpoint has to do it itself.
 
+A relation's `FormModalButton` is safe on a reduced nested DTO: its `useModalForm` reloads the row with
+`details(id)` before the form opens.
+
 ## Permission-gated UI
 
-<!-- how_to: key=permission-gated-ui aliases=permission,permissions,authorization,authorisation,canwrite,can-write,gating,gate,hide,hide-actions,forbidden,403,role-gated,write-tier -->
+<!-- how_to: key=permission-gated-ui aliases=permission,permissions,authorization,authorisation,canwrite,can-write,gating,gate,hide,hide-actions,forbidden,403,role-gated,write-tier,gated,role,roles,buttons -->
 
 The API's write tiers are invisible to the client: a role-gated write filter or a row-scoping filter answers
 **403** for a caller the scaffold offered a "New" button to. Mirror the server's allow-list once,
@@ -1568,13 +1583,18 @@ import { useAuthStore } from "@regira/modules/vue/auth"
 const WRITERS: Record<string, Array<string>> = {
     Department: ["Administrator"],
     Employee: ["Administrator", "Manager"],
-    // an entity the API only ever writes itself (notifications, audit rows) is simply absent → nobody writes it
+    // [] → any signed-in user writes, as the API filter's empty array; absent → nobody writes it (the API writes it itself)
 }
 
 export function useAccess() {
     const store = useAuthStore()
     // hasRole probes "role" / "roles" / the ClaimTypes.Role URI — see auth.instructions
-    return { canWrite: (key: string) => (WRITERS[key] ?? []).some((r) => store.hasRole(r)) }
+    return {
+        canWrite: (key: string) => {
+            const roles = WRITERS[key]
+            return roles != null && (roles.length === 0 ? store.isAuthenticated : roles.some((r) => store.hasRole(r)))
+        },
+    }
 }
 ```
 

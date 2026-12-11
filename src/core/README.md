@@ -27,10 +27,16 @@ the one `useAxios()` returns from `vue/http`.
 Each export behaves as its module's docs describe; this entry adds no API of its own except `defaultServiceProvider`,
 the container `vue/ioc` exports as its default.
 
+Its stylesheet sits beside it: `@regira/modules/theme.css`, compiled from `src/core/ui/theme/`, is the library's
+opt-in finished look over Bootstrap 5. It holds no framework code, so a Vue app, a React app and plain markup import
+the same file, after Bootstrap and before the app's own theme. Its tokens and class contract are in the
+[UI customize guide](../vue/ui/ai/ui.customize.md).
+
 ## Translating validation messages without Vue
 
 `toFeedbackError` pairs each validation message with the app's translations. In a Vue app the default is the
-`useLang` messages. Without a framework layer there is no default: a message shows as the server sent it until the
+`useLang` messages, and in a React app the messages of its `createRegira({ lang })`. Without a framework layer there
+is no default: a message shows as the server sent it until the
 app sets its own translator, once at startup.
 
 ```ts
@@ -53,7 +59,9 @@ default does. An app's translator wins over the default whichever of the two is 
 ("Saved", "Saving {title} failed", …), the English text as the key and `{ title }` / `{ id }` as args; the
 [entities views guide](../vue/entities/docs/views.md) lists them.
 
-## What only the Vue modules have
+## What the framework layers add
 
-The composables (`useSearchView`, `useDetails`, `useForm`, …), the stores, the plugins, the route guard and every
-component import Vue. They live in the `vue/*` modules, and this entry has no equivalent for them.
+The composables (`useSearchView`, `useDetails`, `useForm`, `useModal`, `usePaging`, `useScreen`, …), the stores, the plugins, the route guard and every
+component import Vue. They live in the `vue/*` modules, and this entry has no equivalent for them. A React app gets
+the same logic as hooks, with an app-wide provider and React Router glue, from
+[`@regira/modules/react`](../react/README.md) (experimental); it has no UI kit.

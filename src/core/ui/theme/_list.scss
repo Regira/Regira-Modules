@@ -1,0 +1,137 @@
+// Surfaces, the page header, the avatar and the entity list.
+
+// White content on the tinted page: an overview's list, a page form
+.rg-surface {
+    background-color: var(--rg-surface-bg);
+    border: var(--bs-border-width) solid var(--rg-surface-border);
+    border-radius: var(--rg-surface-radius);
+    box-shadow: var(--rg-surface-shadow);
+}
+.rg-surface--padded {
+    padding: 1rem;
+
+    @media (min-width: 768px) {
+        padding: 1.5rem;
+    }
+}
+
+.rg-page-header {
+    margin-block: 1rem;
+}
+.rg-page-header__title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin-bottom: 0;
+}
+.rg-page-header__subtitle {
+    color: var(--rg-muted);
+    font-size: 0.875rem;
+}
+
+// An entity's mark: its icon (or initials) on an accent tint
+.rg-avatar {
+    --rg-avatar-size: 2.25rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: var(--rg-avatar-size);
+    height: var(--rg-avatar-size);
+    border-radius: 50%;
+    background-color: var(--rg-accent-bg);
+    color: var(--rg-accent);
+    font-size: calc(var(--rg-avatar-size) * 0.42);
+    font-weight: 600;
+    line-height: 1;
+}
+.rg-avatar--sm {
+    --rg-avatar-size: 1.5rem;
+}
+
+// ---- the entity list: Bootstrap rows drawn as a table ----
+
+// the containment style.css also gives the list (no gutter bleed, cells that may shrink so text-truncate clips),
+// repeated so the theme stands alone
+.entity-list {
+    > .row {
+        margin-inline: 0;
+    }
+    [class*="col"] {
+        min-width: 0;
+    }
+}
+// the opt-in horizontal scroll for a list whose rows cannot fit, as in style.css
+.entity-list--scroll-x {
+    overflow-x: auto;
+}
+.entity-list__header,
+.entity-list__row {
+    border-bottom: var(--bs-border-width) solid var(--rg-surface-border);
+}
+.entity-list__header {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: var(--rg-muted);
+    background-color: var(--bs-tertiary-bg);
+    padding-block: 0.5rem;
+    align-items: center;
+}
+// the header's spacer buttons keep their width, not a row's height
+.entity-list__header .btn {
+    --bs-btn-padding-y: 0;
+    min-height: 0;
+}
+.entity-list__row {
+    align-items: center;
+    padding-block: 0.625rem;
+    transition: background-color 0.15s ease-in-out;
+
+    &:hover {
+        background-color: var(--bs-tertiary-bg);
+    }
+    &:last-child {
+        border-bottom: 0;
+    }
+    &.is-selected {
+        background-color: var(--rg-accent-bg);
+        box-shadow: inset 3px 0 0 var(--rg-accent);
+    }
+}
+.entity-list__title {
+    font-weight: 500;
+}
+.entity-list__detail {
+    font-size: 0.8125rem;
+    color: var(--rg-muted);
+}
+// the row's icon buttons are quiet until hovered
+.entity-list .rg-icon-button,
+.entity-list .rg-confirm-button,
+.entity-list .form-modal-button,
+.entity-list .btn-link {
+    --bs-btn-color: var(--rg-muted);
+    --bs-btn-border-color: transparent;
+    --bs-btn-bg: transparent;
+    --bs-btn-hover-color: var(--rg-accent);
+    --bs-btn-hover-bg: var(--rg-accent-bg);
+    --bs-btn-hover-border-color: transparent;
+    --bs-btn-active-border-color: transparent;
+}
+.entity-list .rg-confirm-button:not(:disabled) {
+    --bs-btn-hover-color: var(--bs-danger);
+    --bs-btn-hover-bg: var(--bs-danger-bg-subtle);
+}
+
+// a list in a surface: the header takes the surface's upper corners, the rows its width
+.rg-surface > .entity-list,
+.rg-surface > .rg-loading-container > .entity-list {
+    > .row {
+        padding-inline: 0.25rem;
+    }
+    > .entity-list__header:first-child {
+        border-start-start-radius: calc(var(--rg-surface-radius) - var(--bs-border-width));
+        border-start-end-radius: calc(var(--rg-surface-radius) - var(--bs-border-width));
+    }
+}

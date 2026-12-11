@@ -45,7 +45,8 @@
   deviation to declare: feedback (`useFeedback` + `<Feedback>`), tabs (`TabContainer` + `Tab.create`),
   modals (`DefaultModal` / `FormModalButton`), paging (`Paging`), loading (`LoadingContainer`), relation
   pickers (`Autocomplete` / `InputSelector`), owned/join chips (`InputSelectorInline` + `_deleted`),
-  file attachments (`entity-attachments` + `FileDropZone`), debug (`<Debug>`), breakpoints (`useScreen`).
+  file attachments (`entity-attachments` + `FileDropZone`: a list view, or `FileManager` for files in folders), debug
+  (`<Debug>`), breakpoints (`useScreen`).
 
 ## Page vs modal
 
@@ -122,8 +123,8 @@ initialization` loop the erased type import avoids, with the same dev-server-onl
   join/link row), a table driven by **`useOwnedCollection`** when it carries its own fields (an order line, a
   per-year policy). The row shape follows: a chip row may be a plain interface, a table row extends
   `EntityBase` (`useOwnedCollection<T extends IEntity & { id: number }>`). Either way removals of _persisted_ rows are marked `_deleted`
-  (visible, tinted, undoable until save), a `prepareItem` override drops them so `Related()` deletes by
-  omission — never flush per-row `DELETE`s. A row _added this session_ is removed outright — nothing to
+  (visible, tinted, undoable until save); the service leaves them out of the payload at every depth, with no
+  override, so `Related()` deletes by omission — never flush per-row `DELETE`s. A row _added this session_ is removed outright — nothing to
   undo. The multi-`Selector` **hard-removes** and cannot deliver this UX. New rows
   mint negative temp ids, so children can be added before the parent's first save. The chip slot shows the
   related row's `FormModalButton` + pooled label (see the card's related-entity rule), not bare text.
@@ -202,15 +203,16 @@ page?)` (from `@regira/modules/vue/entities`) is positional, and is for the over
   on simple and complex entities alike; `list()` has no count. ⚠️ **`useSearchView`/`useListView` do not fetch
   on mount** — the scaffolded overview's first search comes from `useRouteOverview`; a hand-written view owns
   it (`onAuthenticated(() => searchHandler(true))`, and nothing on mount beside it). `useRouteOverview` re-parses the
-  search object from the URL on every search: values come back as strings (`"true"`, `"5"`), a repeated key as
-  `string[]` (one value: a plain string), so compare loosely or normalise (`entities.signatures` §5). A filter the
+  search object from the URL on every search, typed after the values the search object holds: a key holding an
+  array comes back as an array (one value: `["12"]`), a number or boolean as one; a key it holds no value for comes
+  back as the query's string(s) (`entities.signatures` §5). A filter the
   view sets in code (a "mine" view's `userId`) is replaced by the URL's copy as well: set it in a handler of your own,
-  pass it as `useRouteOverview({ handler })` and call that same handler from the scaffold's `onAuthenticated` line (it
+  pass it as `useRouteOverview({ handler })` and call that same handler from the scaffold's `onAuthenticated` hook (it
   calls `searchHandler(false)` directly), or use `useSearchView` without `useRouteOverview`.
   `pageSize: 0` returns all rows capped by the server's `MaxPageSize`. A list that grows on scroll ("Show more", infinite
   scroll) is `useSearchView({ append: true })` + `loadMore()`/`hasMore`, with `<LoadMore :has-more="hasMore" :load="loadMore" />`
-  (`vue/ui`) under the rows. In `IConfig`, set **only** `searchUrl` (`api + "/search"`) — every other
-  `*Url` defaults off `api`, and `saveUrl` must stay the resource base or updates 404 while inserts pass.
+  (`vue/ui`) under the rows. In `IConfig`, `searchUrl` defaults to `api + "/search"` and every other
+  `*Url` to `api` — `saveUrl` must stay the resource base or updates 404 while inserts pass.
 - **Forms show state through feedback.** `useForm` drives it, but only a rendered
   `<Feedback :feedback="feedback" />` shows it; any save you call yourself gets its own `useFeedback()`.
   A form with 2+ related collections splits into `TabContainer` tabs; overview rows use flexible
@@ -230,7 +232,7 @@ page?)` (from `@regira/modules/vue/entities`) is positional, and is for the over
   store itself — `useEntityStore().set(dto)` / `setMany(dtos)` — not on `store.service`, the pooled
   `IPoolService`, which has neither (`entities.patterns` → _Resolving relations with `fromPool`_). The pooled
   `details()`/`list()`/`search()` write every row they return into the pool, so a re-fetch refreshes the
-  cached instances — but they return hydrated copies, not those instances: wrap the result in the store's
+  cached instances (a slim nested projection pooled first is replaced by the next full `details()`/`search()`) — but they return hydrated copies, not those instances: wrap the result in the store's
   `fromPool(items)` for the shared ones. A one-field change (a status move, a toggle) is
   `useEntityStore().service.patch(id, { field })`, plus `concurrencyToken` only when the entity carries one
   (`entities.patterns` → _State toggle_). The pool is per tab, not per user: the shell's `onAuthenticationChange`
@@ -241,7 +243,9 @@ page?)` (from `@regira/modules/vue/entities`) is positional, and is for the over
 - **`InputSelector` has two v-models** — `v-model` (the entity it displays) and `v-model:idValue` (the FK
   it saves). Bind only `idValue` and a populated form renders the control blank: it resolves the entity from the id
   (at setup, and whenever the id changes) and emits `update:modelValue` into nothing. Dev builds warn. With
-  `multiple`, `v-model` is an array and `v-model:idsValue` replaces `v-model:idValue`; its rows show as chips.
+  `multiple`, `v-model` is an array and `v-model:idsValue` replaces `v-model:idValue`; its rows show as chips inside
+  the field. Its suggestions offer "Create '…'" (the typed text into the new row's `title`, set in `handleCreate`)
+  and "Browse all" (the selector modal on the typed text).
 
 ## The URL & includes contract
 

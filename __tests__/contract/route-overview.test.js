@@ -16,7 +16,7 @@ afterEach(() => {
     mounted = undefined
 })
 
-runOn(["core", "vue"], "route overview", (driver) => {
+runOn(["core", "vue", "react"], "route overview", (driver) => {
     const overview = async (url, searchObject) => (mounted = await driver.routeOverview({ url, searchObject }))
 
     describe("first search", () => {
@@ -30,10 +30,10 @@ runOn(["core", "vue"], "route overview", (driver) => {
             expect(searched[0].open).toBe(true)
         })
 
-        test("a URL with search parameters wins, as strings", async () => {
+        test("a URL with search parameters wins, typed after the view's search object", async () => {
             const { searched } = await overview("/tickets?open=false&q=printer", new TicketSearchObject())
 
-            expect(searched[0]).toEqual({ open: "false", q: "printer" })
+            expect(searched[0]).toEqual({ open: false, q: "printer" })
         })
 
         test("a hash-only navigation (a tab selection) neither searches nor drops the defaults", async () => {
@@ -59,12 +59,89 @@ runOn(["core", "vue"], "route overview", (driver) => {
             expect(page.pagingInfo()).toEqual({ page: 1, pageSize: DEFAULT_PAGESIZE })
         })
 
+        test("a URL without a page size keeps the one the view's paging started with: 0 is every row", async () => {
+            const page = (mounted = await driver.routeOverview({ url: "/tickets", searchObject: {}, pagingInfo: { page: 1, pageSize: 0 } }))
+
+            expect(page.pagingInfo()).toEqual({ page: 1, pageSize: 0 })
+
+            await page.view.call("updateOverviewRoute")
+            await page.settle()
+
+            expect(page.query().pageSize).toBe("0")
+        })
+
+        test("a page size of 0 in the URL is read back as 0", async () => {
+            const page = await overview("/tickets?pageSize=0", {})
+
+            expect(page.pagingInfo()).toEqual({ page: 1, pageSize: 0 })
+        })
+
         test("leaving for another page searches nothing", async () => {
             const page = await overview("/tickets?q=printer", new TicketSearchObject())
 
             await page.go("/tickets/5?tab=history")
 
             expect(page.searched).toHaveLength(1)
+        })
+    })
+
+    // A query holds strings, and one value of a repeated key is no array: the read takes its types from the values
+    // the view's search object holds, its current one first, then the one it started with.
+    describe("types read back from the URL", () => {
+        class ProductSearchObject {
+            q = undefined
+            categoryId = []
+            supplierId = [0]
+            minPrice = 0
+            inStock = false
+        }
+
+        test("one value of a key that holds an array comes back as an array", async () => {
+            const { searched } = await overview("/tickets?categoryId=12", new ProductSearchObject())
+
+            expect(searched[0].categoryId).toEqual(["12"])
+        })
+
+        test("several values of such a key come back as an array as well", async () => {
+            const { searched } = await overview("/tickets?categoryId=12&categoryId=13", new ProductSearchObject())
+
+            expect(searched[0].categoryId).toEqual(["12", "13"])
+        })
+
+        test("numbers and booleans come back typed, as do the items of an array that holds a number", async () => {
+            const { searched } = await overview("/tickets?supplierId=4&minPrice=9.5&inStock=true&q=12", new ProductSearchObject())
+
+            expect(searched[0]).toEqual({ supplierId: [4], minPrice: 9.5, inStock: true, q: "12" })
+        })
+
+        test("a value that is no number stays the query's string", async () => {
+            const { searched } = await overview("/tickets?minPrice=cheap", new ProductSearchObject())
+
+            expect(searched[0].minPrice).toBe("cheap")
+        })
+
+        test("a key the search object does not hold stays as the query has it", async () => {
+            const { searched } = await overview("/tickets?tag=a&tag=b&page=2&color=red", new ProductSearchObject())
+
+            expect(searched[0]).toEqual({ tag: ["a", "b"], color: "red" })
+        })
+
+        test("a key a later search left out still comes back typed", async () => {
+            const page = await overview("/tickets?q=pen", new ProductSearchObject())
+
+            await page.go("/tickets?categoryId=7&minPrice=3")
+
+            expect(page.searched.at(-1)).toEqual({ categoryId: ["7"], minPrice: 3 })
+        })
+
+        test("a round trip through the URL keeps the types", async () => {
+            const page = await overview("/tickets", new ProductSearchObject())
+
+            page.filter({ ...new ProductSearchObject(), categoryId: [12], supplierId: [4], minPrice: 5, inStock: true })
+            await page.view.call("updateOverviewRoute", true)
+            await page.settle()
+
+            expect(page.searchObject()).toEqual({ categoryId: [12], supplierId: [4], minPrice: 5, inStock: true })
         })
     })
 
@@ -75,7 +152,7 @@ runOn(["core", "vue"], "route overview", (driver) => {
             const page = await overview("/tickets", { minCreated: new Date(2026, 6, 29, 7, 0, 0) })
 
             await page.view.call("updateOverviewRoute")
-            await new Promise((resolve) => setTimeout(resolve))
+            await page.settle()
 
             expect(page.query().minCreated).toMatch(/^2026-07-29T07:00:00\.000[+-]\d{2}:\d{2}$/)
             expect(page.searchObject().minCreated).toMatch(/^2026-07-29T07:00:00/)
@@ -85,7 +162,7 @@ runOn(["core", "vue"], "route overview", (driver) => {
             const page = await overview("/tickets", { days: [new Date(2026, 6, 29, 7, 0, 0), new Date(2026, 6, 30, 7, 0, 0)] })
 
             await page.view.call("updateOverviewRoute")
-            await new Promise((resolve) => setTimeout(resolve))
+            await page.settle()
 
             expect(page.query().days).toHaveLength(2)
             expect(page.query().days[0]).toMatch(/^2026-07-29T07:00:00\.000[+-]\d{2}:\d{2}$/)
@@ -98,7 +175,7 @@ runOn(["core", "vue"], "route overview", (driver) => {
 
             page.filter({ q: "printer" })
             await page.view.call("updateOverviewRoute")
-            await new Promise((resolve) => setTimeout(resolve))
+            await page.settle()
 
             expect(page.query()).toEqual({ view: "board", q: "printer", pageSize: String(DEFAULT_PAGESIZE) })
             expect(page.fullPath()).toMatch(/#list$/)
@@ -108,7 +185,7 @@ runOn(["core", "vue"], "route overview", (driver) => {
             const page = await overview("/tickets", { minCreated: new Date("nope"), q: "x" })
 
             await page.view.call("updateOverviewRoute")
-            await new Promise((resolve) => setTimeout(resolve))
+            await page.settle()
 
             expect(page.query().minCreated).toBeUndefined()
             expect(page.query().q).toBe("x")
@@ -118,7 +195,7 @@ runOn(["core", "vue"], "route overview", (driver) => {
             const page = await overview("/tickets?page=3&pageSize=10", {})
 
             await page.view.call("updateOverviewRoute", true)
-            await new Promise((resolve) => setTimeout(resolve))
+            await page.settle()
 
             expect(page.query().page).toBeUndefined() // the first page is the default, so the URL leaves it out
             expect(page.query().pageSize).toBe("10")

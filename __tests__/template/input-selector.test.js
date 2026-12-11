@@ -10,16 +10,22 @@ const { list } = vi.hoisted(() => {
 vi.mock("../../_template/entity-slice/data/store", () => ({ default: () => ({ fromPool: (x) => x, list }) }))
 vi.mock("../../_template/entity-slice/config/config", () => ({ default: { key: "Foo" } }))
 vi.mock("../../_template/entity-slice/data/Entity", () => ({ default: class {} }))
-// the edit button renders a marker, so a test can tell whether the control shows it, and records what it is given
-const { modalButtons } = vi.hoisted(() => ({ modalButtons: new Map() }))
+// the edit button renders a marker, so a test can tell whether the control shows it, and records what it is given;
+// `opened` records what it holds each time the control opens it
+const { modalButtons, opened } = vi.hoisted(() => ({ modalButtons: new Map(), opened: [] }))
 vi.mock("../../_template/entity-slice/details/FormModalButton.vue", async () => {
     const { h } = await import("vue")
     return {
         default: {
-            props: ["modelValue", "readonly", "closeOnSave", "itemDefaults", "onSave", "onUpdate:modelValue"],
+            props: ["modelValue", "readonly", "closeOnSave", "itemDefaults", "onSave", "onClose", "onUpdate:modelValue"],
+            methods: {
+                open() {
+                    opened.push({ form: this.itemDefaults })
+                },
+            },
             render() {
                 modalButtons.set(this.modelValue?.id ?? "new", this)
-                return h("span", { class: "form-modal-button" })
+                return h("span", { class: "form-modal-button" }, this.$slots.default?.())
             },
         },
     }
@@ -28,8 +34,12 @@ vi.mock("../../_template/entity-slice/details/FormModalButton.vue", async () => 
 const { picker } = vi.hoisted(() => ({ picker: {} }))
 vi.mock("../../_template/entity-slice/selecting/Autocomplete.vue", () => ({
     default: {
-        props: ["modelValue", "filterDefaults", "placeholder", "confirmSelection", "onSelect", "onUpdate:modelValue"],
+        props: ["modelValue", "filterDefaults", "placeholder", "confirmSelection", "canCreate", "canBrowse", "onSelect", "onCreate", "onBrowse", "onUpdate:modelValue"],
         render() {
+            picker.canCreate = this.canCreate
+            picker.canBrowse = this.canBrowse
+            picker.create = this.onCreate
+            picker.browse = this.onBrowse
             picker.value = this.modelValue
             picker.filter = this.filterDefaults
             picker.placeholder = this.placeholder
@@ -40,11 +50,12 @@ vi.mock("../../_template/entity-slice/selecting/Autocomplete.vue", () => ({
         },
     },
 }))
-// the browse button records what it is given
+// the browse button records what it is given, and `opened` what it is opened on
 const { browse } = vi.hoisted(() => ({ browse: {} }))
 vi.mock("../../_template/entity-slice/selecting/SelectorModalButton.vue", () => ({
     default: {
         props: ["modelValue", "filterDefaults", "canEdit"],
+        methods: { open: (q) => opened.push({ browse: q }) },
         render() {
             browse.canEdit = this.canEdit
             return null
@@ -323,7 +334,7 @@ describe("generated InputSelector — confirmSelection", () => {
 
 describe("generated InputSelector — multiple", () => {
     const row = (id) => ({ id, $id: id, $title: "Row " + id })
-    const titles = (el) => [...el.querySelectorAll(".input-selector-multiple .border")].map((x) => x.textContent.trim())
+    const titles = (el) => [...el.querySelectorAll(".input-selector-multiple .rg-chip")].map((x) => x.textContent.trim())
 
     /** a parent binding both v-models of a multi-select; `selected` collects its `select` payloads */
     function mountMultiple(state, props = {}) {
@@ -803,5 +814,82 @@ describe("generated InputSelector — multiple", () => {
         await flush()
 
         expect(state.model).toBeUndefined()
+    })
+})
+
+// the suggestions' footer asks for a new row from the typed text, or for the selector modal on it
+describe("generated InputSelector — create and browse", () => {
+    beforeEach(() => {
+        opened.length = 0
+    })
+
+    test("Create opens the new-row form with the typed text in the title, over the item defaults", async () => {
+        const Parent = defineComponent({ setup: () => () => h(InputSelector, { itemDefaults: { ownerId: 3 } }) })
+        mountApp(Parent)
+        await flush()
+
+        expect(picker.canCreate).toBe(true)
+        await picker.create("Acme")
+        await flush()
+
+        expect(opened).toEqual([{ form: { ownerId: 3, title: "Acme" } }])
+    })
+
+    test("closing the form drops the typed text, so the new button opens on the item defaults again", async () => {
+        const Parent = defineComponent({ setup: () => () => h(InputSelector, { itemDefaults: { ownerId: 3 } }) })
+        mountApp(Parent)
+        await flush()
+        await picker.create("Acme")
+        await flush()
+
+        modalButtons.get("new").onClose()
+        await flush()
+
+        expect(modalButtons.get("new").itemDefaults).toEqual({ ownerId: 3 })
+    })
+
+    test("Browse opens the selector modal on the typed text", async () => {
+        mount(reactive({ id: undefined, model: undefined }))
+        await flush()
+
+        expect(picker.canBrowse).toBe(true)
+        picker.browse("acm")
+
+        expect(opened).toEqual([{ browse: "acm" }])
+    })
+
+    test("Create is not offered while a row is selected: the button before the search edits that row", async () => {
+        // the panel opens on a selection too (↓ with confirm-selection, a double click), with the row's title as q
+        const state = reactive({ id: 5, model: { id: 5, $title: "Row 5" } })
+        mount(state)
+        await flush()
+
+        expect(picker.canCreate).toBe(false)
+        expect(picker.canBrowse).toBe(true)
+
+        state.model = undefined
+        state.id = undefined
+        await flush()
+
+        expect(picker.canCreate).toBe(true)
+    })
+
+    test("a read-only control offers neither", async () => {
+        mount(reactive({ id: 5, model: { id: 5, $title: "Row 5" } }), { readonly: true })
+        await flush()
+
+        expect(picker.canCreate).toBe(false)
+        expect(picker.canBrowse).toBe(false)
+    })
+
+    test("a slot that replaces the button turns its offer off", async () => {
+        const Parent = defineComponent({
+            setup: () => () => h(InputSelector, {}, { prepend: () => h("i"), append: () => h("i") }),
+        })
+        mountApp(Parent)
+        await flush()
+
+        expect(picker.canCreate).toBe(false)
+        expect(picker.canBrowse).toBe(false)
     })
 })

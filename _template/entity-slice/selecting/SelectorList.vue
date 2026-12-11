@@ -1,11 +1,14 @@
 <template>
     <div class="entity-list">
-        <div class="row fw-bold border-bottom pb-2">
-            <div class="col-auto"></div>
+        <div class="row entity-list__header">
+            <!-- spacer as wide as the rows' select button, so the columns line up -->
+            <div class="col-auto">
+                <span class="btn disabled invisible" aria-hidden="true"><Icon name="select" /></span>
+            </div>
             <!-- TODO: column headers -->
             <div class="col">{{ $t("name") }}</div>
         </div>
-        <div v-for="item in items" :key="item.$id" class="row border-bottom py-2" :class="{ 'is-selected': isSelected(item) }">
+        <div v-for="item in items" :key="item.$id" class="row entity-list__row align-items-center" :class="{ 'is-selected': isSelected(item) }">
             <div class="col-auto">
                 <IconButton
                     :icon="isSelected(item) ? 'selected' : 'select'"
@@ -15,14 +18,14 @@
                 />
             </div>
             <!-- TODO: columns -->
-            <div class="col text-truncate">{{ item.$title }}</div>
+            <div class="col text-truncate entity-list__title">{{ item.$title }}</div>
         </div>
     </div>
 </template>
 
 <script setup lang="ts">
 import { computed } from "vue"
-import { IconButton } from "@regira/modules/vue/ui"
+import { Icon, IconButton } from "@regira/modules/vue/ui"
 import type { OverviewEmits } from "@regira/modules/vue/entities"
 import type Entity from "../data/Entity"
 import useEntityStore from "../data/store"

@@ -720,6 +720,7 @@ import { focus, grow, clickOutside } from "@regira/modules/vue/directives"
 import "bootstrap/dist/css/bootstrap.min.css"
 import "bootstrap-icons/font/bootstrap-icons.css"
 import "@regira/modules/style.css" // library component styles (modal backdrop, autocomplete dropdown) + --rg-* theme tokens
+import "@regira/modules/theme.css" // opt-in: the library's professional look over Bootstrap 5 — surfaces, one-field selectors, chips, modals
 import "@/assets/theme.scss" // the app theme — after bootstrap + regira styles so its overrides win
 import { plugin as authPlugin, LocalStorageTokenManager } from "@regira/modules/vue/auth"
 import { preloaderPlugin, defaultPoolCache, PoolCache } from "@regira/modules/vue/entities"
@@ -906,7 +907,7 @@ watch(showLogin, (gateOpen) => {
 
 <template>
     <div class="page">
-        <header class="container-fluid bg-light"><TheHeader /></header>
+        <header class="container-fluid bg-body-tertiary"><TheHeader /></header>
 
         <section class="container-fluid position-relative overflow-hidden">
             <Feedback :feedback="$feedback" :enable-error-popup="true" />
@@ -918,7 +919,7 @@ watch(showLogin, (gateOpen) => {
             </LoadingContainer>
         </main>
 
-        <footer class="container-fluid bg-light"><TheFooter /></footer>
+        <footer class="container-fluid bg-body-tertiary"><TheFooter /></footer>
 
         <Teleport to="#loginModal">
             <LoginModal v-if="showLogin && !showForgot" :title="$t('signIn')" :show-close="!authStore.isRequired">
@@ -965,21 +966,21 @@ export {}
 The entities layer needs only a few globals; install the rest as you actually use them. Install order
 still matters where dependencies exist (see [Bootstrap — main.ts](#bootstrap--maints)).
 
-| Plugin                                       | Provides                                          | Status for the entities layer                                                                                                                                                 |
-| -------------------------------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `createPinia()`                              | Pinia stores                                      | **Required** (app store, entity stores, auth store)                                                                                                                           |
-| `appPlugin` (`vue/app`)                      | `$appStatus` / `$setAppStatus`, `$culture`        | **Required** — the startup lifecycle and loading gate                                                                                                                         |
-| `servicesPlugin` (`vue/ioc`)                 | `$services` IoC + `get()`; creates `$configs`     | **Required** — register the shared `axios` and `PoolCache` here; services resolve from here                                                                                   |
-| entity plugins (`@/entities`)                | routes + service registrations + `$configs`       | **Required** — your slices                                                                                                                                                    |
-| `routerFactory` (vue-router)                 | routing                                           | **Required** for multi-view slices                                                                                                                                            |
-| `iconPlugin` (`vue/ui`)                      | `$icons`                                          | Required if your views/nav render icons (the demos do)                                                                                                                        |
-| `feedbackPlugin` (`vue/ui`)                  | `$feedback`                                       | Required if you use the `Feedback` component (the demo `App.vue` does)                                                                                                        |
-| `loadingPlugin` (`vue/ui`)                   | the indicator `Loading`/`LoadingContainer` render | Required if you use `LoadingContainer` (the demo `App.vue` does). Without `{ img }` the built-in spinner renders; an image replaces it, so pass only one that shows something |
-| `langPlugin` (`vue/lang`)                    | `$t` i18n                                         | Optional — only if you render translated labels                                                                                                                               |
-| directives (`focus`, `grow`, `clickOutside`) | template directives                               | Optional — only where used                                                                                                                                                    |
-| `preloaderPlugin` (`vue/entities`)           | route preloading                                  | Optional                                                                                                                                                                      |
-| `isOnlinePlugin` (`vue/online`)              | `$isOnline` / `inject("isOnline")`                | Optional — registers the connection state as `$isOnline`; `useOnlineChecker()` returns the same live ref with or without it, in setup or outside it                           |
-| `authPlugin` (`vue/auth`)                    | bearer auth + `$auth`                             | **Optional** — see [Running without authentication](#running-without-authentication)                                                                                          |
+| Plugin                                       | Provides                                                                            | Status for the entities layer                                                                                                                                                 |
+| -------------------------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `createPinia()`                              | Pinia stores                                                                        | **Required** (app store, entity stores, auth store)                                                                                                                           |
+| `appPlugin` (`vue/app`)                      | `$appStatus` / `$setAppStatus`, `$culture`                                          | **Required** — the startup lifecycle and loading gate                                                                                                                         |
+| `servicesPlugin` (`vue/ioc`)                 | `$services` IoC + `get()`; creates `$configs`                                       | **Required** — register the shared `axios` and `PoolCache` here; services resolve from here                                                                                   |
+| entity plugins (`@/entities`)                | routes + service registrations + `$configs`                                         | **Required** — your slices                                                                                                                                                    |
+| `routerFactory` (vue-router)                 | routing                                                                             | **Required** for multi-view slices                                                                                                                                            |
+| `iconPlugin` (`vue/ui`)                      | `$icons`                                                                            | Required if your views/nav render icons (the demos do)                                                                                                                        |
+| `feedbackPlugin` (`vue/ui`)                  | `$feedback`                                                                         | Required if you use the `Feedback` component (the demo `App.vue` does)                                                                                                        |
+| `loadingPlugin` (`vue/ui`)                   | the indicator `Loading`/`LoadingContainer` render                                   | Required if you use `LoadingContainer` (the demo `App.vue` does). Without `{ img }` the built-in spinner renders; an image replaces it, so pass only one that shows something |
+| `langPlugin` (`vue/lang`)                    | `$t` i18n                                                                           | Optional — only if you render translated labels                                                                                                                               |
+| directives (`focus`, `grow`, `clickOutside`) | template directives                                                                 | Optional — only where used                                                                                                                                                    |
+| `preloaderPlugin` (`vue/entities`)           | lists lookup entity types into the pool (`preload`/`ready`); `install` does nothing | Optional                                                                                                                                                                      |
+| `isOnlinePlugin` (`vue/online`)              | `$isOnline` / `inject("isOnline")`                                                  | Optional — registers the connection state as `$isOnline`; `useOnlineChecker()` returns the same live ref with or without it, in setup or outside it                           |
+| `authPlugin` (`vue/auth`)                    | bearer auth + `$auth`                                                               | **Optional** — see [Running without authentication](#running-without-authentication)                                                                                          |
 
 > **`debugPlugin` (`vue/debug`) — install it.** The scaffolded `Overview.vue`, `Filter.vue` and
 > `SelectorSearch.vue` import `<Debug>`, which renders only when `$isDebug` is true — and `$isDebug` is
@@ -1141,6 +1142,16 @@ export default {
 }
 ```
 
+`node node_modules/@regira/modules/_template/scaffold.mjs <Entity>` registers the slice it generates: it adds
+`import { plugin as productPlugin } from "./products"` and puts `productPlugin` last in `plugins`, so move it up when
+a slice listed before it uses its selector in a form. It edits the file only when it finds one `plugins` array
+declared in code — not commented out, without nested brackets, and not closed by a comment — and the file uses the
+slice's import and the plugin's name nowhere else. Otherwise, or without `src/entities/index.ts` (the `--dir`
+folder's `index.ts`), it leaves the file as it is and prints the step for you to do: an import from the slice's
+folder whose binding is not in `plugins`, or a `productPlugin` declared for something else, is yours to sort out. A
+run that finds the slice's plugin listed already changes nothing. A slice written by
+hand is added the same way, by hand.
+
 Full slice code is in [entities.examples.md](entities.examples.md); the relation picker (`selecting/`) is
 in [entities.patterns.md — Entity selector / relation picker](entities.patterns.md#entity-selector-relation-picker--selecting).
 
@@ -1211,7 +1222,9 @@ and each `node.value` is an `INavItem` (`routeName` / `initialQuery` / `icon` / 
 App-wide glue only — a plugin that remembers the chosen language, the role/permission names, and a small plugin
 that exposes `$isAdmin` from the auth store. A no-auth app keeps the first and skips the other two. `setLangCode`
 holds the language in memory only, so without the first the app opens in its default language on every visit. In a
-larger app, helpers that import no entity (formatting, date math) go in `src/utilities/`, not here.
+larger app, helpers that import no entity (formatting, date math) go in `src/utilities/`, not here. State keyed to the
+signed-in account is reset from `main.ts` → `onAuthenticationChange`, never by a watcher inside a composable
+(`auth.instructions` → App-lifetime state registers once).
 
 ```ts
 // src/infrastructure/permissions.ts — erasableSyntaxOnly-safe const maps (not enums)
@@ -1327,8 +1340,15 @@ import "bootstrap-icons/font/bootstrap-icons.css"
 ```
 
 You don't need Bootstrap's JavaScript (the UI components bring their own behaviour). **Theming belongs
-in the app's `src/assets/theme.scss`** (scaffolded by the shell), imported after Bootstrap and
-`@regira/modules/style.css` — never in forked library css.
+in the app's `src/assets/theme.scss`** (scaffolded by the shell), imported after Bootstrap,
+`@regira/modules/style.css` and `@regira/modules/theme.css` — never in forked library css.
+
+**`@regira/modules/theme.css`** is the library's opt-in finished look over Bootstrap 5: a tinted page with the
+lists and forms on white surfaces, each selector one field with its actions and chips inside the border,
+two-line suggestions, full-screen modals on phones with the form's buttons as a sticky footer, and touch-sized
+controls on a coarse pointer. It restyles through Bootstrap's CSS variables and the library's `rg-*` hooks, so
+`--rg-accent` and the other tokens re-theme it, and the shell imports it. Leave the import out and the same
+markup renders as plain Bootstrap.
 
 **Restyling is encouraged** — the library defaults are deliberately plain; the ui module's
 customize guide (`ui.customize`) is the canonical 5-layer ladder (tokens → css hooks → slots →

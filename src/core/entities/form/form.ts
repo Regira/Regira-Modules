@@ -40,6 +40,11 @@ export type FormInput<T extends IEntity, F extends FeedbackSink = FeedbackState>
     /** after an insert outside a popup: where the form goes with the saved item */
     navigateAfterInsert(saved: T): void
     feedback?: F
+    /**
+     * whether the view is still there; a write that settles once it is not still reports to `feedback`, but emits
+     * nothing and does not navigate: the user left the form. Always, when left out
+     */
+    active?(): boolean
 }
 export type Form<T extends IEntity, F extends FeedbackSink = FeedbackState> = {
     item: Box<T>
@@ -65,6 +70,7 @@ export function createForm<T extends IEntity, F extends FeedbackSink = FeedbackS
     emit,
     navigateAfterInsert,
     feedback: sink,
+    active = () => true,
 }: FormInput<T, F>): Form<T, F> {
     type IArchivable = T & { isArchived: boolean }
 
@@ -131,7 +137,7 @@ export function createForm<T extends IEntity, F extends FeedbackSink = FeedbackS
             } else {
                 feedback.fail(feedbackText(feedbackTexts.serverError), serverMessage(error))
             }
-            emit("changeState", FormStates.error)
+            if (active()) emit("changeState", FormStates.error)
             // no re-throw: feedback surfaces the error, and `save` only emits on success (below), so a
             // consumer that navigates/closes on @save correctly does nothing on failure. Re-throwing left
             // `@submit.prevent="handleSubmit"` — the binding the scaffold generates — logging an unhandled
@@ -139,6 +145,11 @@ export function createForm<T extends IEntity, F extends FeedbackSink = FeedbackS
             return
         }
 
+        // the user left the form: its feedback still learns the outcome, but the form emits and moves nothing
+        if (!active()) {
+            feedback.success(feedbackText(feedbackTexts.saved))
+            return
+        }
         // the server took the write: what fails from here on is no refusal of it — logged, and the write still ends `saved`
         const { saved, isNew } = result
         try {
@@ -169,6 +180,7 @@ export function createForm<T extends IEntity, F extends FeedbackSink = FeedbackS
             feedback.pending(feedbackText(feedbackTexts.deleting))
             await service.remove(item.value as T)
             feedback.success(feedbackText(feedbackTexts.deleted))
+            if (!active()) return
             emit("remove", item.value as T)
             emit("changeState", FormStates.removed)
         } catch (ex) {
@@ -184,7 +196,7 @@ export function createForm<T extends IEntity, F extends FeedbackSink = FeedbackS
                 // 409/500 etc. — surface the server's message (e.g. an FK-constraint "still referenced" reason)
                 feedback.fail(feedbackText(feedbackTexts.deletingFailed), serverMessage(error))
             }
-            emit("changeState", FormStates.error)
+            if (active()) emit("changeState", FormStates.error)
             // no re-throw: feedback surfaces the error, and `remove` only emits on success (above), so a
             // consumer that navigates/closes on @remove correctly does nothing on failure. Re-throwing here
             // only produced an unhandled-rejection warning from the delete button's event handler.
@@ -211,11 +223,15 @@ export function createForm<T extends IEntity, F extends FeedbackSink = FeedbackS
             const error = ex as any
             failure.value = toFailure(error)
             feedback.fail(feedbackText(feedbackTexts.restoringFailed), toFeedbackError(error))
-            emit("changeState", FormStates.error)
+            if (active()) emit("changeState", FormStates.error)
             // no re-throw — same reasoning as handleSubmit/handleRemove above
             return
         }
 
+        if (!active()) {
+            feedback.success(feedbackText(feedbackTexts.restored))
+            return
+        }
         // the server took the write, as in handleSubmit
         const { saved, isNew } = result
         try {

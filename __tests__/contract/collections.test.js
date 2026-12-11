@@ -1,4 +1,5 @@
 import { describe, test, expect, afterEach } from "vitest"
+import { EntityServiceBase } from "../../src/core/entities/abstractions"
 import { runOn } from "./drivers"
 
 // The editors of a collection an entity owns. The collection is the owner's: an editor hands it a new one, and the
@@ -26,7 +27,7 @@ afterEach(() => {
     mounted = undefined
 })
 
-runOn(["core", "vue"], "owned collection", (driver) => {
+runOn(["core", "vue", "react"], "owned collection", (driver) => {
     const editor = async (input) => (mounted = await driver.ownedCollection(input))
 
     describe("items", () => {
@@ -106,7 +107,7 @@ runOn(["core", "vue"], "owned collection", (driver) => {
 
 // What both editors do with the owner's collection.
 for (const kind of ["ownedCollection", "listInput"]) {
-    runOn(["core", "vue"], `${kind}: the owner's collection`, (driver) => {
+    runOn(["core", "vue", "react"], `${kind}: the owner's collection`, (driver) => {
         const editor = async (input) => (mounted = await driver[kind](input))
 
         test("an update of a stored row adds nothing", async () => {
@@ -145,7 +146,7 @@ for (const kind of ["ownedCollection", "listInput"]) {
     })
 }
 
-runOn(["core", "vue"], "list input", (driver) => {
+runOn(["core", "vue", "react"], "list input", (driver) => {
     const editor = async (input) => (mounted = await driver.listInput(input))
 
     test("appends to an unset collection, and two appends in one tick keep both rows", async () => {
@@ -174,7 +175,7 @@ runOn(["core", "vue"], "list input", (driver) => {
     })
 })
 
-runOn(["core", "vue"], "list item input", (driver) => {
+runOn(["core", "vue", "react"], "list item input", (driver) => {
     test("a save sends the row, new while it has no id", async () => {
         const stored = await driver.listItemInput({ item: { id: 3, _deleted: false } })
         const added = await driver.listItemInput({ item: { id: 0, _deleted: false } })
@@ -198,5 +199,53 @@ runOn(["core", "vue"], "list item input", (driver) => {
 
         expect(row._deleted).toBe(false)
         expect(mounted.events.map(([name]) => name)).toEqual(["remove", "remove"])
+    })
+})
+
+// The marks an editor sets reach the service on the owner's model. The API knows no `_deleted`: the service leaves the
+// marked rows out of what it sends, and a row absent from an owned collection is deleted by omission.
+class Order {
+    id = 5
+    lines = []
+    get $id() {
+        return this.id
+    }
+    get $title() {
+        return "order"
+    }
+}
+class OrderService extends EntityServiceBase {
+    toEntity(item) {
+        return item instanceof Order ? item : Object.assign(new Order(), item)
+    }
+}
+/** an axios that answers every save with what it was sent, and keeps what it was sent */
+function savingAxios() {
+    const sent = []
+    const answer = async (url, body) => (sent.push(JSON.parse(JSON.stringify(body))), { status: 200, data: { item: body } })
+    return { sent, put: answer, post: answer }
+}
+
+runOn(["core", "vue", "react"], "owned rows on save", (driver) => {
+    test("a row an editor marked is absent from the payload, at every depth, and stays marked on the form", async () => {
+        const part = (id) => ({ id, _deleted: false })
+        const kept = Object.assign(line(3), { _deleted: false, parts: [part(1), part(2)] })
+        const removed = Object.assign(line(4), { _deleted: false })
+        const order = Object.assign(new Order(), { lines: [kept, removed] })
+        const axios = savingAxios()
+
+        const row = await driver.listItemInput({ item: removed })
+        row.view.call("handleRemove", removed)
+        row.unmount?.()
+        kept.parts[1]._deleted = true // a nested editor's mark
+        const form = await driver.form({ service: new OrderService(axios, { key: "order", api: "/orders" }), props: { modelValue: order } })
+        await form.view.call("handleSubmit")
+        form.unmount?.()
+
+        expect(ids(axios.sent[0].lines)).toEqual([3])
+        expect(ids(axios.sent[0].lines[0].parts)).toEqual([1])
+        // the form's model keeps every mark, for a save the server refuses
+        expect(order.lines.map((x) => x._deleted)).toEqual([false, true])
+        expect(kept.parts.map((x) => x._deleted)).toEqual([false, true])
     })
 })

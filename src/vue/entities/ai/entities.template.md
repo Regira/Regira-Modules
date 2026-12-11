@@ -10,20 +10,20 @@ route prefix `foos`) — rename it to your entity throughout.
 class name (`InterventionType` → `intervention-types`), matching the conventional `[Route(...)]`. The first two
 flags generate what would otherwise be hand-written and are worth passing up front:
 
-| Flag                | Generates                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--api <path>`      | a resource path that differs from the folder name (`--api relationship-types`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `--rel <Related>`   | a to-one relation's overview and filter, not the form's picker (the run prints the `<…InputSelector>` line to add to `details/Form.vue`): an overview column (the related entity's `FormModalButton` + a `fromPool` label), the FK and nested field on the model, **and its advanced filter** — a scalar `<field>Id` on the `SearchObject` plus an `InputSelector` in `FilterAdv.vue`, with the backing ref and a `handleReset` that clears it. The relation filters land after the placeholder `searchObject.title` input, which stays, to be rebound to a real field or removed like every placeholder. The API must filter on it too: its `SearchObject` needs an `ICollection<int>? <Field>Id` and a filter (back-end `entities.instructions` → Steps 2 and 6), or leave the filter out with a trailing `--no-filter` (`--rel Employee --no-filter`) — a parameter the `SearchObject` lacks is ignored and every row comes back. Repeatable; the related slice must exist first. A differently-named FK takes a trailing `--as <field>` (`--rel Employee --as assignedToEmployee`). A `--rel` naming the entity itself is skipped — the generated imports would cycle into the slice's own barrel; wire a self-relation by hand (FK field + a relative deep import of the slice's own `selecting/InputSelector.vue`) |
-| `--owns <Child>`    | an editable owned-collection sub-slice (`useOwnedCollection`, `_deleted`-marked rows) for a back-end `e.Related(...)` child. Repeatable; also works on an existing slice. Trailing `--as <field>` sets the JSON key only; the sub-slice folder stays the kebab-cased class plural (`--owns OrderLine --as lines` → `order-lines/`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `--fk <fkName>`     | the owned child's FK property to the parent, when the C# property is not named after the parent class (default: camelCase parent + `Id`, `QCreditRequest` → `qCreditRequestId`; a C# property `RequestId` takes `--fk requestId`). Chains after its `--owns`, with `--as`. Editable-table sub-slices only — a `--picker` join carries no parent FK on the client                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `--picker <Target>` | the `--owns` before it is a **pure join** onto `<Target>` — only the two FKs, no scalar fields of its own: emit `InputSelectorInline` chips selecting `<Target>` instead of an editable table, over a plain join-row interface. Chains after `--as`; the picked slice must exist first. A join row that also carries a scalar (a quantity, a status) is not pure — leave `--picker` off                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `--attachments`     | with an entity named, that entity owns files: the shared `entity-attachments` slice is scaffolded (once per app) and wired into the slice — the `attachments` field, the `insert`/`update` overrides, and the `prepareItem` filter that drops rows the user marked for deletion. Alone, it scaffolds the shared slice only. The form tab stays yours to place                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `--modal`           | a **modal** slice: `config.ts` sets `isComplex: false` (create/edit in `FormModalButton`, no Details page), and `filter/Filter.vue` passes `:show-toggle-adv="true"` to `FilterInline` — `isComplex` also gates the advanced-filter toggle, so without it the generated `FilterAdv.vue` is unreachable. For a very basic entity only (`entities.card` → _Page vs modal_). A slice that exists needs `--overwrite-slice`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `--data-only`       | **the data layer only**: `config/`, `data/` (model, service, store), `setup.ts` and `index.ts`. The plugin registers the service, the icon and `$configs`, and adds no routes; the barrel exports no views. For an entity the app reads and writes from pages of its own (a cart behind a storefront). It has no selectors either — an entity other forms pick from (a lookup) takes the full slice, minus the overview trio. Leave it out of `config.json` → `navigation`, which would link to an Overview route it does not have. Refused with `--rel`, `--owns`, `--attachments` and `--modal`, which write into the views                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `--overwrite-slice` | **re-scaffolds a slice that already exists**, customized `(c)` files included. `--force` deliberately does **not** apply to slices, so without this flag a re-run aborts with `already exists`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `--plural <name>`   | the slice folder, the client route prefix, the default `--api` path and (camelCased) the plural i18n key. Default: the kebab-cased class plural (`InterventionType` → `intervention-types`, key `interventionTypes`); `Person --plural people`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `--singular <name>` | the singular i18n key, camelCased (default: the camelCased class name) — the slice's `detailsTitle` and `description` keys                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `--dir <path>`      | the base folder for the slice, under `src/` so the `@/` alias reaches it (default `src/entities`); with `--ui`, the folder for the ejected skin (default `src/components/ui`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Flag                | Generates                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--api <path>`      | a resource path that differs from the folder name (`--api relationship-types`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `--rel <Related>`   | a to-one relation's overview and filter, not the form's picker (the run prints the `<…InputSelector>` line to add to `details/Form.vue`): an overview column (the related entity's `FormModalButton` + a `fromPool` label), the FK and nested field on the model, **and its advanced filter** — a scalar `<field>Id` on the `SearchObject` plus an `InputSelector` in `FilterAdv.vue`, with the backing ref and a `handleReset` that clears it. The relation filters land after the placeholder `searchObject.title` input, which stays, to be rebound to a real field or removed like every placeholder. The API must filter on it too: its `SearchObject` needs an `ICollection<int>? <Field>Id` and a filter (back-end `entities.instructions` → Steps 2 and 6), or leave the filter out with a trailing `--no-filter` (`--rel Employee --no-filter`) — a parameter the `SearchObject` lacks is ignored and every row comes back. Repeatable; the related slice must exist first. A differently-named FK takes a trailing `--as <field>` (`--rel Employee --as assignedToEmployee`). The overview column hides below a breakpoint (below); a trailing `--always-visible` shows it at every width, for a relation that identifies the row (`--rel Employee --always-visible`). A `--rel` naming the entity itself is skipped — the generated imports would cycle into the slice's own barrel; wire a self-relation by hand (FK field + a relative deep import of the slice's own `selecting/InputSelector.vue`) |
+| `--owns <Child>`    | an editable owned-collection sub-slice (`useOwnedCollection`, `_deleted`-marked rows) for a back-end `e.Related(...)` child. Repeatable; also works on an existing slice. Trailing `--as <field>` sets the JSON key only; the sub-slice folder stays the kebab-cased class plural (`--owns OrderLine --as lines` → `order-lines/`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `--fk <fkName>`     | the owned child's FK property to the parent, when the C# property is not named after the parent class (default: camelCase parent + `Id`, `QCreditRequest` → `qCreditRequestId`; a C# property `RequestId` takes `--fk requestId`). Chains after its `--owns`, with `--as`. Editable-table sub-slices only — a `--picker` join carries no parent FK on the client                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `--picker <Target>` | the `--owns` before it is a **pure join** onto `<Target>` — only the two FKs, no scalar fields of its own: emit `InputSelectorInline` chips selecting `<Target>` instead of an editable table, over a plain join-row interface. Chains after `--as`; the picked slice must exist first. A join row that also carries a scalar (a quantity, a status) is not pure — leave `--picker` off. Rows another aggregate owns (a registration picking its event's sessions) have no slice to pick from: leave `--owns` off and write the chips per `entities.patterns` → Shapes `--owns` does not scaffold                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `--attachments`     | with an entity named, that entity owns files: the shared `entity-attachments` slice is scaffolded (once per app) and wired into the slice — the `attachments` field, the `insert`/`update` overrides, and the `toEntity` lift of the rows. Alone, it scaffolds the shared slice only. The form tab stays yours to place                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `--modal`           | a **modal** slice: `config.ts` sets `isComplex: false` (create/edit in `FormModalButton`, no Details page), and `filter/Filter.vue` passes `:show-toggle-adv="true"` to `FilterInline` — `isComplex` also gates the advanced-filter toggle, so without it the generated `FilterAdv.vue` is unreachable. For a very basic entity only (`entities.card` → _Page vs modal_). A slice that exists needs `--overwrite-slice`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `--data-only`       | **the data layer only**: `config/`, `data/` (model, service, store), `setup.ts` and `index.ts`. The plugin registers the service, the icon and `$configs`, and adds no routes; the barrel exports no views. For an entity the app reads and writes from pages of its own (a cart behind a storefront). It has no selectors either — an entity other forms pick from (a lookup) takes the full slice, minus the overview trio. Leave it out of `config.json` → `navigation`, which would link to an Overview route it does not have. Refused with `--rel`, `--owns`, `--attachments` and `--modal`, which write into the views                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `--overwrite-slice` | **re-scaffolds a slice that already exists**, customized `(c)` files included. `--force` deliberately does **not** apply to slices, so without this flag a re-run aborts with `already exists`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `--plural <name>`   | the slice folder, the client route prefix, the default `--api` path and (camelCased) the plural i18n key. Default: the kebab-cased class plural (`InterventionType` → `intervention-types`, key `interventionTypes`); `Person --plural people`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `--singular <name>` | the singular i18n key, camelCased (default: the camelCased class name) — the slice's `detailsTitle` and `description` keys                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `--dir <path>`      | the base folder for the slice, under `src/` so the `@/` alias reaches it (default `src/entities`); with `--ui`, the folder for the ejected skin (default `src/components/ui`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 
 In Git Bash pass `--api` without its leading `/` (MSYS rewrites `/x` into a Windows path), or set `MSYS_NO_PATHCONV=1`.
 
@@ -52,10 +52,9 @@ only the sub-slice is generated.
 > - **Removing a persisted owned/related row marks `_deleted`** — the row stays (tinted) until save. The
 >   library `InputSelectorInline` (`@regira/modules/vue/entities`) is the default chip editor for these rows
 >   (it toggles the mark for persisted rows, removes rows added this session outright, and hands the picker an
->   `exclude` list); `useListItemInput` toggles the mark in custom row editors. A per-collection
->   `prepareItem` override then filters the marked rows out on write (the base `prepareItem` strips only
->   top-level `_` keys, so a marked child row is otherwise still sent). Never `splice` a persisted row, or
->   the server never sees the delete.
+>   `exclude` list); `useListItemInput` toggles the mark in custom row editors. The service leaves the marked
+>   rows out of the save, at every depth, and the server deletes them by omission. Never `splice` a persisted
+>   row, or the server never sees the delete.
 > - **A relation picker adds on `@select`** — the event only emits the chosen row; append it to the bound array
 >   yourself, and mark `_deleted` to remove (see [entities.patterns.md](entities.patterns.md)).
 > - **Edit/create popups use `FormModalButton`** (teleporting into `#modals`) — wire the "New" action the same
@@ -90,8 +89,9 @@ node node_modules/@regira/modules/_template/scaffold.mjs Product --no-auth   # n
 `__entities__` folder/route, `__api__` resource path, `__entitiesKey__` / `__entityKey__` camelCase i18n keys.) Then:
 
 1. Customize the **`(c)`** files (§ below) — the only ones tailored to your entity; leave the rest as-is.
-2. Register the slice's `plugin` in `src/entities/index.ts` — see
-   [entities.setup.md → Add entities](entities.setup.md#add-entities).
+2. Check that the slice's `plugin` is registered in `src/entities/index.ts`: the scaffold adds the import and the
+   `plugins` entry, and prints the step instead when it cannot find one plain `plugins` array there; a hand copy
+   is registered by hand — see [entities.setup.md → Add entities](entities.setup.md#add-entities).
 3. Run `npm run build` (not just a `--noEmit` type-check) — a freshly scaffolded slice must build green
    before you customize.
 
@@ -115,7 +115,7 @@ src/entities/foos/               # one entity slice — copy this folder set for
         config.ts (c)            # IConfig — api URLs, key, paging, titles, icon
     data/
         Entity.ts (c)            # model class — extends EntityBase (fields + $id/$title)
-        EntityService.ts         # extends EntityServiceBase<Entity> { toEntity } (+ prepareItem for children)
+        EntityService.ts         # extends EntityServiceBase<Entity> { toEntity }
         store.ts                 # Pinia store — createStore(get(Entity.name)!, Entity.name)
     filter/
         SearchObject.ts (c)      # extends SearchObjectBase — your filter fields
@@ -211,7 +211,7 @@ const config: IConfig = {
     // canWrite: () => useAccess().canWrite("Foo"), // false hides New/Edit/Delete for the signed-in user — entities.patterns → Permission-gated UI
 
     routePrefix: "foos", // TODO: the slice's URL path, without the leading "/": one segment ("products") or several ("admin/products")
-    baseQueryParams: {}, // add includes ONLY for a COLLECTION the API gates behind its named [Flags] enum, e.g. { includes: ["Lines"] }; a to-one shown on every row belongs in the API's unconditional e.Includes instead
+    baseQueryParams: {}, // add includes ONLY for a COLLECTION the API gates behind its named [Flags] enum, e.g. { includes: ["Lines"] }; list/search only — details() never sends it (the Details GET eager-loads every registered include); a to-one shown on every row belongs in the API's unconditional e.Includes instead
     initialQuery: {}, // route query for the GENERATED nav link ONLY — lost on refresh/deep-link. A default sortBy or includes belongs in baseQueryParams
 
     overviewTitle: "foos", // camelCase i18n keys (multi-word → e.g. shoppingLists / shoppingList) — add matching entries to public/data/translations.json, or the nav renders the raw key
@@ -221,8 +221,8 @@ const config: IConfig = {
 
     defaultPageSize: 10, // initial overview page size (raise it to show more per page, up to the server's MaxPageSize)
 
-    api, // every *Url below defaults to `api` when omitted; keep only the ones you override
-    searchUrl: api + "/search", // counted search endpoint — the overview pages through it (every controller exposes /search)
+    api, // searchUrl defaults to api + "/search", every other *Url to `api`; keep only the ones you override
+    searchUrl: api + "/search", // counted search endpoint (the default, spelled out) — the overview pages through it (every controller exposes /search)
 }
 
 export default config
@@ -246,6 +246,8 @@ export class EntitySearchObject extends SearchObjectBase {
     //                                    // from code or bind to an <InputSelector multiple> (`idsValue`). The API
     //                                    // accepts both (its ICollection<TKey> binds one value or many), so
     //                                    // widening later is a UI-only change
+    // sortBy?: string | Array<string>    // a user-chosen sort: useRouteOverview restores one sort from the URL as a
+    //                                    // plain string, so read it with [s].flat()[0]
 
     minCreated?: Date // `Date` is fine here — the query-string builder emits ISO-8601 with the local offset
     maxCreated?: Date
@@ -258,8 +260,8 @@ export default EntitySearchObject
 ## `filter/FilterAdv.vue` (c)
 
 ⚠️ **Every input must be wired to `handleUpdate`.** A native `<input>` takes `@change="handleUpdate"`; a
-custom component (`InputSelector`, `NullableCheckBox`, `DateInput`) emits Vue events only, so it needs an
-explicit `@select="handleUpdate"` / `@update:modelValue="handleUpdate"` — otherwise picking a value leaves
+custom component (`InputSelector`, `SelectorDropdown`, `NullableCheckBox`, `DateInput`) emits Vue events only, so it
+needs an explicit `@select="handleUpdate"` / `@update:modelValue="handleUpdate"` — otherwise picking a value leaves
 both the result list and the count showing the previous search. Never deep-`watch` the search object as a
 substitute: it refetches on every keystroke.
 
@@ -282,8 +284,8 @@ substitute: it refetches on every keystroke.
 
         <!-- TODO: one input per OTHER SearchObject filter field (scaffold.mjs --rel <Related> already wrote one below
              per relation; placeholder `title` — keep in sync with SearchObject.ts).
-             Native <input> → @change="handleUpdate". A custom component (InputSelector, NullableCheckBox,
-             DateInput) emits Vue events only → @select="handleUpdate" / @update:modelValue="handleUpdate",
+             Native <input> → @change="handleUpdate". A custom component (InputSelector, SelectorDropdown,
+             NullableCheckBox, DateInput) emits Vue events only → @select="handleUpdate" / @update:modelValue="handleUpdate",
              or the results and the count go stale. A checkbox filter needs its own label — pass `label`
              (with an `id`, so clicking the text toggles the box). e.g.:
                  <BarInputSelector v-model="bar" v-model:idValue="searchObject.barId" @select="handleUpdate" />
@@ -321,8 +323,12 @@ slots in order; delete the ones you don't use. Headers here and cells in `ListIt
 | 2nd field / 1st `--rel` relation | `col d-none d-md-block`   | ≥ md       |
 | 3rd field / 2nd relation         | `col d-none d-lg-block`   | ≥ lg       |
 | 4th field / 3rd relation         | `col d-none d-xl-block`   | ≥ xl       |
+| `--rel … --always-visible`       | `col`                     | always     |
 | `created`                        | `col-2 d-none d-lg-block` | ≥ lg       |
 | delete                           | `col-auto`                | always     |
+
+An `--always-visible` relation keeps its place in the order: the relations after it take the breakpoint of
+their own position, so the extra column costs room only below the breakpoint its position would have had.
 
 ⚠️ **`col-auto` sizes to its own content, so identical classes are not enough.** A header cell reading
 "Created" and a row cell reading "27/07/2026" sit **23px** apart, and every column after them shifts — by a
@@ -342,14 +348,15 @@ the row pushes the page sideways. A cell holding one `.btn` needs **≥ 4.5rem**
 ```vue
 <template>
     <div class="entity-list">
-        <div class="row fw-bold border-bottom pb-2">
+        <div class="row entity-list__header">
             <div class="col-auto">
                 <!-- header spacer: carries the SAME classes as ListItem.vue's edit affordance, so the columns
                      line up — a `.btn`'s transparent 1px border and line-height are part of that width, and
                      dropping them misaligns the header by ~2px. Inert markup on purpose (`.disabled` = no
-                     pointer events) — a disabled FormModalButton here would mount a useModal + a <Teleport> per list. -->
-                <span v-if="config.isComplex" class="btn btn-link p-1 disabled"><Icon name="edit" /></span>
-                <button v-else type="button" class="btn btn-default" disabled aria-hidden="true"><Icon :name="config.key" /></button>
+                     pointer events) — a disabled FormModalButton here would mount a useModal + a <Teleport> per list.
+                     `invisible` keeps the box and hides the icon: a header cell names a column, and this one has none. -->
+                <span v-if="config.isComplex" class="btn btn-link p-1 disabled invisible"><Icon name="edit" /></span>
+                <span v-else class="btn btn-link disabled invisible" aria-hidden="true"><Icon :name="config.key" /></span>
             </div>
             <div class="col">{{ $t("name") }}</div>
             <!-- TODO: the 1–3 most important OTHER fields, in this reveal order (`scaffold.mjs --rel <Related>`
@@ -367,7 +374,7 @@ the row pushes the page sideways. A cell holding one `.btn` needs **≥ 4.5rem**
                      header cell the same width as the row's, so the trailing edges line up. `disabled`
                      on a span is inert without being focusable. Gated on the same `readonly` as the row's
                      button: kept while the rows have none, it widens this cell and the columns part. -->
-                <span v-if="!readonly" class="btn disabled text-muted" style="border-color: transparent"><Icon name="delete" /></span>
+                <span v-if="!readonly" class="btn disabled invisible" aria-hidden="true"><Icon name="delete" /></span>
             </div>
         </div>
         <ListItem
@@ -408,7 +415,7 @@ const items = computed<Array<Entity>>({
 
 ```vue
 <template>
-    <div class="row border-bottom py-2">
+    <div class="row entity-list__row align-items-center">
         <div class="col-auto">
             <!-- Row-edit affordance follows config.isComplex: a real entity (page) links to its Details route;
                  a very basic entity (modal) opens FormModalButton. Forward @remove either way so a delete from
@@ -424,7 +431,7 @@ const items = computed<Array<Entity>>({
             <FormModalButton v-else v-model="item" :readonly="readonly" @save="$emit('save', $event)" @remove="$emit('remove', $event)" />
         </div>
 
-        <div class="col text-truncate">{{ item.$title }}</div>
+        <div class="col text-truncate entity-list__title">{{ item.$title }}</div>
         <!-- TODO: mirror List.vue's header slots 1:1 — same classes, same order, `text-truncate` on every
              text cell. A relation cell is the related entity's FormModalButton + its pooled label
              (`scaffold.mjs --rel <Related>` already wrote one above per relation); plain text is the
@@ -433,7 +440,7 @@ const items = computed<Array<Entity>>({
         <div class="col d-none d-lg-block text-truncate">{{ item.status }}</div>
         <div class="col d-none d-xl-block text-truncate">{{ item.reference }}</div>
         -->
-        <div class="col-2 d-none d-lg-block text-truncate">{{ formatDate(item.created) }}</div>
+        <div class="col-2 d-none d-lg-block text-truncate entity-list__detail">{{ formatDate(item.created, $culture) }}</div>
 
         <div class="col-auto">
             <!-- readonly comes from List.vue; it is the hook for permission-gating (entities.patterns.md -> Permission-gated UI) -->
@@ -479,11 +486,12 @@ const item = defineModel<Entity>({ required: true })
 ```vue
 <template>
     <!-- Built-ins are the slice defaults — hand-rolling feedback/buttons/tabs/debug/owned-row editors is a deviation (see entities.card). -->
-    <form @submit.prevent="handleSubmit">
+    <!-- rg-form--popup: in a modal, @regira/modules/theme.css moves the action bar below the fields as a sticky footer. -->
+    <form :class="{ 'rg-form--popup': isPopup }" @submit.prevent="handleSubmit">
         <!-- Action bar: save/delete buttons, the back-to-overview link (a page form must offer the way back), feedback. -->
         <!-- order-*: on md+ the overview / pop-out link moves to the END of the row (order-md-3) and the
              feedback fills the middle — without them both land mid-row, next to the save buttons. -->
-        <div class="row form-toolbar align-items-center mb-3">
+        <div class="row form-toolbar align-items-center" :class="{ 'mb-3': !isPopup }">
             <div class="col col-md-auto order-1">
                 <FormButtonsRow
                     :item="item"
@@ -530,12 +538,13 @@ const item = defineModel<Entity>({ required: true })
             <!-- single relation (FK) → the related entity's InputSelector, e.g. <BarInputSelector v-model="item.bar" v-model:idValue="item.barId" /> -->
             <!-- many-to-many / owned rows → InputSelectorInline (@regira/modules/vue/entities): chips that mark
                  _deleted (undoable until save) with the related entity's FormModalButton inside, adds via its
-                 InputSelector + exclude; filter _deleted rows in EntityService.prepareItem. The multi-Selector
+                 InputSelector + exclude; the service leaves the marked rows out of the save. The multi-Selector
                  hard-removes — don't use it here. See entities.patterns.md → owned-m2m recipe. -->
             <!-- child collections go here, e.g. <ChildOverview v-model="item" /> (see entities.advanced.example.md) -->
             <!-- ⚠️ but NOT a component that brings its own FormSection: it would render a titled panel
-                 inside this one. The attachments overview is exactly that — it owns the "files" section, so
-                 place it after this section closes, or in its own #files template in a tabbed form. -->
+                 inside this one. The attachments overview and the FileManager are exactly that — each owns
+                 the "files" section, so place it after this section closes, or in its own #files template in a
+                 tabbed form. -->
         </FormSection>
 
         <!-- <Debug> dumps the live payload, self-gated on $isDebug (?debug=1) — inert in production; curate the payload. -->
@@ -570,12 +579,15 @@ const { item, feedback, handleCancel, handleSubmit, handleRemove, handleRestore 
 ```vue
 <template>
     <div class="entity-list">
-        <div class="row fw-bold border-bottom pb-2">
-            <div class="col-auto"></div>
+        <div class="row entity-list__header">
+            <!-- spacer as wide as the rows' select button, so the columns line up -->
+            <div class="col-auto">
+                <span class="btn disabled invisible" aria-hidden="true"><Icon name="select" /></span>
+            </div>
             <!-- TODO: column headers -->
             <div class="col">{{ $t("name") }}</div>
         </div>
-        <div v-for="item in items" :key="item.$id" class="row border-bottom py-2" :class="{ 'is-selected': isSelected(item) }">
+        <div v-for="item in items" :key="item.$id" class="row entity-list__row align-items-center" :class="{ 'is-selected': isSelected(item) }">
             <div class="col-auto">
                 <IconButton
                     :icon="isSelected(item) ? 'selected' : 'select'"
@@ -585,14 +597,14 @@ const { item, feedback, handleCancel, handleSubmit, handleRemove, handleRestore 
                 />
             </div>
             <!-- TODO: columns -->
-            <div class="col text-truncate">{{ item.$title }}</div>
+            <div class="col text-truncate entity-list__title">{{ item.$title }}</div>
         </div>
     </div>
 </template>
 
 <script setup lang="ts">
 import { computed } from "vue"
-import { IconButton } from "@regira/modules/vue/ui"
+import { Icon, IconButton } from "@regira/modules/vue/ui"
 import type { OverviewEmits } from "@regira/modules/vue/entities"
 import type Entity from "../data/Entity"
 import useEntityStore from "../data/store"
@@ -628,15 +640,6 @@ import Entity from "./Entity"
 export class EntityService extends EntityServiceBase<Entity> {
     constructor(axios: AxiosInstance, config: IConfig) {
         super(axios, config)
-    }
-
-    // Owned child collections use the `_deleted` mark (never splice): removed rows are filtered out here so
-    // the server deletes them by omission. Add one filter line per owned collection; `super` strips root `_`-fields.
-    // ⚠️ No `|| []` — the back-end contract is null = untouched, [] = delete every row. `?.filter(...)` keeps
-    // undefined for a collection this form never loaded, and still yields [] when the user removed the last row.
-    protected override prepareItem(item: Entity): Entity {
-        // TODO (owned collections only): item.children = item.children?.filter((x) => !x._deleted)
-        return super.prepareItem(item)
     }
 
     // Keep this IDEMPOTENT — it runs inside computeds (fromPool, FormModalButton.modalTitle). Return an
@@ -838,7 +841,7 @@ below) rather than hand-stubbing them here, so there is one source of truth:
 | `selecting/Autocomplete.vue`        | type-ahead search input                                                                                                                | [entities.examples.md](entities.examples.md) Part 1 §15 |
 | `selecting/InputSelector.vue`       | single-item picker; several items with `multiple`                                                                                      | [entities.examples.md](entities.examples.md) Part 1 §16 |
 | `selecting/Selector.vue`            | multi-item picker (chips)                                                                                                              | [entities.examples.md](entities.examples.md) Part 1 §17 |
-| `selecting/SelectorDropdown.vue`    | simple `<select>` that loads every row; `placeholder` labels its empty option                                                          | [entities.examples.md](entities.examples.md) Part 1 §18 |
+| `selecting/SelectorDropdown.vue`    | simple `<select>` that loads every row; `placeholder` labels its empty option; emits `select` on a pick                                | [entities.examples.md](entities.examples.md) Part 1 §18 |
 | `selecting/SelectorModalButton.vue` | opens the search/select modal                                                                                                          | [entities.examples.md](entities.examples.md) Part 1 §20 |
 | `selecting/SelectorSearch.vue`      | search UI inside the selector modal                                                                                                    | [entities.examples.md](entities.examples.md) Part 1 §21 |
 

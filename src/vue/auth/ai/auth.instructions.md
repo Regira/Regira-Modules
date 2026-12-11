@@ -310,7 +310,9 @@ In-app navigation to a role-gated route is redirected before the target mounts. 
 the guard:
 
 - **A protected route opened while signed out** mounts its view, and each view's mount fetch answers `401`: one
-  `axios error` line per view in the console, while the login modal opens. Judge the console after sign-in.
+  `axios error` line per view in the console, and a details page shows its _Fetching item #… failed_ (401) banner
+  behind the login modal. The scaffolded details page fetches again after sign-in, which clears the banner. Judge the
+  console and the page after sign-in.
 - **A reload or deep link to a role-gated route** mounts the view and fetches with the stored token; its
   `onAuthenticated` runs once that token is validated, and both answer `403` before the guard redirects to
   `forbidden`. A view that must not ask checks `store.hasRole(…)` or `routeAllows(route, store)` before
@@ -416,9 +418,12 @@ components and composables exist for all of it — use them instead of hand-roll
 - **Gate `LoginModal` with `v-if="showLogin"`** (the canonical `App.vue` does): unmounting removes the
   mask and dialog atomically. Keeping it mounted and toggling visibility can strand the leave-transition,
   leaving an invisible full-screen mask that swallows every click.
-- `useLoginForm(props, emit)` → `{ username, password, failed, signingIn, isLockedOut, isNotAllowed, handleSubmit, handleForgotPassword }`.
+- `useLoginForm(props, emit)` → `{ username, password, failed, signingIn, isLockedOut, isNotAllowed, failedStatus, handleSubmit, handleForgotPassword }`.
   `isLockedOut` and `isNotAllowed` mirror the `401` body of the last attempt; `isNotAllowed` is a right password on
   an account that is not confirmed yet, and the stock `LoginForm` then asks the user to follow the mailed link.
+  `failedStatus` is the last failed attempt's HTTP status (`undefined` when the request got no answer). The stock
+  `LoginForm` has no text for a status; a rate limit (`429`) is the app's own wording, in its own form:
+  `failed && failedStatus === 429`.
 - `useForgotPasswordForm(props, emit, { siteUrl })` → `{ username, isLoading, isFormValid, isSuccess, handleSubmit }`.
 - `useChangePasswordForm(emit)` / `useResetPasswordForm({ token }, emit)` → password fields + match/validity
   state + `handleSubmit` (see [auth.signatures.md](auth.signatures.md)).
@@ -490,15 +495,20 @@ The route is anonymous — `{ path: "/sign-up", name: "signUp", component: SignU
   on the API, only by an e-mail address the user has confirmed or by a stored external login. Never by an
   unconfirmed e-mail or an OIDC e-mail claim without `email_verified`, or anyone can take over that record:
   `Regira.Security` → security.instructions → _Sign-up with profile fields_.
-- **A taken name answers `400`** with ASP.NET Identity's `DuplicateUserName` as the key, like a password the
-  API's rules refuse. `toFeedbackError` reads both, and `<Feedback>` lists them.
+- **A taken name answers `200`, as a new one does.** The anonymous override of `POST users` and the
+  `users/sign-up` action both map Identity's `DuplicateUserName` to `200`, so a stranger cannot learn which
+  addresses are registered (`Regira.Security` → security.instructions → _Authorization: guarded by default_).
+  Never word a failure as "name taken": after the post, the `login` call fails for a taken name the visitor does
+  not own, and with a confirmation mail the page says "check your mail" either way. A password the API's rules
+  refuse still answers `400` with Identity's key; `toFeedbackError` reads it, and `<Feedback>` lists it.
 - To have the API mail a confirmation link, post `confirmEmailUrl` too: the absolute URL of the app's confirm
   page (_Confirm page_ below), on an origin the API lists (`Regira.Security` → security.instructions → _Mailed
   links: allowed origins_). Sign-in does not wait for the confirmation unless the API sets
   `SignIn.RequireConfirmedEmail` or `RequireConfirmedAccount`, which `Regira.Security.Authentication.Web` honours
-  from 6.6.0. Then drop the `login` call after the post and tell the visitor to follow the mailed link: signing in
-  answers `401` with `isNotAllowed` until they do, which `useLoginForm` returns as `isNotAllowed` and the stock
-  `LoginForm` shows as "not confirmed yet".
+  from 6.6.0. Then drop the `login` call after the post and tell the visitor to follow the mailed link (a lost mail
+  needs a resend endpoint of the API's own: `Regira.Security` → security.instructions → _`UserControllerBase<TUser>` —
+  route `users`_): signing in answers `401` with `isNotAllowed` until they do, which `useLoginForm` returns as
+  `isNotAllowed` and the stock `LoginForm` shows as "not confirmed yet".
 
 ### Confirm page
 

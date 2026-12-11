@@ -32,7 +32,8 @@ export function useLeanOverview<T extends IEntity>(props: LeanOverviewProps<T>):
     const count = ref(0)
     const page = ref(1)
     const pageSize = computed(() => props.pageSize ?? DEFAULT_PAGESIZE)
-    const pageCount = computed(() => Math.max(1, Math.ceil(count.value / pageSize.value)))
+    // a page size of 0 asks for every row: one page
+    const pageCount = computed(() => (pageSize.value > 0 ? Math.max(1, Math.ceil(count.value / pageSize.value)) : 1))
 
     async function reload(): Promise<void> {
         const result = await props.service.search({ ...props.query, page: page.value, pageSize: pageSize.value })

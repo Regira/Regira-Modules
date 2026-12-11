@@ -1,39 +1,23 @@
 import type { EntityBase, IEntity, IEntityService } from "../../../core/entities/abstractions"
 import { get } from "../../../core/ioc/ServiceProvider"
+import { createPreloader, noServiceFor } from "../../../core/entities/preloading/preloader"
 import usePooling from "../pooling"
 import type { App } from "vue"
 
-const preloaderTypes: Array<string> = []
-const promises: Array<Promise<any>> = []
+// one preloader for the app: each type's rows land in the default pool, kept through its cleanup
+const preloader = createPreloader({
+    poolFor(typeName) {
+        const service = get<IEntityService<IEntity>>(typeName)
+        if (!service) throw noServiceFor(typeName)
+        return usePooling(service, typeName, undefined, true)
+    },
+})
 
-function preload(types: Array<EntityBase & { name: string }>) {
-    // clear first
-    promises.length = 0
-    preloaderTypes.length = 0
-    for (let type of types) {
-        preloaderTypes.push(type.name)
-        const entityService = get<IEntityService<IEntity>>(type.name)!
-        const { list } = usePooling(entityService, type.name, undefined, true)
-        const result = list({ pageSize: 0 })
-        promises.push(result)
-    }
-
-    return ready()
+function preload(types: Array<EntityBase & { name: string }>): Promise<unknown> {
+    return preloader.preload(types)
 }
-async function ready() {
-    return await new Promise((resolve) => {
-        // when preloaderTypes are defined, but promises is still empty -> wait and try again
-        async function checkReady() {
-            if (preloaderTypes.length > promises.length) {
-                setTimeout(checkReady, 50)
-                return
-            }
-            const result = await Promise.allSettled(promises)
-            resolve(result)
-        }
-
-        checkReady()
-    })
+function ready(): Promise<unknown> {
+    return preloader.ready()
 }
 
 export const plugin = {

@@ -50,6 +50,8 @@ export default {
     file: "bi bi-file-earmark",
     filter: "bi bi-funnel",
     folder: "bi bi-folder",
+    folderNew: "bi bi-folder-plus",
+    folderOpen: "bi bi-folder2-open",
     form: "bi bi-pencil-square",
     from: "bi bi-box-arrow-right",
     git: "bi bi-github",

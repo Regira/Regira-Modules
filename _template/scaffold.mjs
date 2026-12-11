@@ -8,6 +8,10 @@
 //   node node_modules/@regira/modules/_template/scaffold.mjs <Entity> --attachments  # a slice whose entity owns files
 //   node node_modules/@regira/modules/_template/scaffold.mjs --attachments        # the shared offline file/attachments slice only
 //
+// A generated entity slice is registered in <--dir>/index.ts (the shell's src/entities/index.ts): the import of its
+// plugin and an entry at the end of the `plugins` array. Without that file, or without one plain `plugins` array
+// in it, the file is left alone and the step is printed instead.
+//
 //   <Entity>            PascalCase class name, e.g. Product
 //   --plural <name>     slice folder + client route prefix, and (camelCased) the plural i18n key (default:
 //                       kebab-cased plural — Category → categories, Box → boxes, InterventionType →
@@ -27,6 +31,8 @@
 //                       binds assignedToEmployee(Id) instead of the default employee(Id), still the Employee slice.
 //                       A trailing `--no-filter` leaves that relation's advanced filter out, for an API whose
 //                       SearchObject cannot filter on it: `--rel Employee --as assignedToEmployee --no-filter`.
+//                       A trailing `--always-visible` shows that relation's overview column at every width, for a
+//                       relation that identifies the row: `--rel Employee --always-visible`.
 //   --dir <path>        target base folder for a slice (default: src/entities; under src/, the @/ alias) or an ejected
 //                       skin (default: src/components/ui)
 //   --owns <Child>      also scaffold an editable owned-collection sub-slice (a `_deleted`-marked scalar-row
@@ -61,10 +67,10 @@
 //   --ui <Component>    copy a UI-kit component's reference skin into the app for free restyling; the copy
 //                       imports only public @regira/modules/... API, so behavior keeps flowing from the library
 //   --attachments       this entity owns files: scaffold the shared entity-attachments slice (offline
-//                       add/rename/replace/remove + drop zone, committed on the parent's save) and wire it into the
-//                       slice — the attachments field, the insert/update overrides, the prepareItem filter
-//                       that drops rows marked for deletion, and the toEntity lift of the rows into
-//                       EntityAttachment. Only the form tab is left to place.
+//                       add/rename/replace/remove + drop zone, committed on the parent's save; a list view and a
+//                       file manager with folders) and wire it into the slice — the attachments field, the
+//                       insert/update overrides, and the toEntity lift of the rows into EntityAttachment.
+//                       Only the form tab is left to place.
 //                       Passed alone (no entity), it scaffolds the shared slice and stops.
 //   --no-auth           strip the auth wiring (slice: reload hooks; shell: auth plugins/UI, the auth-only files, config.json keys + auth translations)
 //   --force             overwrite files that already exist (--shell / --ui / --attachments only — never an
@@ -136,7 +142,7 @@ if (argv.includes("--ui")) {
 // With an entity named, --attachments means "this entity owns files": the shared slice is scaffolded (once,
 // idempotently) and then wired into that entity's slice below. Alone, it scaffolds the shared slice only.
 // Before this branched, `scaffold.mjs Product --attachments` scaffolded the shared slice and silently ignored
-// Product — leaving the owner's prepareItem unwired, which submits rows the user marked for deletion.
+// Product — leaving the owner without its attachments field, its file flush and its row lift.
 // With an owner the shared slice is scaffolded further down, AFTER the slice guard has had its say: doing it
 // here would announce a wiring the guard then refuses to perform, leaving nothing written and a non-zero exit.
 const attachmentsOwner = argv.includes("--attachments") ? firstBareArg() : undefined
@@ -319,7 +325,7 @@ for (let i = 0; i < argv.length; i++) {
             console.error("✗ --rel requires a PascalCase related class name (e.g. --rel Vehicle).")
             process.exit(1)
         }
-        const entry = { name: value, field: undefined, filter: true }
+        const entry = { name: value, field: undefined, filter: true, alwaysVisible: false }
         rels.push(entry)
         pending = { entry, set: (f) => (entry.field = f), kind: "--rel", valueIndex: i + 1 }
     } else if (flag === "--as") {
@@ -353,12 +359,24 @@ for (let i = 0; i < argv.length; i++) {
         pending.valueIndex = i + 1
     } else if (flag === "--no-filter") {
         if (!pending || pending.kind !== "--rel" || pending.valueIndex !== i - 1 || pending.noFilter) {
-            console.error("✗ --no-filter must come directly after the --rel it applies to (e.g. --rel Employee --no-filter), chaining with --as.")
+            console.error(
+                "✗ --no-filter must come directly after the --rel it applies to (e.g. --rel Employee --no-filter), chaining with --as and --always-visible."
+            )
             process.exit(1)
         }
         pending.entry.filter = false
         pending.noFilter = true
         pending.valueIndex = i // a flag without a value: the next one chains from here
+    } else if (flag === "--always-visible") {
+        if (!pending || pending.kind !== "--rel" || pending.valueIndex !== i - 1 || pending.alwaysVisible) {
+            console.error(
+                "✗ --always-visible must come directly after the --rel it applies to (e.g. --rel Employee --always-visible), chaining with --as and --no-filter."
+            )
+            process.exit(1)
+        }
+        pending.entry.alwaysVisible = true
+        pending.alwaysVisible = true
+        pending.valueIndex = i
     } else if (flag === "--fk") {
         if (!pending || pending.kind !== "--owns" || pending.valueIndex !== i - 1 || pending.fk) {
             console.error(
@@ -436,8 +454,8 @@ for (const o of owns) warnDomGlobal(o.child, " (--owns)")
 for (const r of rels) warnDomGlobal(r.name, " (--rel)")
 
 // The owned-collection JSON key — the back-end navigation's camelCase key, defaulting to the camelCase plural
-// of the child class. Derived once: the generated prepareItem filter and the sub-slice scaffolder below must
-// agree on it, or the filter would clear a field the DTO does not have.
+// of the child class. Derived once: the model's generated field and the sub-slice scaffolder's binding below must
+// agree on it, or the editor would bind a field the DTO does not have.
 const ownedField = ({ child, field }) => field ?? lowerFirst(pluralizeOwned(child))
 
 // The import alias mirrors the target folder: `--dir src/modules` must emit "@/modules/...", not the
@@ -498,6 +516,7 @@ const relations = rels
             key: r.field ?? lowerFirst(r.name), // header i18n key — distinct per role when `--as` renames it
             alias: `@/${aliasRoot}/${folder}`,
             filter: r.filter, // false: --no-filter, no SearchObject field and no FilterAdv control
+            alwaysVisible: r.alwaysVisible, // true: --always-visible, a column without a hiding class
         }
     })
 // The per-ENTITY blocks (imports, store consts, model imports) de-dupe by class name, so two --rel to the
@@ -531,8 +550,9 @@ const insertAfter = (text, anchor, addition) => {
     return text.slice(0, at) + "\n" + addition + text.slice(at)
 }
 // Relation columns are revealed progressively, widest breakpoint last: every column carrying a .btn costs
-// ~4.5rem it cannot shrink below, so revealing them all at md is what overflows a narrow viewport.
-const relationBreakpoint = (i) => ["d-none d-md-block", "d-none d-lg-block", "d-none d-xl-block"][Math.min(i, 2)]
+// ~4.5rem it cannot shrink below, so revealing them all at md is what overflows a narrow viewport. An
+// --always-visible column has no hiding class; the others keep the breakpoint of their position.
+const relationColumn = (r, i) => (r.alwaysVisible ? "col" : `col ${["d-none d-md-block", "d-none d-lg-block", "d-none d-xl-block"][Math.min(i, 2)]}`)
 const relationBlocks = {
     // overview/ListItem.vue
     cells: relations
@@ -541,7 +561,7 @@ const relationBlocks = {
         // guarded: bound to nothing it is a "create new" button, which an optional FK would put on every row
         .map(
             (r, i) =>
-                `        <div class="col ${relationBreakpoint(i)} text-truncate">\n            <${r.name}Button v-if="item.${r.field}" :model-value="get${r.name}(item.${r.field})" /> {{ get${r.name}(item.${r.field})?.$title }}\n        </div>`
+                `        <div class="${relationColumn(r, i)} text-truncate">\n            <${r.name}Button v-if="item.${r.field}" :model-value="get${r.name}(item.${r.field})" /> {{ get${r.name}(item.${r.field})?.$title }}\n        </div>`
         )
         .join("\n"),
     imports: relEntities
@@ -549,7 +569,7 @@ const relationBlocks = {
         .join("\n"),
     stores: relEntities.map((r) => `const { fromPool: get${r.name} } = use${r.name}Store()`).join("\n"),
     // overview/List.vue — headers mirror the cells 1:1
-    headers: relations.map((r, i) => `            <div class="col ${relationBreakpoint(i)}">{{ $t("${r.key}") }}</div>`).join("\n"),
+    headers: relations.map((r, i) => `            <div class="${relationColumn(r, i)}">{{ $t("${r.key}") }}</div>`).join("\n"),
     // data/Entity.ts — the FK and the nested relation, so the generated column type-checks as scaffolded.
     // Barrels export the model as `Entity`, hence the alias.
     // `import type { … }`, not the inline `import { type … }`: under verbatimModuleSyntax the inline modifier
@@ -600,7 +620,7 @@ function applyRelations(relPath, text) {
     // silently over-fetching. Keeping one shape for both paths is what stops the tool contradicting itself.
     switch (relPath.replace(/\\/g, "/")) {
         case "overview/ListItem.vue":
-            text = insertAfter(text, `<div class="col text-truncate">{{ item.$title }}</div>`, relationBlocks.cells)
+            text = insertAfter(text, `<div class="col text-truncate entity-list__title">{{ item.$title }}</div>`, relationBlocks.cells)
             text = insertAfter(text, `import FormModalButton from "../details/FormModalButton.vue"`, relationBlocks.imports)
             return insertAfter(text, `const item = defineModel<Entity>({ required: true })`, relationBlocks.stores)
         case "overview/List.vue":
@@ -649,14 +669,11 @@ function withFilterReset(text) {
     )
 }
 
-// data/EntityService.ts ships a TODO marker for the owned-collection filter — its source is the entities
-// template doc, where it has to read as a worked example. `--owns` knows the real lines, so write them here;
-// with nothing owned the marker is dead weight in a file the user is told to leave alone, so drop it.
-const OWNED_FILTER_TODO = /^[^\S\r\n]*\/\/ TODO \(owned collections only\):.*\r?\n/m
+// The owned rows need no filter in the service: EntityServiceBase leaves the rows marked `_deleted` out of a save.
 function applyOwnedCollections(relPath, text) {
     const path = relPath.replace(/\\/g, "/")
-    // the field each editor binds, so the prepareItem filter below type-checks as scaffolded — as --rel declares
-    // its fields. `import type`: an owned row never needs the parent at runtime, and the erased form cannot cycle
+    // the field each editor binds, so the editor's v-model type-checks as scaffolded — as --rel declares its
+    // fields. `import type`: an owned row never needs the parent at runtime, and the erased form cannot cycle
     if (path === "data/Entity.ts" && owns.length) {
         text = insertAfter(
             text,
@@ -666,33 +683,15 @@ function applyOwnedCollections(relPath, text) {
         const fields = owns.map((o) => `    ${ownedField(o)}?: Array<${o.child}>`).join("\n")
         return insertAfterOrFail(text, MODEL_FIELDS_ANCHOR, fields, "data/Entity.ts")
     }
-    if (path !== "data/EntityService.ts") return text
-    const marker = text.match(OWNED_FILTER_TODO)
-    if (!marker) {
-        console.error(
-            '✗ data/EntityService.ts no longer carries the "// TODO (owned collections only):" line this scaffolder rewrites — regenerate _template/entity-slice from the ai docs, or update the anchor in scaffold.mjs.'
-        )
-        process.exit(1)
-    }
-    const indent = marker[0].match(/^[^\S\r\n]*/)[0]
-    // One filter line per owned collection, in the order the flags were given. No `|| []`: the back-end
-    // contract is null = untouched, [] = delete every row, so coalescing an unloaded collection to [] tells
-    // the server to delete all of its rows. `?.filter(...)` keeps undefined and still yields [] when the user
-    // removed the last row.
-    return text.replace(
-        OWNED_FILTER_TODO,
-        owns.map((o) => `${indent}item.${ownedField(o)} = item.${ownedField(o)}?.filter((x) => !x._deleted)\n`).join("")
-    )
+    return text
 }
 
 // --------------------------------------------------- attachments host wiring
-// The four edits §Wire it into an owning entity prescribes. Hand-applied, step 2 is the one that gets missed,
-// and its failure is silent: without the prepareItem filter a row the user marked for deletion is submitted
-// unchanged, so the file comes back after a save with no error anywhere.
+// The edits §Wire it into an owning entity prescribes. Hand-applied, the toEntity lift is the one that gets missed,
+// and a row's fileName is a getter: without it the rows from the API show no names.
 const ATTACHMENT_ANCHORS = {
-    // the overrides go ABOVE this comment block, which documents prepareItem and has to stay against it
-    prepareDoc: "    // Owned child collections use the `_deleted` mark (never splice): removed rows are filtered out here so",
-    superPrepare: "        return super.prepareItem(item)",
+    // the overrides go ABOVE this comment block, which documents toEntity and has to stay against it
+    toEntityDoc: "    // Keep this IDEMPOTENT — it runs inside computeds (fromPool, FormModalButton.modalTitle). Return an",
     toEntity: "        return item instanceof Entity ? item : Object.assign(this.createInstance(Entity as new () => Entity), item || {})",
 }
 function applyAttachments(relPath, text) {
@@ -714,8 +713,7 @@ function applyAttachments(relPath, text) {
             )
             return insertAfterOrFail(text, MODEL_FIELDS_ANCHOR, `    attachments?: Array<EntityAttachment>`, "data/Entity.ts")
         case "data/EntityService.ts":
-            need(ATTACHMENT_ANCHORS.prepareDoc, "data/EntityService.ts")
-            need(ATTACHMENT_ANCHORS.superPrepare, "data/EntityService.ts")
+            need(ATTACHMENT_ANCHORS.toEntityDoc, "data/EntityService.ts")
             need(ATTACHMENT_ANCHORS.toEntity, "data/EntityService.ts")
             text = insertAfter(
                 text,
@@ -734,8 +732,8 @@ function applyAttachments(relPath, text) {
                     `        return e`
             )
             // insert stages the pending files against the id the FIRST save returns, hence the update callback
-            text = text.replace(
-                ATTACHMENT_ANCHORS.prepareDoc,
+            return text.replace(
+                ATTACHMENT_ANCHORS.toEntityDoc,
                 `    // Files are staged in memory until the owner has an id, so both write paths flush them. The helpers\n` +
                     `    // upload through useAxios(); call useAxios() in endpoints of your own too, for upload/getFile -\n` +
                     `    // this.axios stays a plain AxiosInstance (the base declares it), whatever the ctor takes.\n` +
@@ -745,12 +743,7 @@ function applyAttachments(relPath, text) {
                     `    override async update(item: Entity): Promise<Entity | undefined> {\n` +
                     `        return await updateWithAttachments(this.config.api, item, () => super.update(item))\n` +
                     `    }\n\n` +
-                    ATTACHMENT_ANCHORS.prepareDoc
-            )
-            // deleted by omission — the same contract as an owned collection, and the same trap if it is missed
-            return text.replace(
-                ATTACHMENT_ANCHORS.superPrepare,
-                `        item.attachments = item.attachments?.filter((x) => !x._deleted)\n` + ATTACHMENT_ANCHORS.superPrepare
+                    ATTACHMENT_ANCHORS.toEntityDoc
             )
         default:
             return text
@@ -868,12 +861,22 @@ const authLine = /onAuthenticated|no-auth app:/i
 const authMarker = /no-auth app:/i
 // Details.vue destructures `load` from useDetails only to feed that hook, so drop it too.
 const dropLoad = (line) => (line.includes("useDetails(") ? line.replace(/\bload\s*,\s*/, "").replace(/,\s*load\b/, "") : line)
+// The hook call is Prettier-formatted, so it runs over several lines: from a line that opens an
+// `onAuthenticated(` call, drop every line up to the one that closes it. Counting parentheses is enough here:
+// the template's hook body holds no string or comment with an unbalanced one.
+const parenDepth = (line) => (line.match(/\(/g)?.length ?? 0) - (line.match(/\)/g)?.length ?? 0)
 const stripAuth = (s) => {
     const lines = s.split("\n")
     const drop = new Set()
     lines.forEach((line, i) => {
         if (!authLine.test(line)) return
         drop.add(i)
+        if (/^\s*onAuthenticated\(/.test(line)) {
+            for (let j = i + 1, depth = parenDepth(line); depth > 0 && j < lines.length; j++) {
+                depth += parenDepth(lines[j])
+                drop.add(j)
+            }
+        }
         if (!authMarker.test(line)) return
         for (let j = i - 1; j >= 0 && /^\s*\/\//.test(lines[j]); j--) drop.add(j)
     })
@@ -958,7 +961,7 @@ if (sliceGenerated) {
             : `  Customize these ${customize.length} (c) files (a lookup drops the overview trio List/ListItem/FilterAdv):`
     )
     for (const f of customize) console.log(`    · ${join(baseDir, plural, f)}`)
-    console.log(`  Then register its plugin in ${join(baseDir, "index.ts")} (see the entities setup guide → Add entities).`)
+    registerPlugin()
     if (dataOnly) {
         console.log(`  Leave "${name}" out of public/config.json → navigation: an entry there links to a ${name}Overview route it does not have.`)
     }
@@ -970,7 +973,7 @@ if (sliceGenerated) {
     )
     if (!dataOnly) missingChromeKeys()
     if (attachmentsOwner) {
-        console.log(`  Files: the attachments field, the insert/update overrides, the prepareItem filter and the toEntity lift are written in.`)
+        console.log(`  Files: the attachments field, the insert/update overrides and the toEntity lift are written in.`)
         attachmentsTodo()
     }
     for (const r of relations) {
@@ -1003,6 +1006,113 @@ if (sliceGenerated) {
     console.log(`· ${join(baseDir, plural)} exists — leaving the slice as-is, adding ${adding} only.`)
 }
 
+// ------------------------------------------------------------ plugin registration
+// A generated slice is installed through the aggregator in <baseDir>/index.ts — the shell's src/entities/index.ts:
+// an import of the slice's plugin and an entry in its `plugins` array. A slice left out of that array has no
+// routes, no service and no $configs entry, and nothing fails until a page or a navigation entry looks for it.
+// The aggregator is the app's own file, so it is edited only when it has the shape the shell writes — exactly one
+// `const plugins = [...]` declaration outside a comment, with no nested brackets and no comment closing the list,
+// and no other use of the slice's import or of the plugin's name. Anything else is left untouched and the step is
+// handed back. A run that finds the plugin registered already changes nothing, so the edit is safe to repeat
+// (--overwrite-slice).
+function registerPlugin() {
+    const file = join(baseDir, "index.ts")
+    const abs = resolve(process.cwd(), file)
+    const id = `${camelSingular}Plugin`
+    const handBack = (why) =>
+        console.log(`  Then register its plugin in ${file}${why ? ` (${why})` : ""} — see the entities setup guide → Add entities.`)
+    if (!existsSync(abs)) return handBack("no aggregator there yet")
+
+    const original = readFileSync(abs, "utf8")
+    const bom = original.startsWith("﻿") ? "﻿" : ""
+    const eol = original.includes("\r\n") ? "\r\n" : "\n"
+    const text = original.slice(bom.length).replace(/\r\n/g, "\n")
+    // every lookup runs on the code with its comments blanked to spaces, offsets kept: the shell's commented worked
+    // example (`import { plugin as productPlugin } from "./products"`) never reads as a registration, an import or a
+    // declaration, and the new import never lands inside a comment
+    const code = blankComments(text)
+    const declarations = [...code.matchAll(/^[ \t]*(?:export[ \t]+)?const[ \t]+plugins\b[^=\n]*=[ \t]*\[([^[\]]*)\]/gm)]
+    if (declarations.length !== 1) return handBack("no single plugins array to add it to")
+    const [declaration] = declarations
+    const at = declaration.index + declaration[0].lastIndexOf("[") + 1 // where the array's entries start
+    const inner = text.slice(at, at + declaration[1].length)
+
+    const word = (identifier) => new RegExp(`(^|[^\\w$])${identifier.replace(/\$/g, "\\$")}(?![\\w$])`)
+    // any import from the slice's folder (its barrel or setup.ts) means the aggregator knows the slice already. An
+    // import clause holds no quote, so the match cannot run on from an earlier import in a file without semicolons.
+    const existing = code.match(new RegExp(`^[ \\t]*import\\b([^;"']*?)\\bfrom[ \\t]*["']\\./${plural}(?:/[^"'\\n]*)?["']`, "m"))
+    if (existing) {
+        const clause = existing[1]
+        const bound =
+            clause.match(/\bplugin\s+as\s+([A-Za-z_$][\w$]*)/)?.[1] ??
+            (/[{,]\s*plugin\s*[,}]/.test(clause) ? "plugin" : clause.match(/^\s*(?:type\s+)?([A-Za-z_$][\w$]*)\s*(?:,|$)/)?.[1])
+        if (bound && word(bound).test(declaration[1])) return console.log(`  · ${file} already registers its plugin (${bound}) — left as-is.`)
+        return handBack(`it imports from "./${plural}" but does not list that plugin`)
+    }
+    if (word(id).test(code)) return handBack(`it already declares ${id} for something else`)
+
+    const body = inner.replace(/\s+$/, "")
+    const lastLine = body.slice(body.lastIndexOf("\n") + 1)
+    if (/\/\/|\/\*/.test(lastLine)) return handBack("its plugins array ends in a comment")
+    let list
+    if (!body.trim()) list = id
+    else if (inner.includes("\n")) {
+        // one entry per line: keep the indentation, and the trailing-comma style, of the last one
+        const indent = lastLine.match(/^\s*/)[0]
+        list = /,$/.test(body) ? `${body}\n${indent}${id},${inner.slice(body.length)}` : `${body},\n${indent}${id}${inner.slice(body.length)}`
+    } else list = `${body.replace(/,$/, "")}, ${id}${inner.slice(body.length)}`
+
+    // the import goes after the last import statement, in the file's own quote and semicolon style
+    const imports = [
+        ...code.matchAll(/^import\b[^;"']*?\bfrom[ \t]*(["'])[^"'\n]+\1(;?)[ \t]*$/gm),
+        ...code.matchAll(/^import[ \t]*(["'])[^"'\n]+\1(;?)[ \t]*$/gm), // a side-effect import
+    ]
+    const last = imports.reduce((a, b) => (!a || b.index > a.index ? b : a), undefined)
+    const quote = last?.[1] ?? '"'
+    const statement = `import { plugin as ${id} } from ${quote}./${plural}${quote}${last?.[2] ?? ""}`
+    // both edits are placed by offsets into the unedited text, so the later one goes in first
+    const edits = [
+        { at, remove: inner.length, insert: list },
+        last ? { at: last.index + last[0].length, remove: 0, insert: `\n${statement}` } : { at: 0, remove: 0, insert: `${statement}\n` },
+    ].sort((a, b) => b.at - a.at)
+    let out = text
+    for (const e of edits) out = out.slice(0, e.at) + e.insert + out.slice(e.at + e.remove)
+
+    writeFileSync(abs, bom + out.replace(/\n/g, eol))
+    console.log(`  ✓ Registered its plugin in ${file} (${id}, last in plugins — move it up if a slice before it uses its selector in a form).`)
+}
+
+// The text with every // and /* */ comment replaced by spaces (line breaks kept), so an offset into it is an offset
+// into the text. String literals are skipped, so a "//" inside one is not taken for a comment.
+function blankComments(text) {
+    let out = ""
+    let quote = null
+    for (let i = 0; i < text.length; i++) {
+        const c = text[i]
+        if (quote) {
+            out += c
+            if (c === "\\" && i + 1 < text.length) out += text[++i]
+            else if (c === quote || (c === "\n" && quote !== "`")) quote = null
+            continue
+        }
+        if (c === '"' || c === "'" || c === "`") {
+            quote = c
+            out += c
+            continue
+        }
+        const block = c === "/" && text[i + 1] === "*"
+        if (block || (c === "/" && text[i + 1] === "/")) {
+            const close = block ? text.indexOf("*/", i + 2) : text.indexOf("\n", i)
+            const stop = close < 0 ? text.length : block ? close + 2 : close
+            out += text.slice(i, stop).replace(/[^\n]/g, " ")
+            i = stop - 1
+            continue
+        }
+        out += c
+    }
+    return out
+}
+
 // The keys a slice's chrome translates (form buttons, the names of its icon-only buttons, the delete dialog).
 // `scaffold.mjs --shell` seeds them, but a shell scaffolded by an older version lacks the newer ones, and $t renders a
 // missing key raw — so name the ones this app's translations do not have instead of leaving buttons reading "save".
@@ -1028,6 +1138,9 @@ function missingChromeKeys() {
         select: "Select",
         remove: "Remove",
         download: "Download",
+        selected: "Selected",
+        createItem: "Create '{title}'",
+        browseAll: "Browse all",
     }
     const missing = Object.keys(seeds).filter((key) => !(key in translations))
     if (missing.length) {
@@ -1119,7 +1232,6 @@ function scaffoldOwned(childName, fieldName, pickerName, fkName) {
         writeFileSync(resolve(childDest, entry.name), childSubst(readFileSync(join(srcRoot, entry.name), "utf8")))
     }
     const p = (f) => join(baseDir, plural, f)
-    const filterLine = `item.${childField} = item.${childField}?.filter((x) => !x._deleted)`
     console.log(`✓ Owned collection ${childName} → ${join(baseDir, plural, childFolder)} (${pickerName ? `${pickerName} chips` : "editable table"})`)
     if (pickerName && !findSliceFolder(pickerName)) {
         console.log(
@@ -1127,9 +1239,9 @@ function scaffoldOwned(childName, fieldName, pickerName, fkName) {
         )
     }
     // a --picker row is a plain interface: there is no create() to lift it with
-    const lines = ["one line connects it", "these two lines connect it", "these three lines connect it", "these four lines connect it"]
+    const lines = ["one line connects it", "these two lines connect it", "these three lines connect it"]
     console.log(
-        `  Wire it into the ${name} slice (the editor is generated; ${lines[(sliceGenerated ? 0 : 2) + (pickerName ? 0 : 1)]}):`
+        `  Wire it into the ${name} slice (the editor is generated; ${lines[(sliceGenerated ? 0 : 1) + (pickerName ? 0 : 1)]}):`
     )
     console.log(
         sliceGenerated
@@ -1139,14 +1251,9 @@ function scaffoldOwned(childName, fieldName, pickerName, fkName) {
     console.log(
         `    ${sliceGenerated ? "1" : "2"}. ${p("details/Form.vue")}       render  <${childName}Overview v-model="item.${childField}" :readonly="readonly" />   // import { ${childName}Overview } from "../${childFolder}"`
     )
-    console.log(
-        sliceGenerated
-            ? `    ✓ ${p("data/EntityService.ts")}  prepareItem   ${filterLine}   // already written by this run`
-            : `    3. ${p("data/EntityService.ts")}  prepareItem   ${filterLine}   // add it yourself: the existing service was left untouched`
-    )
     if (!pickerName) {
         console.log(
-            `    ${sliceGenerated ? "2" : "4"}. ${p("data/EntityService.ts")}  toEntity      lift item.${childField} with ${childName}.create, guarded, as ${join(childFolder, "Entity.ts")} shows   // import { Entity as ${childName} } from "../${childFolder}"`
+            `    ${sliceGenerated ? "2" : "3"}. ${p("data/EntityService.ts")}  toEntity      lift item.${childField} with ${childName}.create, guarded, as ${join(childFolder, "Entity.ts")} shows   // import { Entity as ${childName} } from "../${childFolder}"`
         )
     }
     console.log(`    back-end: e.Related(x => x.${ChildrenPascal}) on ${name} (owned child — no For<>()/controller/budget slot).`)
@@ -1248,7 +1355,10 @@ function scaffoldShell() {
         for (const f of skipped) console.log(`    · ${f}`)
     }
     console.log("  Next: ensure package.json has the known-good dependency set (entities.setup.md → Install),")
-    console.log("  then scaffold entities and register them in src/entities/index.ts.")
+    console.log("  then scaffold entities: scaffold.mjs <Entity> registers each one in src/entities/index.ts.")
+    console.log(
+        "  public/config.json → navigation.navbar: Array<entityKey | [groupId, entityKeys]> — a bare key is a top-level link, a tuple a submenu (entities.setup → Navigation map)."
+    )
     if (written.includes("vite.config.ts")) {
         console.log(`  config.json → api is "/api", and vite.config.ts proxies /api to https://localhost:7001: set that target to the`)
         console.log(`  API's launch URL (its http:// one when the API serves HTTP only in development), and serve the API under the "api"`)
@@ -1270,15 +1380,23 @@ function scaffoldShell() {
 // ---------------------------------------------------- attachments slice impl
 // What the generator cannot decide for you: where the tab goes, the translations, and the back-end.
 function attachmentsTodo() {
+    // the translation keys the file manager (explorer/**) adds to the shell's translations.json
+    const fileManagerKeys = ["newFolder", "upload", "create", "close", "rename", "moveTo", "fileCount", "emptyFolder", "notSavedYet", "deleteFolder", "dropFilesHere", "nameInvalid", "pathTooLong", "moveIntoSelf"]
     console.log(`  Still yours to place: the form tab.`)
     console.log(
         `    details/Form.vue   <template #files><EntityAttachments v-model="item.attachments" :readonly="readonly" /></template>   // import { Overview as EntityAttachments } from "../../entity-attachments"`
     )
     console.log(
-        `    ⚠️ It renders its OWN <FormSection> — put it in a tab or beside the form's section, never inside one, or you get a titled panel within a titled panel.`
+        `    or the same rows as folders: <template #files><FileManager v-model="item.attachments" :readonly="readonly" /></template>   // import { FileManager } from "../../entity-attachments" (entities.filemanager.template.md)`
+    )
+    console.log(
+        `    ⚠️ Either view renders its OWN <FormSection> — put it in a tab or beside the form's section, never inside one, or you get a titled panel within a titled panel.`
     )
     console.log(
         `    public/data/translations.json  the shell ships "files", "addNewFile(s)" (literal key, parentheses included) and "replaceFile" in English (a shell scaffolded before "replaceFile" lacks it: add "replaceFile": { "en": "Replace file" }) — add the other languages from config.json → langs`
+    )
+    console.log(
+        `    FileManager's texts are in the shell too: ${fileManagerKeys.join(", ")} — a shell scaffolded before the file manager lacks them: copy them from _template/app-shell/public/data/translations.json`
     )
     console.log(`    back-end: register the owner's files (WithAttachments + HasAttachments<>).`)
     console.log(
@@ -1298,9 +1416,6 @@ function attachmentsManualSteps() {
     )
     console.log(
         `    2. data/EntityService.ts  override insert/update via insertWithAttachments/updateWithAttachments   // import { insertWithAttachments, updateWithAttachments } from "../../entity-attachments/data/functions"`
-    )
-    console.log(
-        `                              ⚠️ prepareItem must drop _deleted rows — without it a file the user removed is submitted unchanged and comes back after the save, with no error`
     )
     console.log(
         `                              toEntity lifts item.attachments with EntityAttachment.create, guarded — a row's fileName is a getter   // import EntityAttachment from "../../entity-attachments/data/Entity"`
@@ -1418,6 +1533,9 @@ Usage:
   scaffold.mjs <Entity> --attachments scaffold a slice whose entity owns files (wires the shared slice into it)
   scaffold.mjs --attachments          scaffold the shared file/attachments slice only
 
+A generated slice is registered in <--dir>/index.ts (import + the end of its plugins array) when that file has
+one plain plugins array; otherwise the step is printed for you to do.
+
 Entity slice:
   <Entity>            PascalCase class name, e.g. Product
   --plural <name>     slice folder + client route prefix, and (camelCased) the plural i18n key
@@ -1430,6 +1548,8 @@ Entity slice:
                       A differently-named FK takes a trailing --as <field> (--rel Employee --as assignedToEmployee)
   --no-filter         after a --rel (or its --as): no FilterAdv filter for that relation, for an API whose
                       SearchObject cannot filter on it (--rel Employee --no-filter)
+  --always-visible    after a --rel (or its --as): that relation's overview column shows at every width, for a
+                      relation that identifies the row (--rel Employee --always-visible)
   --dir <path>        target base folder (slice default: src/entities, under src/ — the @/ alias; ejected skin
                       default: src/components/ui)
   --modal             a modal slice: isComplex: false (create/edit in FormModalButton), with the FilterAdv toggle

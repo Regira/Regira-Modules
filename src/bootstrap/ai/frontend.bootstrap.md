@@ -8,6 +8,9 @@ CRUD client) against a **Regira.Entities** API. Use this when the target is a SP
 > `Regira-Modules` repo, with package ids like `regira_modules.vue.entities`. There is **no NuGet feed and
 > no license key** on the front-end.
 
+> **Building a React SPA?** Skip this guide: `get_package(id: "regira_modules.react", section: "react.instructions")`
+> → `react.examples` → `core.examples`.
+
 ## Pick the build tier first
 
 Decide the tier **before reading any further guides** — it determines which docs you need at all.
@@ -136,6 +139,9 @@ truth is `get_package(id: "regira_modules.vue.ui", section: "ui.signatures")`.
 
 ## Reading order (start here)
 
+> **Building a React SPA?** Skip this guide: `get_package(id: "regira_modules.react", section: "react.instructions")`
+> → `react.examples` → `core.examples`.
+
 Minimum viable read: the card, then the workflow sections of `entities.instructions`. Everything below
 that is fetched by heading when the current task needs it — `get_section_toc` first, then the one heading.
 Loading a whole reference section is the exception, not the on-ramp.
@@ -164,17 +170,18 @@ Loading a whole reference section is the exception, not the on-ramp.
 
 The CRUD client `regira_modules.vue.entities` wires onto sibling modules:
 
-| Module id                                                           | Role                                                                            |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `regira_modules.vue.entities`                                       | CRUD client: models, services, search/paging, overview/details/form composables |
-| `regira_modules.vue.ioc`                                            | DI container (`$services`, `get()`)                                             |
-| `regira_modules.vue.http`                                           | shared axios instance + query strings                                           |
-| `regira_modules.vue.app`                                            | app lifecycle (`AppStatus`, `$setAppStatus`) + culture                          |
-| `regira_modules.vue.ui`                                             | icon / loading / modal / feedback components and plugins                        |
-| `regira_modules.vue.auth`                                           | bearer-token auth (**optional**)                                                |
-| `regira_modules.vue.lang`                                           | i18n (`$t`)                                                                     |
-| `regira_modules.vue.directives`, `.formatters`, `.online`, `.debug` | smaller helpers                                                                 |
-| `regira_modules.io`                                                 | `FileHelper` / `ImageHelper` (uploads, blob/base64/url, image ops)              |
+| Module id                                                           | Role                                                                                   |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `regira_modules.vue.entities`                                       | CRUD client: models, services, search/paging, overview/details/form composables        |
+| `regira_modules.vue.ioc`                                            | DI container (`$services`, `get()`)                                                    |
+| `regira_modules.vue.http`                                           | shared axios instance + query strings                                                  |
+| `regira_modules.vue.app`                                            | app lifecycle (`AppStatus`, `$setAppStatus`) + culture                                 |
+| `regira_modules.vue.ui`                                             | icon / loading / modal / feedback components and plugins                               |
+| `regira_modules.vue.auth`                                           | bearer-token auth (**optional**)                                                       |
+| `regira_modules.vue.lang`                                           | i18n (`$t`)                                                                            |
+| `regira_modules.vue.directives`, `.formatters`, `.online`, `.debug` | smaller helpers                                                                        |
+| `regira_modules.io`                                                 | `FileHelper` / `ImageHelper` (uploads, blob/base64/url, image ops)                     |
+| `regira_modules.react`                                              | experimental React 19 / React Router 8 hooks over `core`; no tiers, scaffold or UI kit |
 
 ## You are the Vue 3 / TypeScript / Vite expert
 
@@ -242,7 +249,8 @@ level; what you preserve is the contract (composables, props/emits/slots, DI, pl
 
 ## Code-generation workflow
 
-1. Confirm the target is a Vue 3 SPA (otherwise use the back-end `get_bootstrap_guide`).
+1. Confirm the target is a Vue 3 SPA (a React 19 SPA: `regira_modules.react` → react.instructions instead; not an
+   SPA: the back-end `get_bootstrap_guide`).
 2. Choose the entity slices the app needs (one slice per entity).
 3. **Hand-author `package.json`** from the known-good dependency set (`entities.setup` → Install) and run
    one `npm install`. Do **not** run `npm create vue@latest` — it prompts interactively and cannot be

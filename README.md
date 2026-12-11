@@ -29,6 +29,12 @@ present. Building a Vue 3 SPA against a Regira.Entities API? Start with the
 | Debug                            | [src/vue/debug](src/vue/debug/README.md)           |
 | Vue Helper (composition helpers) | [src/vue/vue-helper](src/vue/vue-helper/README.md) |
 
+**React (experimental)**
+
+| Module                                                                             | Developer docs                   |
+| ---------------------------------------------------------------------------------- | -------------------------------- |
+| React (hooks over the Vue modules' controllers, app-wide state, React Router glue) | [src/react](src/react/README.md) |
+
 **Core (framework-agnostic)**
 
 | Module                                                                                                                    | Developer docs                             |
@@ -67,14 +73,16 @@ Publishing to the npm registry runs through [`.github/workflows/publish-npm.yml`
     (`patch` covers fixes and doc-only changes, `minor` backward-compatible features, `major` breaking
     changes. Published npm versions are immutable, so the new version must exceed the last release —
     if it was already bumped since the last publish, reuse that bump rather than adding another.)
-2. In `CHANGELOG.md`, turn the **Unreleased** block into a `## <version> — <date>` heading.
+2. In `CHANGELOG.md`, turn the **Unreleased** block into a `## <version> — <date>` heading and consolidate
+    it into sections ([AGENTS.md](AGENTS.md) §8).
 3. Commit, then tag and push:
     ```bash
     git tag v<version> && git push origin main v<version>   # <version> = the version in package.json
     ```
-    The workflow verifies the tag matches `package.json`, the version is not already on npm, and the
-    changelog has the release heading; it then type-checks, tests, builds (via `prepack`), and
-    publishes with provenance. It can also be run manually from the Actions tab.
+    The workflow verifies the tag matches `package.json`, the tagged commit is on `main`, the version is
+    not already on npm, and the changelog has the dated release heading; it then type-checks, tests,
+    builds (via `prepack`), and publishes with provenance. It can also be run manually from the Actions
+    tab, started from the version tag under *Use workflow from*.
 
 The workflow needs the `NPM_TOKEN` repository secret. For the first publish this must be an
 all-packages (or org-scoped) npm access token — a granular token cannot be scoped to a package that

@@ -48,7 +48,8 @@ re-implement the behaviour in your own:
   `.dropdown-menu-end` alone does not right-align a menu either: its CSS keys on the `data-bs-popper` attribute
   that JS sets, so add `data-bs-popper="static"` to the menu, or use `end-0`.
 - **Nav/dashboard entries are `router-link`s to `{ name: routeName, query: initialQuery }`** — keep the
-  `initialQuery` (an entry can carry a preset filter), and when you render a link as a tile/card keep
+  `initialQuery` (an entry can carry a preset filter; vue-router's active class ignores the query, so entries of one
+  route that differ only in it all show active: compare `route.query` yourself or give each its own route), and when you render a link as a tile/card keep
   `text-decoration-none`, or the nav collapses to bare underlined `<a>`s.
 - **Modals teleport into `#modals`** — keep that host `<div>` in `index.html`, or every popup silently fails
   to mount. `--shell` won't overwrite an existing `index.html` without `--force`, so verify the host is
@@ -66,8 +67,8 @@ node node_modules/@regira/modules/_template/scaffold.mjs --shell --no-auth  # no
 `public/config.json` + `public/data/translations.json` + `public/favicon.svg` into the current app, **skipping any file that
 already exists** (pass `--force` to overwrite — e.g. to replace the `npm create vue` files). Only
 `package.json` is yours to author — copy the known-good dependency set from
-[entities.setup.md → Install](entities.setup.md#install). Then scaffold entities and register them in
-`src/entities/index.ts`.
+[entities.setup.md → Install](entities.setup.md#install). Then scaffold entities: `scaffold.mjs <Entity>` registers
+each slice in `src/entities/index.ts`.
 
 > **`--no-auth`** strips the auth wiring (lines tagged `@auth:only` / blocks between `@auth:block-start` and
 > `@auth:block-end`, the `#loginModal` host in `index.html` among them) and omits the auth-only files
@@ -231,6 +232,7 @@ import { focus, grow, clickOutside } from "@regira/modules/vue/directives"
 import "bootstrap/dist/css/bootstrap.min.css"
 import "bootstrap-icons/font/bootstrap-icons.css"
 import "@regira/modules/style.css"
+import "@regira/modules/theme.css" // the professional look (surfaces, one-field selectors, chips, modals) — opt-in, drop it for plain Bootstrap
 import "@/assets/theme.scss" // the app theme — MUST come after bootstrap + regira styles so its overrides win
 import { plugin as authPlugin, LocalStorageTokenManager } from "@regira/modules/vue/auth" // @auth:only
 import { plugin as userPlugin } from "@/infrastructure/user-plugin" // @auth:only
@@ -310,18 +312,20 @@ almost nothing) plus the library's `--rg-*` tokens and `rg-*`/`is-*` class hooks
 customize guide for the full ladder.
 
 ```scss
-// App theme — loaded after bootstrap.min.css + @regira/modules/style.css, so everything here wins.
+// App theme — loaded after bootstrap.min.css + @regira/modules/style.css + @regira/modules/theme.css, so everything here wins.
 :root {
-    // library tokens (see ui.customize.md for the full list)
+    // library tokens (see ui.customize.md for the full list); theme.css derives the rest from --rg-accent
     // --rg-accent: #0d6efd;
-    // --rg-accent-bg: rgba(13, 110, 253, 0.1);   // modal-header tint
-    // --rg-deleted-bg: rgba(220, 53, 69, 0.25);  // pending-delete rows/chips
+    // --rg-radius: 0.5rem;                        // controls and buttons
+    // --rg-surface-radius: 0.75rem;               // cards, lists, modals
+    // --rg-page-bg: var(--bs-tertiary-bg);         // the page behind the surfaces
+    // --rg-deleted-bg: rgba(220, 53, 69, 0.25);   // pending-delete rows/chips
     // global bootstrap knobs
-    // --bs-border-radius: 0.5rem;
     // --bs-link-color-rgb: 13, 110, 253;
 }
 
-// Accent swap — precompiled Bootstrap reads component-level vars:
+// Accent swap — theme.css already points .btn-primary, the outline buttons, pagination and the focus ring at
+// --rg-accent. Without theme.css, precompiled Bootstrap reads component-level vars:
 // .btn-primary {
 //     --bs-btn-bg: var(--rg-accent);
 //     --bs-btn-border-color: var(--rg-accent);
@@ -402,7 +406,7 @@ watch(showLogin, (gateOpen) => {
 
 <template>
     <div class="page">
-        <header class="container-fluid bg-light"><TheHeader /></header>
+        <header class="container-fluid bg-body-tertiary"><TheHeader /></header>
         <section class="container-fluid position-relative overflow-hidden">
             <Feedback :feedback="$feedback" :enable-error-popup="true" />
         </section>
@@ -416,7 +420,7 @@ watch(showLogin, (gateOpen) => {
                 <Main />
             </LoadingContainer>
         </main>
-        <footer class="container-fluid bg-light"><TheFooter /></footer>
+        <footer class="container-fluid bg-body-tertiary"><TheFooter /></footer>
 
         <!-- @auth:block-start -->
         <Teleport to="#loginModal">
@@ -500,19 +504,27 @@ A placeholder icon, so a page load asks for no missing `/favicon.ico` — replac
     "addNewFile(s)": { "en": "Add new file(s)" },
     "advancedSearch": { "en": "Advanced search" },
     "backToSignIn": { "en": "Back to sign in" },
+    "browseAll": { "en": "Browse all" },
     "cancel": { "en": "Cancel" },
     "changePassword": { "en": "Change password" },
     "changePasswordFailed": { "en": "Unfortunately, changing the password failed." },
     "chooseNewPassword": { "en": "Choose a new password" },
     "clear": { "en": "Clear" },
+    "close": { "en": "Close" },
     "confirmPassword": { "en": "Confirm password" },
+    "create": { "en": "Create" },
     "created": { "en": "Created" },
+    "createItem": { "en": "Create '{title}'" },
     "currentPassword": { "en": "Current password" },
     "delete": { "en": "Delete" },
+    "deleteFolder": { "en": "Delete {folder} and the {count} file(s) in it?" },
     "deleteItem": { "en": "Delete {title}?" },
     "description": { "en": "Description" },
     "download": { "en": "Download" },
+    "dropFilesHere": { "en": "Drop files here, or click, to add them to {folder}" },
     "edit": { "en": "Edit" },
+    "emptyFolder": { "en": "Empty — not saved until it holds a file" },
+    "fileCount": { "en": "{count} file(s)" },
     "files": { "en": "Files" },
     "filter": { "en": "Filter" },
     "filtersAreApplied": { "en": "Filters are applied" },
@@ -523,21 +535,28 @@ A placeholder icon, so a page load asks for no missing `/favicon.ico` — replac
     "lockedOut": { "en": "Try again in 5 min." },
     "main": { "en": "Main" },
     "menu": { "en": "Menu" },
+    "moveIntoSelf": { "en": "A folder cannot be moved into itself or one of its subfolders." },
+    "moveTo": { "en": "Move to" },
     "name": { "en": "Name" },
+    "nameInvalid": { "en": "A name cannot be empty, contain / or \\, or be . or .." },
     "new": { "en": "New" },
+    "newFolder": { "en": "New folder" },
     "newPassword": { "en": "New password" },
     "noResults": { "en": "No results" },
     "notConfirmed": { "en": "This account is not confirmed yet. Follow the link we mailed you." },
+    "notSavedYet": { "en": "Not saved yet" },
     "overview": { "en": "Overview" },
     "password": { "en": "Password" },
     "passwordChanged": { "en": "Password changed." },
     "passwordReset": { "en": "Password reset." },
     "passwordsDontMatch": { "en": "Passwords don't match." },
+    "pathTooLong": { "en": "A path cannot be longer than 256 characters, folders included." },
     "popOut": { "en": "Open in new tab" },
     "quantity": { "en": "Quantity" },
     "recoveryMailFailed": { "en": "Sending the recovery link failed. Please try again." },
     "recoveryMailSent": { "en": "If that account exists, a recovery link is on its way." },
     "remove": { "en": "Remove" },
+    "rename": { "en": "Rename" },
     "replaceFile": { "en": "Replace file" },
     "resetPassword": { "en": "Reset password" },
     "resetPasswordFailed": { "en": "Unfortunately, resetting the password failed." },
@@ -547,11 +566,13 @@ A placeholder icon, so a page load asks for no missing `/favicon.ico` — replac
     "search": { "en": "Search" },
     "searchIn": { "en": "Search {title}" },
     "select": { "en": "Select" },
+    "selected": { "en": "Selected" },
     "sendRecoveryLink": { "en": "Send recovery link" },
     "signIn": { "en": "Sign in" },
     "signInFailed": { "en": "Unfortunately, signing in failed." },
     "signingIn": { "en": "Signing in ..." },
     "signOut": { "en": "Sign out" },
+    "upload": { "en": "Upload" },
     "username": { "en": "Username" }
 }
 ```
@@ -643,7 +664,7 @@ export default routes
 import type { App } from "vue"
 import type { RouteRecordRaw } from "vue-router"
 
-// register each entity slice's plugin here as you scaffold them (node scaffold.mjs <Entity>):
+// node scaffold.mjs <Entity> registers each slice it generates here — its import and its entry in plugins:
 //   import { plugin as productPlugin } from "./products"
 //   export const plugins = [productPlugin]
 export const plugins: any[] = []
@@ -906,11 +927,14 @@ const accountLabel = computed(() => getAccountName()) // @auth:only
 
 ```vue
 <script setup lang="ts">
+import { useConfig } from "@/app-config"
+
+const { title } = useConfig()
 const year = new Date().getFullYear()
 </script>
 <template>
-    <div class="d-flex justify-content-between w-100 py-2 text-muted">
-        <span>&copy; {{ year }} Regira</span>
+    <div class="d-flex justify-content-between w-100 py-2 text-body-secondary">
+        <span>&copy; {{ year }} {{ $tm(title) }}</span>
     </div>
 </template>
 ```
@@ -1106,8 +1130,7 @@ defineProps<{ url?: string }>()
     <section>
         <h1>403 — forbidden</h1>
         <p class="text-danger">
-            You are not authorized to view <router-link v-if="url" :to="url">{{ url }}</router-link
-            >.
+            You are not authorized to view <router-link v-if="url" :to="url">{{ url }}</router-link>.
         </p>
     </section>
 </template>
@@ -1123,8 +1146,7 @@ defineProps<{ url?: string }>()
     <section>
         <h1>401 — unauthorized</h1>
         <p>
-            Please sign in to view <router-link :to="url ?? '/'">{{ url }}</router-link
-            >.
+            Please sign in to view <router-link :to="url ?? '/'">{{ url }}</router-link>.
         </p>
     </section>
 </template>

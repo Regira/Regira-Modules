@@ -1,10 +1,10 @@
 <template>
     <form class="rg-change-password-form" @submit.prevent="handleSubmit">
         <div v-if="isSuccess === false" class="mb-3">
-            <div class="bg-danger border rounded text-light p-2">{{ text.failed }}</div>
+            <div class="text-bg-danger border rounded p-2">{{ text.failed }}</div>
         </div>
         <div v-if="isSuccess" class="mb-3">
-            <div class="bg-success border rounded text-light p-2">{{ text.succeeded }}</div>
+            <div class="text-bg-success border rounded p-2">{{ text.succeeded }}</div>
         </div>
         <!-- hidden username field so password managers can associate the new password with the account.
              visually-hidden, NOT d-none: display:none removes it from the form parse most password managers do -->

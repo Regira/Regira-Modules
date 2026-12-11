@@ -1,22 +1,27 @@
 <template>
-    <div class="input-selector-inline row align-items-center">
-        <template v-for="row in model ?? []" :key="keyOf(row)">
-            <div class="col-auto mb-2 pe-0">
-                <div class="form-control p-0 d-inline-flex align-items-center" :class="{ 'is-deleted': row._deleted }">
-                    <slot name="chip" v-bind="{ row, readonly: !!props.readonly }" />
-                    <IconButton
-                        v-if="!props.readonly"
-                        icon="delete"
-                        class="btn-outline-danger border-0"
-                        :title="row._deleted ? (labels?.restore ?? 'Restore') : (labels?.remove ?? 'Remove')"
-                        @click="toggleRemove(row)"
-                    />
-                </div>
-            </div>
-        </template>
-        <div v-if="!props.readonly" class="col-auto mb-2">
-            <slot name="selector" v-bind="{ add, exclude }" />
+    <!-- one field: the chips, then the #selector slot's picker. `.rg-anchor` puts the picker's results under the whole
+         field; `rg-field rg-field--multi` are theme.css hooks (one border around chips and picker) -->
+    <div
+        class="input-selector-inline d-flex flex-wrap align-items-center gap-1"
+        :class="props.readonly ? 'rg-readonly-value' : 'rg-field rg-field--multi rg-anchor'"
+    >
+        <div
+            v-for="row in model ?? []"
+            :key="keyOf(row)"
+            class="rg-chip"
+            :class="{ 'is-deleted': row._deleted, 'is-new': !props.readonly && isNewRow(row) }"
+        >
+            <slot name="chip" v-bind="{ row, readonly: !!props.readonly }" />
+            <IconButton
+                v-if="!props.readonly"
+                icon="delete"
+                class="rg-chip__remove btn-outline-danger border-0"
+                :title="row._deleted ? (labels?.restore ?? 'Restore') : (labels?.remove ?? 'Remove')"
+                :aria-label="row._deleted ? (labels?.restore ?? 'Restore') : (labels?.remove ?? 'Remove')"
+                @click="toggleRemove(row)"
+            />
         </div>
+        <slot v-if="!props.readonly" name="selector" v-bind="{ add, exclude }" />
     </div>
 </template>
 
@@ -26,8 +31,8 @@ import { IconButton } from "@regira/modules/vue/ui"
 import type { InputSelectorInlineProps, InputSelectorInlineEmits, InputSelectorInlineSlots } from "@regira/modules/vue/entities"
 
 // Inline chip editor for an owned/join collection edited inside the parent's form.
-// Removing a persisted row MARKS it (`_deleted`, undoable until save) — pair with an
-// `EntityService.prepareItem` override that filters marked rows so the server deletes by omission.
+// Removing a persisted row MARKS it (`_deleted`, undoable until save); the service leaves a marked row
+// out of the save, so the server deletes it by omission.
 // A row added in this session (via `add`, not yet persisted) has nothing to undo and is removed
 // outright — tracked by identity, so the row shape needs no `id` field; pass `isNew` to override.
 const model = defineModel<Array<T>>()
