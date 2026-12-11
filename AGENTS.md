@@ -141,9 +141,10 @@ Published npm versions are **immutable** — never reuse or overwrite one.
 
   A bullet says what changes for the app, not how it is built or tested. An internal change with no visible
   effect gets no bullet.
-- Publishing runs via `.github/workflows/publish-npm.yml` (version tag or manual dispatch). It
-  refuses to publish when the tag and `package.json` disagree, the version already exists on npm,
-  or the changelog lacks the release heading.
+- Publishing runs via `.github/workflows/publish-npm.yml`, from a version tag: pushing it starts the
+  run, and a manual dispatch has to be started from it. It refuses to publish when the run is not on a
+  `v*` tag, the tag and `package.json` disagree, the tagged commit is not on `main`, the version already
+  exists on npm, or the changelog lacks the dated release heading.
 
 Release/deploy mechanics for the wider Regira toolchain live outside this repository.
 
