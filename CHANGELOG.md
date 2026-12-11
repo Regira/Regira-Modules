@@ -2,247 +2,146 @@
 
 Release summary for the `@regira/modules` npm package — newest first. Every user-visible change adds one
 bullet under **Unreleased** in the same change, and leaves `version` in `package.json` higher than
-the last published release. On publish, the Unreleased block becomes a `## x.y.z — YYYY-MM-DD`
-heading.
+the last published release. On release, the Unreleased block becomes a `## x.y.z — YYYY-MM-DD`
+heading, consolidated into upgrade notes, new, fixes and guides ([AGENTS.md](AGENTS.md) §8).
 
 ## 6.7.0 — 2026-12-11
 
-- `_template`: the slice's `SelectorDropdown` emits `select` when the user picks an option, with the chosen row or
-  `undefined` for the empty option, as `InputSelector` does, so a filter binds `@select="handleUpdate"` on it. Filling
-  `v-model` from the loaded rows emits nothing. An app that scaffolded a slice before gets it by copying the emit and
-  `handlePick` from the template's `selecting/SelectorDropdown.vue`.
-- `_template`: `scaffold.mjs` takes a trailing `--always-visible` after a `--rel` (or its `--as`): that relation's
-  overview column gets no hiding class and shows at every width, for a relation that identifies the row. The other
-  relation columns keep the breakpoint of their position; a run without the flag writes what it wrote before.
-- `_template`: New: the attachments slice's `FileManager` shows an entity's files as folders — browse, create, rename
-  and move folders, move and rename files, upload into a folder (drop on the pane, a folder row or a breadcrumb), and
-  delete or restore a folder with every file in it. A file's folder is part of its name (`contracts/2026/nda.pdf`), so
-  it needs no API change, and it binds the same `v-model`, stages the same way and is saved by the same overrides as
-  the list: `<FileManager v-model="item.attachments" :readonly="readonly" />`. Paths stay unique (`nda (2).pdf`),
-  names compare without regard to case, and a change past the API's 256 characters is refused. It renders the
-  `theme.css` class contract. Its source is the new guide `entities.filemanager.template.md`; the shell seeds its
-  texts. An app that scaffolded the slice before gets it with `scaffold.mjs --attachments --force`, which also
-  rewrites `data/Entity.ts` — or by copying `data/paths.ts`, `explorer/**`, the `FileManager` export in `index.ts`
-  and `saveAll` and `download` in `data/functions.ts`.
-- `_template`: the attachments slice's save also sets an uploaded file's `newFileName` to its name, so the owner's
-  `PUT` that follows states it again — a folder in the name no longer depends on the browser sending a `/` in a
-  multipart file name. Its `download` saves a file under its current name (a renamed file's new one), without the
-  folder; it used the name as last stored.
-- `vue/ui`: `FileDropZone`'s `isDropping` goes back to `false` after a drop, also when a child handles the drop and
-  stops it, and stays `true` while the pointer crosses the zone's children. Only a drag that carries files sets it and
-  emits `drop-files`; a row dragged inside the zone does neither. Every drop on the zone is still cancelled, so the
-  browser never opens a dropped file. The attachments slice's `FileManager` tints its pane from that `isDropping`.
-- `vue/ui`: new icon keys `folderOpen` and `folderNew` in both sets; the Font Awesome set adds `folder`, `restore`,
-  `pdf`, `docx`, `xlsx`, `zip`, `csv` and `xml`, which the Bootstrap set already had.
-- New: `@regira/modules/theme.css`, an opt-in finished look over Bootstrap 5 for the entity views and modals — a
-  tinted page with lists and forms on white surfaces, every selector one field with its actions and chips inside the
-  border, two-line suggestions, full-screen modals on phones with a modal form's buttons as a sticky footer, and
-  touch-sized controls under a coarse pointer, in light and dark. Framework-free (Vue, React and plain markup import
-  the same file), restyled through Bootstrap's variables and `rg-*` hooks with new tokens (`--rg-radius`,
-  `--rg-surface-*`, `--rg-page-bg`, `--rg-control-height`, …), so `--rg-accent` re-themes it. The app shell imports it.
-- `vue/ui`: `Autocomplete`'s default slot also gets `parts`, the display text split around the match, and a new
-  `footer` slot (`{ q, items, close }`) adds a row under the results that stays in view. The panel lines up with the
-  closest `.rg-anchor` around the input before an `.input-group` (also `useAutocomplete` in `react`).
-- `vue/ui`, `react`: the keyboard reaches an autocomplete's footer. ↓ past the last result, or with none, focuses
-  its first action; the arrow keys, Home and End move between its actions, ↑ goes back to the input, Escape closes
-  the panel, and Tab closes it with the focus back on the input. `useAutocomplete` hands back `handleFooterKeydown`
-  (bind it on the `.rg-autocomplete__footer`) and `footerIndex`. `Autocomplete`'s input no longer searches again
-  when it gets the focus while its panel is open.
-- `vue/ui`: `DefaultModal`'s buttons carry `rg-modal__close` / `rg-modal__cancel` / `rg-modal__submit`, and its header
-  and footer spacing moved from `py-*` utilities into restyleable rules. `InputSelectorInline` renders one field with
-  its chips inside (`rg-field--multi`, `rg-chip`, `is-new` on a chip added since the last save), read-only as plain
-  chips. The panel and list baselines in `style.css` (`entity-list__header` / `__row`, `rg-chip`, `rg-field__actions`,
-  `rg-page-header`) keep the look without theme.css. Deprecated Bootstrap classes (`btn-default`, `text-muted`,
-  `bg-light`) are gone from the built-ins.
-- `_template`: the scaffold wears the new look. The overview has a page header, a primary New button and its list on a
-  surface; the list uses `entity-list__*` rows; the inline filter and `InputSelector` are one field each, the
-  multi-select with its chips inside; suggestions show two lines and offer "Create '…'" (the form on a new row holding
-  the typed text) and "Browse all" (the selector modal on the typed text); `FormModalButton`'s modal shows an avatar
-  and what the row is under its title and exposes `open()`; the selector modal shows its selection as a chip in the
-  footer and opens on a search with `open(q)`; a form in a modal carries `rg-form--popup`. `FormModalButton` reads
-  `itemDefaults` when it opens. The shell's translations add `createItem`, `browseAll` and `selected`, and
-  `scaffold.mjs` names them when an older shell lacks them.
-- `vue/entities`, `react`: a view stops acting on an answer that arrives after it unmounted. A form that was left
-  while it saved no longer navigates after the insert, nor emits `save`, `update:modelValue` or the final
-  `changeState`; it still reports the outcome to its `feedback`. An app that unmounts a form mid-save and relied on
-  that navigation no longer gets it. A details page
-  no longer reports a late failure to an app-wide `feedback`, and a failure names the id it loaded, not the route the
-  user is on by then.
-- `core`, `vue/entities`, `react`: `searchUrl` defaults to `api + "/search"` (a trailing slash on `api` is dropped), the
-  counted endpoint every Regira entity controller and mapped entity endpoint group serves. It defaulted to `api`, the
-  List endpoint, which sends no `count`: a config without `searchUrl` got `search()` rows without a count, so
-  `hasMore`, `loadMore` and the paging stopped after the first page, and `searchUnion()` posted to the create route. A
-  config that sets `searchUrl` is unchanged. An app whose server has no `/search` route must now set `searchUrl: api`.
-- `vue/entities`, `react`: `useRouteOverview` reads the search object back from the URL typed after the values the
-  view's search object holds, its current one first, then the one it started with. A key holding an array comes back
-  as an array, one value included (`?categoryId=12` → `["12"]`, where it was `"12"`); a number or a boolean, and the
-  items of an array holding one, come back as that type (`?open=false` → `false`, where it was `"false"`). A key the
-  search object holds no value for keeps the query's string, or strings, as before. For an existing app: a view that
-  compared such a value to its string (`so.open === "true"`) or wrapped a single value in an array itself now gets the
-  typed value; a value that is no number stays a string.
-- `vue/entities`, `react`: `useDetails` returns `isLoaded`: false until the latest load finishes, true once it
-  succeeded or failed, `new` included — not fetched yet is `!isLoaded`, not found `isLoaded && !item`; `isLoading`
-  still means a request is in flight. A load of another id starts without the previous item, and a 403 or 404 clears
-  it; a reload of the same id keeps its item while it runs, and after a network error or a 500. For an existing app:
-  `item` is `undefined` while another id loads and after a 403 or 404, so going from item 5 to a missing item 6 shows
-  no item under the "not found" banner, where it showed item 5.
-- `core`, `vue/entities`, `react`: a details load answered `403` or `404` logs `Fetching details failed for #id` with
-  `console.warn`; every other failure still logs it with `console.error`, with the same message and payload. The auth
-  interceptor's `axios error` line for the same response is unchanged and still an error: it cannot tell an expected
-  refusal from a real one.
-- `core`, `vue/auth`, `react`: the login form returns `failedStatus`, the HTTP status of the last failed sign-in
-  (`401`, `429`, …), and `undefined` before a failure, after one without a response, and once a new attempt starts.
-  A form can word a rate limit (`429`) itself; the stock `LoginForm` shows no text of its own for it.
-- `core`, `vue/entities`: the warning for a navigation entry that matches no entity config asks whether the slice's
-  plugin is in the `plugins` array of `src/entities/index.ts` before pointing at the key.
-- `core`, `react`: declaration comments on `IConfig.defaultPageSize` (unset is 10 rows, `0` is every row),
-  `IEntityService.list` (a positive `pageSize` is clamped to the server's `MaxPageSize` without an error),
-  `SaveResult` and React's `FeedbackView.error` (the server's field map, entity-level messages under `""`).
-- `_template`: `scaffold.mjs --shell` prints the shape of `navigation.navbar` in `public/config.json` with its next
-  steps.
-- `_template`: `scaffold.mjs <Entity>` registers the slice it generates in `src/entities/index.ts` (the `--dir`
-  folder's `index.ts`): the import of its `plugin` and an entry at the end of the `plugins` array, with `--modal`,
-  `--data-only` and `--no-auth` alike. It leaves the file as it is and prints the step when the file is missing or
-  holds no single plain `plugins` array, and a rerun that finds the plugin listed changes nothing. The shell's
-  `src/entities/index.ts` comment and the entities guides say so.
-- Guides — **bootstrap:** a React SPA is pointed at `regira_modules.react` (`react.instructions` → `react.examples` →
-  `core.examples`), and the module family table lists it.
-- Guides — **entities:** the permission-gated UI's `useAccess` reads an empty role list as any signed-in user, as the
-  API's write filter does, and an absent entity as nobody; custom service endpoints name `getFile` / `upload` from
-  `@regira/modules/core` for a download or an upload; the service signatures say only `save()` returns a `SaveResult`;
-  the FK-from-the-route recipe links the signatures' defaults for a new item.
-- Guides — **auth:** the confirm-email flow points at the API's own `UserControllerBase<TUser>` for a resend endpoint.
+### ⚠️ Upgrade notes
 
-- `_template`: the scaffolded `Overview.vue` / `Details.vue`, the ejectable `LoginForm` and the app shell's
-  `Forbidden.vue` / `Unauthorized.vue` come out Prettier-formatted; the `onAuthenticated` reload hook spans several
-  lines, and `scaffold.mjs --no-auth` strips the whole call. The entities guides show the same code.
-- `_template`: the scaffolded `SelectorSearch.vue`'s comment on its `onMounted` search stays whole with
-  `scaffold.mjs --no-auth`, which used to cut it off mid-sentence. The entities guide shows the same comment.
-- `vue/entities`: A service factory that throws no longer makes `preload` throw and `ready()` wait for a later batch:
-  it fails its own entry, and the other types still preload. A type with no service registered fails with
-  `No service is registered for "Country"…`, where it failed with a `TypeError`.
-- `vue/entities`: `useFilter`'s `handleUpdate` and `handleReset` emit `filter` with the object they just emitted as
-  `update:modelValue`. After a reset, the `filter` payload was the model as the owner held it before the reset, with
-  the old values; after an update, it was that model rather than the copy just emitted. `handleFilter` still emits the
-  model as it is. The scaffold's `Filter.vue` relays `FilterInline`'s `filter` payload as it arrives.
-- `vue/ui`, `react`: `Autocomplete` / `useAutocomplete` show the newest search only. A slower, older search that
-  answered after a newer one replaced its results, and cleared the loading row while the newer one was still pending;
-  it is now ignored. Closing the panel drops the search in flight too, and clears the loading row at once: Escape, a
-  selection, a click outside, and the owner clearing its value while the text is empty. Unmounting, or a React
-  `<Activity>` hiding the control, closes the panel and drops the search the same way.
-- `vue/entities` docs: the plugin table in `entities.setup.md` describes `preloaderPlugin` as what it does — it lists
-  lookup entity types into the pool (`preload` / `ready`), and its `install` does nothing.
-- `react`: New, experimental: `@regira/modules/react`, React 19 hooks over the same controllers the Vue composables
-  wrap. Needs React Router 8 with a data router; `react`, `react-dom` and `react-router` are optional peers, so a Vue
-  app installs none of them. No UI kit: the hooks hand back state and actions, and the app renders them.
-    - Data views: `useSearchView`, `useListView`, `useOverviewCore`, `useRouteOverview` (the search in the URL),
-      `useFilter`, `useDetails`, and `useDetailsRoute` (a details page's `isForm`, `isFiche`, `hasFiche` and
-      `overviewPath`, back to the overview the app came from).
-    - Forms: `useForm`, the modal forms `useModalForm` (with `open(item)` for a row a handler picks) and
-      `useOwnedModal`, the owned-collection editors, and the four auth forms.
-    - Pool: `usePooledEntity` with `createStore` / `defineEntityStore`, and `preload` / `whenPreloaded`, the preloader
-      over the same pool.
-    - Screen and paging: `useScreen`, one shared, debounced window size (`SCREEN_SIZES` overrides the breakpoints for
-      both layers), and `usePaging`: the page buttons, a budget that halves below the sm breakpoint, and `pagedHref` on
-      the current location.
-    - App and auth: `createRegira({ router, lang, auth })` holds the app-wide state, `start()` installs auth in the Vue
-      plugin's order and `dispose()` undoes it, the axios interceptors included; `RegiraProvider` hands it down and
-      `useRegira` reads it. `useLang`, `useAuth`, `useOnAuthenticated`, `useFeedback` / `useAppFeedback`, and
-      `useOnline`, the online state the Vue `useOnlineChecker` reads.
-    - Routing: routes carry Vue's route names in their `handle` (`entityRoutes`, `useNavigateByName`, `pathByName`),
-      and a guard checks `allowAnonymous`, `permissions` and `policy` after each navigation; `start()` rejects when the
-      router has no `forbidden` route for it.
-    - UI: a headless `useAutocomplete`, the Vue `Autocomplete`'s combobox logic and the placement of its result panel,
-      which the app renders. An `<Activity>` that hides and shows it again starts it from the owner's `value`.
-- `vue/entities`, `vue/ui`, `vue/online`: the overview, filter, details, form, modal form, collection, pool and
-  preloader composables, `useScreen`, `usePaging`, `useAutocomplete` and `useOnlineChecker` now run on core
-  controllers shared with `react`; their API is unchanged. `useOnlineChecker`'s ref is a `customRef` over the shared
-  online state. `useAutocomplete` no longer logs each arrow key with `console.debug`, and unmounting drops a pending
-  close after a click outside, so a caller with its own `emit` no longer gets that close's delayed selection after the
-  component is gone.
-- Package: `pinia` 4 is accepted alongside 3 (`^3.0.4 || ^4.0.0`). The declared types of `useAppStore` and
-  `useAuthStore` are pinia's `SetupStoreDefinition`, which pinia 3.0.4 has too.
-- Guides — **security:** the sign-up section says a taken name answers `200`, as a new one does: the API's anonymous
-  `POST users` override and its `users/sign-up` action both map `DuplicateUserName` to `200`, so a stranger cannot
-  learn which addresses are registered. It said a taken name answers `400`, which the page could show as "name taken".
-- Guides — the overview signatures and the scaffolded `SearchObject.ts` declare a user-chosen sort as
-  `sortBy?: string | Array<string>`: `useRouteOverview` restores one sort from the URL as a plain string.
-- Guides — the nested owned rows bullet purges both levels in `prepareItem` on copies of the outer rows, with the code,
-  and links the owned-m2m recipe's step 3 in place of a "step 3 above" that pointed at another list.
-- Guides — `FormModalButton` re-reads its row with `details()` before the form opens, so a slim nested DTO opens it;
-  a slim projection pooled first is replaced by the next full `details()` or `search()`.
-- Guides and scaffold — `baseQueryParams` is sent by list and search only; `details()` never sends it.
-- Guides — the shell guide says vue-router's active class ignores the query, so nav entries of one route that differ only
-  in their `initialQuery` all show active.
-- Scaffold: Fix: the entity slice's `ListItem.vue` formats the created date in the app's `$culture`.
-- Scaffold: Fix: the app shell's `TheFooter.vue` shows the app's own title, where it showed "© Regira".
-- Guides — `useForm`'s `original` is a copy of the row as loaded or saved; `item` starts as `props.modelValue` itself,
-  edited in place.
-- `theme.css`: the suggestion panel (`.autocomplete-items`) stacks above modals and sticky bars (`--rg-dropdown-z`) and
-  scrolls a long list, without `style.css`.
-- Guides — `react`: the examples pass the app's `clientApp` (the JWT audience) to `createRegira`; a new example edits
-  an owned collection's rows with `useListItemInput`. The React guide says a details answer carries every registered
-  include, and that an anonymous visitor on a protected page only sets `authRequired`. The JSDoc says a route `policy`
-  gets the whole `AuthView` (`hasRole` included) and `useListView` fetches one page; `IConfig.baseQueryParams` is
-  documented.
-- Guides — `core`: `getFile` returns the Blob and `saveAs` downloads it. The front-end bootstrap's React pointer sits
-  under *Reading order*, so a heading fetch carries it.
-- Guides — `vue/entities`: the scaffold's `--picker` row covers rows another aggregate owns, the setup guide says where
-  per-account state is reset (`onAuthenticationChange`), and the *Permission-gated UI* recipe answers queries that
-  name roles or role-gated buttons.
-- `react`: re-exports the `SaveResult` type, so a form's `onSave` is typed from `@regira/modules/react` alone.
-- `core` (`vue/entities`, `react`): `EntityServiceBase` leaves the owned rows marked `_deleted` out of what `insert` and
-  `update` send, at every depth, before `prepareItem` runs; the form's model keeps its marks. A service needs no
-  `prepareItem` filter of its own (one that still has it keeps working), and the scaffold no longer writes one for
-  `--owns` or `--attachments`.
-- `core` (`vue/entities`, `react`): a `defaultPageSize` of `0` asks for every row in the overviews, as it already did
-  in the service, and the paging shows one page for it. A route overview reads a URL without a page size with the one
-  the view's paging started with, unless it is given a `defaultPageSize` of its own. The lean overview and the
-  scaffold's paging take a page size of `0` too. A config that set `defaultPageSize: 0` for the default 10 rows now
-  lists every row; set `10` to keep a page of 10.
-- `react`: `AuthView` has `ready`, so `useAuth().ready` tells a component that the stored token was checked, and
-  re-renders it when that flips.
-- `react`: `RouteHandle` types a route's `policy` over the whole `AuthView` by default, so
-  `policy: (auth: AuthView) => auth.hasRole("Administrator")` compiles in a handle typed `RouteHandle`.
-- `react`: `entityRoutes(config, { Overview })` without a `Form` gives the overview route alone, for an entity edited in
-  a modal from its overview; a `Details` or `Fiche` without a `Form` does not compile.
-- `react` guides: a hand-authored index card (`react.card.md`), the must-know bullets for a React SPA: the app and its
-  router, route access, the sign-in prompt, `clientApp`, the hooks, owned rows, paging and the look.
-- `react` guides: the dependency set the library is tested against (versions, `tsconfig` `compilerOptions`, Vite), in
-  the React instructions and README.
-- `react` guides: `clientApp` is optional on sign-in; without it the API issues the token for its configured
-  audience.
-- `core` (`vue/entities`, `react`): `EntityServiceBase` resolves the `*Url` fields it is not given into a config of
-  its own, which inherits from the one passed in, instead of writing them into the app's config object.
-- `react`: Fix: `pathByName` and `useNavigateByName` write an array in `search` as a repeated key
-  (`categoryId=5&categoryId=22`), as the overview reads it, where they wrote one comma-joined value the API refused
-  with `400`. `null` and `undefined` items are left out.
-- `_template`: the attachments slice's `data/functions.ts` says `update:modelValue` always emits the same array.
-- Guides — **entities:** the attachments and file-manager templates and the attachments doc say the views emit their own
-  array, mutated in place, so a host deriving state from it watches it deeply and compares with `toRaw`; app-level
-  notices go through `useAppFeedback()`; toolbar actions (export, import) go in `overview/Overview.vue`; the
-  contact-data and address editor recipes say the blueprint ships no component source.
-- Guides — **react:** an app that calls its own API in dev adds a `vite.config.ts` with an `/api` proxy, kept out of the
-  type-check with `"include": ["src"]`; the signatures say which core symbols to import from `@regira/modules/react`,
-  since `@regira/modules/core` exports only `SaveResult` of them.
-- Guides — **http:** `createQueryString` sends `null` and `undefined` as text; clean a search object with
-  `cleanQueryParams` first.
-- Guides — **auth:** a signed-out deep link to a details page shows its 401 banner behind the login modal until the
-  fetch after sign-in.
-- Guides — **react:** the overview example navigates to `` `${productConfig.key}Form` ``, the name `entityRoutes` gives
-  the form route, where it used a name no route had; the guide and README say the key is used as written
-  (`key: "product"` names `productForm`). A React app imports `theme.css` alone, since `style.css` styles the Vue
-  components; the guide names the ui customize guide's MCP section beside its link.
-- `_template` and guides — **entities:** the scaffolded form's comment and the attachments row of the playbook name the
-  `FileManager`, beside the attachments overview, as a component that brings its own `FormSection` and so goes after
-  the form's section or in a `#files` tab.
-- `theme.css`: carries `.entity-list--scroll-x` (horizontal scroll for a list whose rows cannot fit) and the pointer
-  cursor on an autocomplete suggestion, so an app that imports `theme.css` without `style.css`, as a React app does,
-  has them too. A Vue app's output is unchanged: `style.css` already sets both.
-- Scaffold: Fix: a slice's `InputSelector` with `:can-edit="false"` keeps the button that opens the selected row, and
-  each chip's, and opens it read-only; it hid them, so a reader lost the way to a row's details. It still offers no
-  "new" button, and now its browse modal offers none either: `SelectorModalButton` and `SelectorSearch` take
-  `canEdit` too.
+- `core`, `vue/entities`: **`searchUrl` defaults to `api + "/search"`**, the counted endpoint every Regira entity controller and mapped endpoint group serves. A trailing slash on `api` is dropped. Before, it defaulted to `api`, the List endpoint, which sends no `count`, so `hasMore`, `loadMore` and paging stopped after the first page, and `searchUnion()` posted to the create route. A config that sets `searchUrl` is unchanged. **An app whose server has no `/search` route sets `searchUrl: api`.**
+- `core`, `vue/entities`: **`defaultPageSize: 0` lists every row** in the overviews, the lean overview and the scaffold's paging, as it already did in the service, and the paging shows one page. A config that used `0` to get the default 10 rows sets `10`. A route overview reads a URL without a page size with the size its paging started with, unless it is given a `defaultPageSize` of its own.
+- `vue/entities`: **`useRouteOverview` reads URL values typed after the view's search object**: its current one first, then the one it started with.
+  - A key holding an array comes back as an array, even for one value (`?categoryId=12` → `["12"]`).
+  - A number or a boolean comes back as that type (`?open=false` → `false`), and so do the items of an array of numbers or booleans.
+  - A key with no value in the search object keeps its string, as does a value that is not a number.
+
+  A view that compared such a value to a string, or wrapped a single value in an array itself, gets the typed value.
+- `vue/entities`: **`useDetails` clears `item`** while another id loads and after a 403 or 404, so a missing item shows no stale row under the "not found" banner. A reload of the same id keeps its item, also after a network error or a 500. The new `isLoaded` is false until the latest load finishes, `new` included: `!isLoaded` means not fetched yet, and `isLoaded && !item` means not found.
+- `vue/entities`: **a view ignores an answer that arrives after it unmounted.**
+  - A form left while it saved no longer navigates after the insert, nor emits `save`, `update:modelValue` or the final `changeState`. It still reports the outcome to its `feedback`.
+  - A details page no longer reports a late failure to an app-wide `feedback`, and a failure names the id it loaded.
+- `vue/entities`: **`useFilter`'s `handleUpdate` and `handleReset` emit `filter` with the object just emitted** as `update:modelValue`. After a reset, the payload was the pre-reset model. `handleFilter` still emits the model as it is. The scaffold's `Filter.vue` relays `FilterInline`'s payload as it arrives.
+- `vue/ui`: **built-in markup changed.**
+  - `btn-default`, `text-muted` and `bg-light` are gone from the built-ins.
+  - `DefaultModal`'s header and footer spacing moved from `py-*` utilities into restyleable rules, and its buttons carry `rg-modal__close`, `rg-modal__cancel` and `rg-modal__submit`.
+  - `InputSelectorInline` renders one field with its chips inside.
+
+  App CSS aimed at the old classes no longer matches.
+- `core`, `vue/entities`: **`EntityServiceBase` leaves owned rows marked `_deleted` out of what `insert` and `update` send**, at every depth, before `prepareItem` runs, so a `prepareItem` no longer sees them. A service needs no filter of its own (one that has it keeps working), and the scaffold no longer writes one. The form's model keeps its marks.
+- `core`, `vue/entities`: **`EntityServiceBase` no longer writes the `*Url` fields it resolves into the app's config object**; it keeps them in a config of its own that inherits from it. Code that read `config.searchUrl` from its own object after creating the service reads the service's config instead.
+
+### New
+
+- `react`: **`@regira/modules/react`, new and experimental**: React 19 hooks over the same controllers the Vue composables wrap. It needs React Router 8 with a data router. `react`, `react-dom` and `react-router` are optional peers, so a Vue app installs none of them. There is no UI kit: the hooks hand back state and actions, and the app renders them.
+  - **Data views:** `useSearchView`, `useListView`, `useOverviewCore`, `useRouteOverview` (the search in the URL), `useFilter`, `useDetails`, and `useDetailsRoute` (`isForm`, `isFiche`, `hasFiche`, and `overviewPath` back to the overview the app came from).
+  - **Forms:** `useForm`, the modal forms `useModalForm` (with `open(item)`) and `useOwnedModal`, the owned-collection editors, and the four auth forms.
+  - **Pool:** `usePooledEntity` with `createStore` / `defineEntityStore`, and `preload` / `whenPreloaded`.
+  - **Screen and paging:** `useScreen`, one shared, debounced window size (`SCREEN_SIZES` sets the breakpoints for both layers), and `usePaging`, with a budget that halves below the sm breakpoint and `pagedHref`.
+  - **App and auth:** `createRegira({ router, lang, auth })` holds the app-wide state. `start()` installs auth in the Vue plugin's order, and `dispose()` undoes it, the axios interceptors included. `RegiraProvider` hands it down and `useRegira` reads it. Also `useLang`, `useAuth` (with `ready`), `useOnAuthenticated`, `useFeedback` / `useAppFeedback` and `useOnline`.
+  - **Routing:** routes carry Vue's route names in their `handle` (`entityRoutes`, `useNavigateByName`, `pathByName`). A guard checks `allowAnonymous`, `permissions` and `policy` after each navigation, and `start()` rejects a router without a `forbidden` route.
+    - `RouteHandle` types `policy` over the whole `AuthView`.
+    - `entityRoutes(config, { Overview })` without a `Form` gives the overview route alone; a `Details` or `Fiche` without a `Form` does not compile.
+    - `pathByName` and `useNavigateByName` write an array in `search` as a repeated key (`categoryId=5&categoryId=22`), as the overview reads it, and leave out `null` and `undefined` items.
+  - **UI:** a headless `useAutocomplete`, with the Vue `Autocomplete`'s combobox logic and panel placement.
+  - The package re-exports `SaveResult`.
+  - The guides include a `react.card.md` index card and the dependency set the library is tested against.
+- `vue/entities`, `vue/ui`, `vue/online`: the overview, filter, details, form, modal form, collection, pool and preloader composables, `useScreen`, `usePaging`, `useAutocomplete` and `useOnlineChecker` run on **core controllers shared with `react`**. Their API is unchanged. `useOnlineChecker`'s ref is a `customRef` over the shared online state.
+- **`@regira/modules/theme.css`**, an opt-in, finished look over Bootstrap 5 for the entity views and modals, in light and dark:
+  - a tinted page with surfaces;
+  - every selector one field with its chips inside;
+  - two-line suggestions, stacked above modals and sticky bars (`--rg-dropdown-z`) and scrolled when long, with a pointer cursor;
+  - full-screen modals on phones, with a modal form's buttons as a sticky footer;
+  - touch-sized controls under a coarse pointer;
+  - `.entity-list--scroll-x` for a list whose rows cannot fit.
+
+  It is framework-free: Vue, React and plain markup import the same file. It re-themes through Bootstrap's variables, the `rg-*` hooks and the tokens `--rg-accent`, `--rg-radius`, `--rg-surface-*`, `--rg-page-bg`, `--rg-control-height` and `--rg-dropdown-z`. The app shell imports it. A React app imports it without `style.css`, which styles the Vue components.
+- `_template`: **the attachments slice's `FileManager`** shows an entity's files as folders.
+  - Browse, create, rename and move folders; move and rename files; upload into a folder by dropping on the pane, a folder row or a breadcrumb; delete or restore a folder with its files.
+  - A file's folder is part of its name (`contracts/2026/nda.pdf`), so it needs no API change. It binds the same `v-model` and saves through the same overrides as the list: `<FileManager v-model="item.attachments" :readonly="readonly" />`.
+  - Paths stay unique (`nda (2).pdf`), names compare without regard to case, and a change past the API's 256 characters is refused.
+
+  Its guide is `entities.filemanager.template.md`. A slice scaffolded before gets it with `scaffold.mjs --attachments --force`, which also rewrites `data/Entity.ts`, or by copying `data/paths.ts`, `explorer/**`, the `FileManager` export and `saveAll` / `download` from `data/functions.ts`.
+- `_template`: **the scaffold wears the new look.**
+  - The overview has a page header, a primary New button and `entity-list__*` rows.
+  - The filter and `InputSelector` are one field each.
+  - Suggestions offer "Create '…'" and "Browse all".
+  - `FormModalButton` shows an avatar and exposes `open()`, and reads `itemDefaults` when it opens.
+  - The selector modal shows its selection as a footer chip and opens on a search with `open(q)`.
+
+  The shell's translations add `createItem`, `browseAll` and `selected`, and `scaffold.mjs` names them when an older shell lacks them.
+- `_template`, `scaffold.mjs`:
+  - `<Entity>` registers the slice in `src/entities/index.ts` (the `--dir` folder's `index.ts`) with `--modal`, `--data-only` and `--no-auth` alike, or prints the step when the file is missing or holds no single plain `plugins` array.
+  - `--always-visible` after a `--rel` (or its `--as`) shows that relation's overview column at every width.
+  - `--shell` prints the shape of `navigation.navbar`.
+  - The slice's `SelectorDropdown` emits `select` on a pick, with the row or `undefined` for the empty option, as `InputSelector` does; filling `v-model` emits nothing. A slice scaffolded before copies the emit and `handlePick` from the template.
+- `vue/ui`, `react`: **autocomplete footer and keyboard.**
+  - `Autocomplete`'s default slot gets `parts`, the text split around the match.
+  - A `footer` slot (`{ q, items, close }`) stays in view. The keyboard reaches it: ↓ past the last result focuses its first action, the arrows, Home and End move between actions, ↑ returns to the input, and Escape or Tab closes the panel. `useAutocomplete` hands back `handleFooterKeydown`, bound on the `.rg-autocomplete__footer`, and `footerIndex`.
+  - The panel lines up with the closest `.rg-anchor` around the input before an `.input-group`.
+- `vue/ui`:
+  - The new icon keys `folderOpen` and `folderNew`; the Font Awesome set adds `folder`, `restore`, `pdf`, `docx`, `xlsx`, `zip`, `csv` and `xml`.
+  - `InputSelectorInline` marks a chip added since the last save with `is-new`.
+  - `style.css` keeps the panel and list baselines without `theme.css`.
+- `core`, `vue/auth`, `react`: the login form returns `failedStatus`, the HTTP status of the last failed sign-in (`401`, `429`, …): `undefined` before a failure, after one without a response, and once a new attempt starts. A form can word a rate limit itself; the stock `LoginForm` shows no text of its own for it.
+- Package: `pinia` 4 is accepted alongside 3 (`^3.0.4 || ^4.0.0`). `useAppStore` and `useAuthStore` are typed as pinia's `SetupStoreDefinition`.
+
+### Fixes
+
+- `vue/ui`, `react`: `Autocomplete` / `useAutocomplete` show the newest search only. Closing the panel by Escape, a selection, a click outside or the owner clearing it drops the search in flight and clears the loading row, as does unmounting or a React `<Activity>` hiding it. Unmounting also drops a pending close after a click outside. The input no longer searches again when it regains the focus while the panel is open, and arrow keys no longer log with `console.debug`.
+- `vue/entities`: a service factory that throws fails only its own `preload` entry, where it made `ready()` wait for a later batch. A type with no service registered fails with `No service is registered for "Country"…`, not a `TypeError`.
+- `core`, `vue/entities`: a details load answered `403` or `404` logs with `console.warn`, not `console.error`. The auth interceptor's `axios error` line for the same response is still an error.
+- `vue/ui`: `FileDropZone`'s `isDropping` resets after a drop, even one a child stops, and stays set while the pointer crosses the zone's children. Only a drag carrying files sets it and emits `drop-files`. Every drop on the zone is still cancelled.
+- `_template`: the attachments save sets an uploaded file's `newFileName` to its name, so a folder in the name no longer depends on the browser. `download` saves under the current name, without the folder.
+- `_template`: an `InputSelector` with `:can-edit="false"` keeps the buttons that open the selected row and each chip, opening it read-only. It still offers no "new" button, and neither does its browse modal: `SelectorModalButton` and `SelectorSearch` take `canEdit` too.
+- `_template`:
+  - `ListItem.vue` formats the created date in the app's `$culture`.
+  - `TheFooter.vue` shows the app's own title, not "© Regira".
+  - `scaffold.mjs --no-auth` strips the whole multi-line `onAuthenticated` call and leaves `SelectorSearch.vue`'s comment whole.
+  - The scaffolded `Overview.vue` and `Details.vue`, the ejectable `LoginForm` and the shell's `Forbidden.vue` / `Unauthorized.vue` come out Prettier-formatted.
+- `core`, `vue/entities`: the warning for a navigation entry that matches no entity config first asks whether the slice's plugin is in `src/entities/index.ts`.
+
+### Guides
+
+- **bootstrap:** a React SPA starts at `regira_modules.react` (`react.instructions` → `react.examples` → `core.examples`), under *Reading order*.
+- **entities:**
+  - **Access:** `useAccess` reads an empty role list as any signed-in user and an absent entity as nobody.
+  - **Service and query:**
+    - Custom endpoints use `getFile` / `upload` from `@regira/modules/core`.
+    - Only `save()` returns a `SaveResult`.
+    - `baseQueryParams` is sent by list and search only.
+    - A user-chosen sort is `sortBy?: string | Array<string>`.
+  - **Forms:**
+    - `FormModalButton` re-reads its row with `details()` before the form opens.
+    - `useForm`'s `original` is a copy, and `item` starts as `props.modelValue` itself.
+    - The nested owned rows recipe purges both levels on copies.
+    - The FK-from-the-route recipe links the defaults for a new item.
+  - **Attachments:**
+    - The views emit their own array, mutated in place.
+    - The `FileManager` goes after the form's section or in a `#files` tab.
+    - Toolbar actions go in `overview/Overview.vue`, and app notices through `useAppFeedback()`.
+    - The contact-data and address recipes ship no component source.
+  - **Shell and setup:**
+    - vue-router's active class ignores the query.
+    - Per-account state is reset in `onAuthenticationChange`.
+    - `--picker` covers rows another aggregate owns.
+    - `preloaderPlugin`'s `install` does nothing.
+- **auth:**
+  - Resend a confirmation through the API's `UserControllerBase<TUser>`.
+  - A signed-out deep link shows its 401 banner behind the login modal until the fetch after sign-in.
+- **security:** the sign-up section says a taken name answers `200`, as a new one does, so a stranger cannot learn which addresses are registered.
+- **http:** `createQueryString` sends `null` and `undefined` as text; clean a search object with `cleanQueryParams` first.
+- **core:**
+  - `getFile` returns the Blob, and `saveAs` downloads it.
+  - The declaration comments cover `defaultPageSize`, `list`'s page size clamp, `SaveResult` and `FeedbackView.error`.
+- **react:**
+  - The examples pass `clientApp`, which is optional, to `createRegira`.
+  - A new example edits owned rows with `useListItemInput`.
+  - A dev API proxy goes in `vite.config.ts`.
+  - The route names `entityRoutes` gives are the key as written (`productForm`).
+  - A details answer carries every registered include.
+  - An anonymous visitor on a protected page only sets `authRequired`.
+  - Some core symbols are imported from `@regira/modules/react`.
 
 ## 6.6.3 — 2026-11-18
 

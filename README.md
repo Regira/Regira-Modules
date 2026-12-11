@@ -73,7 +73,8 @@ Publishing to the npm registry runs through [`.github/workflows/publish-npm.yml`
     (`patch` covers fixes and doc-only changes, `minor` backward-compatible features, `major` breaking
     changes. Published npm versions are immutable, so the new version must exceed the last release —
     if it was already bumped since the last publish, reuse that bump rather than adding another.)
-2. In `CHANGELOG.md`, turn the **Unreleased** block into a `## <version> — <date>` heading.
+2. In `CHANGELOG.md`, turn the **Unreleased** block into a `## <version> — <date>` heading and consolidate
+    it into sections ([AGENTS.md](AGENTS.md) §8).
 3. Commit, then tag and push:
     ```bash
     git tag v<version> && git push origin main v<version>   # <version> = the version in package.json

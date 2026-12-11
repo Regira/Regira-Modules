@@ -129,8 +129,18 @@ Published npm versions are **immutable** — never reuse or overwrite one.
   release, and the version is what tells it there is something new to ingest. Skipping the bump on a
   doc-only change leaves every agent on the previous text.
 - **Record every user-visible change in [CHANGELOG.md](CHANGELOG.md) in the same change**: one
-  bullet under `## Unreleased`. On release, the Unreleased block becomes a `## x.y.z — YYYY-MM-DD`
-  heading.
+  bullet under `## Unreleased`, prefixed with the area it touches (`` `react`: ``, `` `vue/entities`: ``,
+  `` `_template`: ``, `Guides — **auth:**`).
+- **On release, the Unreleased block becomes a `## x.y.z — YYYY-MM-DD` heading and is consolidated**, because
+  it is the release's notes. These sections, in this order, each left out when empty:
+  - `### ⚠️ Upgrade notes`: every change that can break an existing app or that the app has to act on, one
+    bullet each, saying what the app sees and what to do. Such a change appears here only.
+  - `### New` and `### Fixes`: one bullet per change, the headline feature first. A change's guide and doc
+    edits fold into its bullet.
+  - `### Guides`: one bullet per module for the guide-only changes, listing the topics.
+
+  A bullet says what changes for the app, not how it is built or tested. An internal change with no visible
+  effect gets no bullet.
 - Publishing runs via `.github/workflows/publish-npm.yml` (version tag or manual dispatch). It
   refuses to publish when the tag and `package.json` disagree, the version already exists on npm,
   or the changelog lacks the release heading.
