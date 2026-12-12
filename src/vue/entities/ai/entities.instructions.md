@@ -361,8 +361,8 @@ Default to the page. A modal per real entity does not scale — no deep-link, no
 mobile — so reserve `isComplex: false` for the trivial case. This is **separate** from quick-editing a
 _related_ entity: a chip/badge that opens a neighbour's `FormModalButton` is always fine, whatever that
 neighbour's own `isComplex`. Both tiers still page the overview via `/search`; `isComplex` changes only the
-form surface and form richness. (Unrelated to the back end's simple/complex `For<>()` count, which is a
-licensing concept: an entity registered as simple still gets `isComplex: true` when it has relations or more than a
+form surface and form richness. (Unrelated to the back end's simple/complex `For<>()` registrations: an
+entity registered as simple still gets `isComplex: true` when it has relations or more than a
 few fields.)
 
 > **Data-layer only?** On a user-requested headless build (no CRUD scaffolding), you can skip the heavy

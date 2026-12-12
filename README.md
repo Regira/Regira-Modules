@@ -75,9 +75,10 @@ Publishing to the npm registry runs through [`.github/workflows/publish-npm.yml`
     if it was already bumped since the last publish, reuse that bump rather than adding another.)
 2. In `CHANGELOG.md`, turn the **Unreleased** block into a `## <version> — <date>` heading and consolidate
     it into sections ([AGENTS.md](AGENTS.md) §8).
-3. Commit, then tag and push:
+3. Merge the release into `main`, then tag the merge commit there and push the tag:
     ```bash
-    git tag v<version> && git push origin main v<version>   # <version> = the version in package.json
+    git checkout main && git pull
+    git tag v<version> && git push origin v<version>   # <version> = the version in package.json
     ```
     The workflow verifies the tag matches `package.json`, the tagged commit is on `main`, the version is
     not already on npm, and the changelog has the dated release heading; it then type-checks, tests,
