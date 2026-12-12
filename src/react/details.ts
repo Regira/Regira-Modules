@@ -35,7 +35,8 @@ export type DetailsOut<T extends IEntity, F extends FeedbackSink = FeedbackView>
 
 /**
  * The item of the route's `:id`, or a new one on `…/new`: loaded on mount, and again when the route moves to another
- * id on the same page — not from `new`, whose form became the saved item. Needs React Router's data router.
+ * id on the same page — not from `new`, whose form became the saved item. It loads archived rows too, so an archived
+ * item opens and can be restored. Needs React Router's data router.
  */
 export function useDetails<T extends IEntity, F extends FeedbackSink = FeedbackView>(service: IEntityService<T>, feedback?: F): DetailsOut<T, F> {
     const matches = useMatches()

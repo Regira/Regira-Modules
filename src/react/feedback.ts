@@ -5,9 +5,13 @@ import { useController } from "./box"
 
 /** what a feedback shows on this render, and the four methods a controller reports through */
 export interface FeedbackView extends FeedbackSink {
+    /** FeedbackStatus.none (""), pending ("Pending"), success ("Success") or failed ("Failed") */
     status: FeedbackStatus
     message: string
-    /** a refused save or remove: the server's field map (toFeedbackError), entity-level messages under "" — render it beside message */
+    /**
+     * a refused save or remove: a message, or the server's field map (toFeedbackError) with entity-level messages under
+     * "" — render it beside message. FeedbackError = string | Record<string, string | Array<string>>
+     */
     error: FeedbackError | undefined
     /** busy flag — `status === FeedbackStatus.pending`, so a view can disable its buttons without re-deriving it */
     isPending: boolean

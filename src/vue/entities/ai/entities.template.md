@@ -852,7 +852,7 @@ below) rather than hand-stubbing them here, so there is one source of truth:
 ## See also
 
 - [entities.examples.md](entities.examples.md) — the same files **filled in** (simple `UnitType`, standard `Product`)
-- [entities.advanced.example.md](entities.advanced.example.md) — the complex case: attachments, many-to-many link, owned child collections
+- [entities.advanced.example.md](entities.advanced.example.md) — the complex case: attachments, many-to-many link, related list
 - [entities.instructions.md](entities.instructions.md#entity-implementation-workflow) — the build-order workflow
 - [entities.setup.md](entities.setup.md#entity-slice-anatomy) — the slice anatomy + the app shell that hosts it
 - [entities.signatures.md](entities.signatures.md) · [entities.namespaces.md](entities.namespaces.md) — exact signatures & imports

@@ -113,8 +113,8 @@ truth is `get_package(id: "regira_modules.vue.ui", section: "ui.signatures")`.
       context on guides. (Only when pinning an unreleased commit use
       `"@regira/modules": "github:Regira/Regira-Modules"` — that path needs `git` on `PATH`, can resolve over
       SSH, and runs the package's full `prepack` build on install, routinely past a 2-minute shell
-      timeout; run it detached and poll rather than reading a timeout as failure.) No NuGet, no
-      license key, no service budget on the front-end.
+      timeout; run it detached and poll rather than reading a timeout as failure.) No NuGet and no
+      license key on the front-end.
 - [ ] Peers + toolchain installed from the **known-good dependency set** (`entities.setup` → Install) in
       one `npm install` — the majors move as a set (`vue-router 5` → `vite 8` → `typescript 6` /
       `vue-tsc 3`); do not resolve them one `ERESOLVE` at a time.

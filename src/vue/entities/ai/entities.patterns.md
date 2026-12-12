@@ -329,7 +329,9 @@ const { items, count } = await service.searchUnion(
 Add methods that reuse the injected axios and `config.api`. `this.axios` is the IoC `"axios"` instance — the one
 `initAxios` built, with the app's `baseURL` and auth header — so a relative URL and a `FormData` body work as they do
 through `useAxios()`. It is typed as a plain `AxiosInstance`, though: for a download or an upload, import `getFile` /
-`upload` from `@regira/modules/core`; they use the same shared instance:
+`upload` from `@regira/modules/core`; they use the same shared instance. `getFile` returns the Blob and saves nothing:
+`saveAs(blob)` from `@regira/modules/utilities/file-utility` downloads it under its server-given name. A custom JSON
+endpoint reuses `this.axios`:
 
 ```ts
 export class EntityService extends EntityServiceBase<Entity> {
@@ -596,7 +598,7 @@ _before_ scaffolding (`Regira.Entities` → `entities.instructions` → Step 0):
 
 | Layer    | Piece                                                                                                                       |
 | -------- | --------------------------------------------------------------------------------------------------------------------------- |
-| back-end | `e.Related(x => x.Rows)` on the **parent** — the child gets no `.For<>()`, no controller, no budget slot                    |
+| back-end | `e.Related(x => x.Rows)` on the **parent** — the child gets no `.For<>()` and no controller                                 |
 | contract | the rows ride on the parent's DTO/InputDto; one `save(parent)` persists adds, edits, and deletes together                   |
 | form     | **`InputSelectorInline`** chips (below); heavier per-row editing → `useOwnedCollection` / `useOwnedModal`                   |
 | removal  | persisted row → mark `_deleted` (visible, undoable); row added this session → remove outright; never per-row `DELETE` calls |
@@ -961,12 +963,12 @@ async function toggleActive(row: OrderLine) {
 that takes `[{ id, sortOrder }]`, and leave the parent's save for add/remove. Choose it when order must
 persist immediately without a form save, when the list is long enough that resaving the whole graph per drag
 is wasteful, or when the parent form is expensive to submit. The rows stay owned — still `Related()`, still
-no controller, still no extra registration slot — and the survive-the-parent-save rule above now applies to
+no controller, still no `.For<>()` — and the survive-the-parent-save rule above now applies to
 both fields.
 
 **Alternative — a separate endpoint for the child.** Promote it to its own registration when the rows are
-managed on their own screen, need their own permissions, or are numerous enough to page. It costs a
-registration slot, gives up editing rows before the parent is first saved, and creates a second write path
+managed on their own screen, need their own permissions, or are numerous enough to page. It needs a `.For<>()` and
+a controller of its own, gives up editing rows before the parent is first saved, and creates a second write path
 — safe only while the parent's input DTO omits the collection, which is exactly what the startup
 write-authority warning checks.
 

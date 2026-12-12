@@ -372,7 +372,8 @@ export type DetailsOut<T extends IEntity, F extends FeedbackSink = FeedbackView>
 }
 /**
  * The item of the route's `:id`, or a new one on `…/new`: loaded on mount, and again when the route moves to another
- * id on the same page — not from `new`, whose form became the saved item. Needs React Router's data router.
+ * id on the same page — not from `new`, whose form became the saved item. It loads archived rows too, so an archived
+ * item opens and can be restored. Needs React Router's data router.
  */
 export declare function useDetails<T extends IEntity, F extends FeedbackSink = FeedbackView>(
     service: IEntityService<T>,
@@ -812,9 +813,13 @@ latest committed render's `pagingInfo` and `onChange`, and calls nothing once th
 ```ts
 /** what a feedback shows on this render, and the four methods a controller reports through */
 export interface FeedbackView extends FeedbackSink {
+    /** FeedbackStatus.none (""), pending ("Pending"), success ("Success") or failed ("Failed") */
     status: FeedbackStatus
     message: string
-    /** a refused save or remove: the server's field map (toFeedbackError), entity-level messages under "" — render it beside message */
+    /**
+     * a refused save or remove: a message, or the server's field map (toFeedbackError) with entity-level messages under
+     * "" — render it beside message. FeedbackError = string | Record<string, string | Array<string>>
+     */
     error: FeedbackError | undefined
     /** busy flag — `status === FeedbackStatus.pending`, so a view can disable its buttons without re-deriving it */
     isPending: boolean

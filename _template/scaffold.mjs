@@ -1223,7 +1223,7 @@ function scaffoldOwned(childName, fieldName, pickerName, fkName) {
     // send the reader straight into that error.
     if (fkName == null && !pickerName) {
         console.log(
-            `! Owned ${childName}: defaulting its FK to the parent to "${camelSingular}Id" — it must match the child's C# property (class name ≠ property name is common: a QCreditRequest FK property "RequestId" needs --fk requestId).`
+            `! Owned ${childName}: defaulting its FK to the parent to "${camelSingular}Id" — it must match the child's C# property (class name ≠ property name is common: a QCreditRequest FK property "RequestId" needs --fk requestId). A shadow FK, configured in the DbContext with no C# property (as the back-end blueprints do), needs no client field: delete it from Entity.ts.`
         )
     }
     mkdirSync(childDest, { recursive: true })
@@ -1256,7 +1256,7 @@ function scaffoldOwned(childName, fieldName, pickerName, fkName) {
             `    ${sliceGenerated ? "2" : "3"}. ${p("data/EntityService.ts")}  toEntity      lift item.${childField} with ${childName}.create, guarded, as ${join(childFolder, "Entity.ts")} shows   // import { Entity as ${childName} } from "../${childFolder}"`
         )
     }
-    console.log(`    back-end: e.Related(x => x.${ChildrenPascal}) on ${name} (owned child — no For<>()/controller/budget slot).`)
+    console.log(`    back-end: e.Related(x => x.${ChildrenPascal}) on ${name} (owned child — no For<>(), no controller).`)
     console.log(
         `  Nested owned rows, or picking another aggregate's owned rows (no slice to pick from): entities.patterns → "Shapes --owns does not scaffold".`
     )

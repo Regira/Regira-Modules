@@ -22,7 +22,7 @@ cover the per-entity set (config, model, plain service, search object, form, lis
 | --------------------------------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Attachments** (upload/download) | §4 service (`getAttachments`/`addAttachment`, `insert`/`update` overrides), §5 form `files` tab | `EntityService` round-trips files via the app-local `entity-attachments` helpers; service constructed with an `AxiosWithFilesInstance` (§13 — a choice, not a requirement) |
 | **Many-to-many link model**       | §3 `VehicleInterventionType`, §5 form (`InputSelectorInline` chips)                             | a join entity with `_deleted` + `create()`; the form edits links inline as marked-deletable chips (no flatten/rebuild bridge)                                              |
-| **Owned child collection**        | §6 `vehicle-interventions/Overview.vue` (embedded `interventions` tab)                          | a child list resolved from the IoC container and (re)loaded on save                                                                                                        |
+| **Related list**                  | §6 `vehicle-interventions/Overview.vue` (embedded `interventions` tab)                          | another entity's rows, saved by that entity's own service, resolved from the IoC container and (re)loaded on save                                                          |
 | **Hierarchical tree**             | _not in the Vehicle slice_ — see redirect below                                                 | `useTree` / `useDragDrop` — recipe in [entities.patterns.md — Hierarchical (tree) entities](entities.patterns.md)                                                          |
 
 > **Fidelity note (CONTRACT §6).** Every code block below is reproduced **verbatim** from the reference
@@ -33,10 +33,10 @@ cover the per-entity set (config, model, plain service, search object, form, lis
 >   single-file save helper: `addAttachment` posts through `useAxios().upload` (see
 >   [entities.attachments.template.md](entities.attachments.template.md) for the slice's exports).
 >
-> - The Vehicle child collection (§6) is a **hand-rolled** read-mostly list (resolve service from IoC →
->   load on mount/after-save). It is the owned-collection pattern as the reference app ships it; it does
->   **not** use the `useOwnedCollection` composable. For the inline-editable `useOwnedCollection` /
->   `useOwnedModal` variant, see the recipe at
+> - The Vehicle's interventions list (§6) is a **hand-rolled** read-mostly list (resolve service from IoC →
+>   load on mount/after-save). Interventions are an entity of their own, saved by their own service, not rows
+>   the vehicle owns through `e.Related()`, so it does **not** use the `useOwnedCollection` composable. For
+>   rows a parent owns and saves with itself (`useOwnedCollection` / `useOwnedModal`), see the recipe at
 >   [entities.patterns.md — Owned (child) collections](entities.patterns.md#owned-child-collections).
 > - The Vehicle slice has **no tree**. `useTree` is listed above as a delta the basic example also lacks;
 >   its worked recipe lives in [entities.patterns.md — Hierarchical (tree) entities](entities.patterns.md#hierarchical-tree-entities)
@@ -237,7 +237,7 @@ export default EntityService
 ## 5. Form — `details/Form.vue`
 
 Three tabs: the main `form` (code, type, brand, model, labels, allowed intervention types), a `files` tab
-backed by the shared `EntityAttachments` overview, and an `interventions` child collection (§6, disabled
+backed by the shared `EntityAttachments` overview, and an `interventions` related list (§6, disabled
 until the vehicle is saved). The `interventionTypes` join rows (§3) are edited inline with
 **`InputSelectorInline`**: each chip embeds the related `InterventionType`'s `FormModalButton`, its delete
 toggle marks `_deleted` (visible, undoable), and `#selector`'s `add()` appends a new join row — no
@@ -497,14 +497,15 @@ succeeds.
 the whole delete path, and `InputSelectorInline` owns the mark: a removed chip is visibly
 pending until save, never gone on click.
 
-## 6. Interventions overview (owned child collection) — `vehicle-interventions/Overview.vue`
+## 6. Interventions overview (related list) — `vehicle-interventions/Overview.vue`
 
-A read-mostly list of the owning vehicle's interventions, embedded as the form's `interventions` tab. It
+A read-mostly list of the vehicle's interventions, embedded as the form's `interventions` tab. It
 resolves the `interventions` service from the IoC container, loads on mount (and after a save via the
 `InterventionButton`), and renders related `operator`/`interventionType` through the shared computed pools.
 
-> This is the owned-collection pattern as the reference app ships it (manual IoC resolve + load). For the
-> inline-editable `useOwnedCollection` / `useOwnedModal` variant, see
+> Each intervention is saved by its own service, so the list is related, not owned: the reference app resolves
+> it from IoC and loads it by hand. For rows a parent owns through `e.Related()` and saves with itself
+> (`useOwnedCollection` / `useOwnedModal`), see
 > [entities.patterns.md — Owned (child) collections](entities.patterns.md#owned-child-collections).
 
 ```vue

@@ -3,7 +3,7 @@
 > The must-know bullets before building a Vue 3 SPA on the Regira entities client. Drill into
 > `entities.instructions` (the spine), `entities.setup` (project + app shell), `entities.namespaces` /
 > `entities.signatures` (never guess an import or signature), and the examples/patterns sections for
-> detail. If your app has an **aggregate root** — one entity carrying attachments, owned collections and
+> detail. If your app has an **aggregate root** — one entity carrying attachments, a many-to-many link, a related list and
 > siblings that reference it back — read `entities.advanced.example` early; it is one complete slice of
 > exactly that shape, and assembling the equivalent from four sections costs more than reading it. **Read economically:** this card + a heading-scoped `get_package` (its `section` + `heading`
 > params; find headings with `get_section_toc`) usually suffices — pull a whole section only when a

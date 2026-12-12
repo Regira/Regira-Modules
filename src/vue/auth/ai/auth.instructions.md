@@ -321,6 +321,8 @@ the guard:
   `onAuthenticated` run until someone signs in. It loads its public data in `onMounted` and re-loads after
   sign-in with `onAuthenticated(() => load(), { immediate: false })`. Every other view keeps the
   `onAuthenticated` rule.
+- **A reload with a stored token** shows the shell's login modal until `validateToken` resolves: the store holds no
+  user until then, so `isAuthenticated` is `false` for that moment.
 
 A "Sign in" button on such a page opens the login on demand (_Show the login form on time_, under Account UI);
 self-registration: _Sign-up_.

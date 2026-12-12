@@ -223,12 +223,34 @@ function ProductList({ rows, reload }: { rows: Array<Product>; reload(): void })
         // the row goes to `open` itself: a `value` set in this same handler would only arrive on the next render
         rows.map((row) => h("button", { key: row.id, onClick: () => void modal.open(row) }, row.$title)),
         h("button", { onClick: () => void modal.open() }, "New"),
+        // theme.css styles a dialog by the modal contract: rg-modal > modal d-block > modal-dialog > modal-content
         modal.isOpen &&
             h(
-                "dialog",
-                { open: true },
-                // the form answers into the modal, which passes it on and closes as the flags say
-                h(ProductEditor, { product: modal.item, onSave: modal.handleSave, onRemove: modal.handleRemove, onCancel: modal.handleCancel })
+                "div",
+                { className: "rg-modal" },
+                h(
+                    "div",
+                    { className: "modal d-block", role: "dialog", "aria-modal": true },
+                    h(
+                        "div",
+                        { className: "modal-dialog" },
+                        h(
+                            "div",
+                            { className: "modal-content" },
+                            h(
+                                "div",
+                                { className: "modal-body rg-modal__body" },
+                                // the form answers into the modal, which passes it on and closes as the flags say
+                                h(ProductEditor, {
+                                    product: modal.item,
+                                    onSave: modal.handleSave,
+                                    onRemove: modal.handleRemove,
+                                    onCancel: modal.handleCancel,
+                                })
+                            )
+                        )
+                    )
+                )
             )
     )
 }
@@ -289,7 +311,13 @@ function BrandPicker({ brand, onBrand }: { brand?: Brand; onBrand(brand?: Brand)
             createPortal(
                 h(
                     "div",
-                    { ref: (el: HTMLDivElement | null) => (ac.resultRef(el), (panel.current = el)), style: ac.resultStyle },
+                    {
+                        ref: (el: HTMLDivElement | null) => {
+                            ac.resultRef(el)
+                            panel.current = el
+                        },
+                        style: ac.resultStyle,
+                    },
                     h(
                         "div",
                         { role: "listbox", id: ac.listboxId, "aria-busy": ac.isLoading },

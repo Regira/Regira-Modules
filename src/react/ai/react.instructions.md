@@ -145,8 +145,9 @@ drops the class (`$id`, `$title`, getters stop answering; `requireId` throws) an
 
 `useSearchView` / `useListView` fetch nothing on mount. Start the first fetch with `useRouteOverview` (search in the
 URL) or `useOnAuthenticated(() => view.searchHandler())` — not both, and not an extra `useEffect` beside them.
-`useDetails` loads on mount and when `:id` moves on the same page; not fetched yet is `!isLoaded`, not found
-`isLoaded && !item` (`isLoading` is a request in flight). A details answer, and a save's, already carry what the API's
+`useDetails` loads on mount and when `:id` moves on the same page, archived rows included, so an archived item opens
+and can be restored; not fetched yet is `!isLoaded`, not found `isLoaded && !item` (`isLoading` is a request in
+flight). A details answer, and a save's, already carry what the API's
 Details loads (every registered include): no `includes` needed. Under StrictMode a hand-written `useEffect` fetch runs
 twice in development; "newest wins" keeps the result right. A hook whose component has unmounted drops an answer that
 arrives later: a view reports nothing to a `feedback` it was given, and a form reports the outcome to its `feedback` but
@@ -221,7 +222,8 @@ components, and `theme.css` carries the structural rules it builds on. It styles
 carrying the contract — `input-group rg-field` with `rg-field__actions` for a selector, `rg-field rg-field--multi
 rg-anchor` with `rg-chip` children for several values, `rg-surface` around an `entity-list` with `entity-list__header`
 and `entity-list__row` rows, `autocomplete-items` / `autocomplete-item` / `rg-autocomplete__footer` for the suggestion
-panel. The tokens and classes are in the [ui customize guide](../../vue/ui/ai/ui.customize.md)
+panel, and `rg-modal` > `modal d-block` > `modal-dialog` > `modal-content`, holding `modal-header rg-modal__header`,
+`modal-body rg-modal__body` and `modal-footer rg-modal__footer`, for a dialog. The tokens and classes are in the [ui customize guide](../../vue/ui/ai/ui.customize.md)
 (`get_package(id: "regira_modules.vue.ui", section: "ui.customize")`); do not invent
 component-scoped CSS that duplicates them.
 

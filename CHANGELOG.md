@@ -99,6 +99,7 @@ heading, consolidated into upgrade notes, new, fixes and guides ([AGENTS.md](AGE
   - `TheFooter.vue` shows the app's own title, not "© Regira".
   - `scaffold.mjs --no-auth` strips the whole multi-line `onAuthenticated` call and leaves `SelectorSearch.vue`'s comment whole.
   - The scaffolded `Overview.vue` and `Details.vue`, the ejectable `LoginForm` and the shell's `Forbidden.vue` / `Unauthorized.vue` come out Prettier-formatted.
+  - `scaffold.mjs --owns` says a shadow FK, with no C# property, needs no client field.
 - `core`, `vue/entities`: the warning for a navigation entry that matches no entity config first asks whether the slice's plugin is in `src/entities/index.ts`.
 
 ### Guides
@@ -107,7 +108,7 @@ heading, consolidated into upgrade notes, new, fixes and guides ([AGENTS.md](AGE
 - **entities:**
   - **Access:** `useAccess` reads an empty role list as any signed-in user and an absent entity as nobody.
   - **Service and query:**
-    - Custom endpoints use `getFile` / `upload` from `@regira/modules/core`.
+    - Custom endpoints use `getFile` / `upload` from `@regira/modules/core`, and `saveAs` to save a download.
     - Only `save()` returns a `SaveResult`.
     - `baseQueryParams` is sent by list and search only.
     - A user-chosen sort is `sortBy?: string | Array<string>`.
@@ -126,15 +127,20 @@ heading, consolidated into upgrade notes, new, fixes and guides ([AGENTS.md](AGE
     - Per-account state is reset in `onAuthenticationChange`.
     - `--picker` covers rows another aggregate owns.
     - `preloaderPlugin`'s `install` does nothing.
-  - **Scope:** licensing is a back-end concept; the front end has no license key.
+  - **Advanced example:** the Vehicle's interventions are a related list, saved by their own service, not an owned collection.
+  - **Scope:** licensing is a back-end concept: the front end has no license key, and neither the guides nor `scaffold.mjs`'s owned-child hint count registrations against a budget.
 - **auth:**
   - Resend a confirmation through the API's `UserControllerBase<TUser>`.
   - A signed-out deep link shows its 401 banner behind the login modal until the fetch after sign-in.
+  - A reload with a stored token shows the shell's login modal until `validateToken` resolves.
 - **security:** the sign-up section says a taken name answers `200`, as a new one does, so a stranger cannot learn which addresses are registered.
-- **http:** `createQueryString` sends `null` and `undefined` as text; clean a search object with `cleanQueryParams` first.
+- **http:**
+  - `createQueryString` sends `null` and `undefined` as text; clean a search object with `cleanQueryParams` first.
+  - The download example saves the file with `saveAs`.
 - **core:**
   - `getFile` returns the Blob, and `saveAs` downloads it.
-  - The declaration comments cover `defaultPageSize`, `list`'s page size clamp, `SaveResult` and `FeedbackView.error`.
+  - The declaration comments cover `defaultPageSize`, `list`'s page size clamp, `SaveResult`, `FeedbackView.error` and `getFile`.
+  - `toFeedbackError` starts each segment of the server's field keys lower-case, under *Errors of a failed request*.
 - **react:**
   - The examples pass `clientApp`, which is optional, to `createRegira`.
   - A new example edits owned rows with `useListItemInput`.
@@ -143,6 +149,9 @@ heading, consolidated into upgrade notes, new, fixes and guides ([AGENTS.md](AGE
   - A details answer carries every registered include.
   - An anonymous visitor on a protected page only sets `authRequired`.
   - Some core symbols are imported from `@regira/modules/react`.
+  - *The finished look* lists the dialog markup `theme.css` styles.
+  - `FeedbackView` names the `FeedbackStatus` values, and says `error` is a message or a field map.
+  - `useDetails` loads archived rows too.
 
 ## 6.6.3 — 2026-11-18
 

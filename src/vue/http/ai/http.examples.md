@@ -28,10 +28,10 @@ const { data } = await axios.get("/products")
 
 ```ts
 import { useAxios } from "@regira/modules/vue/http"
+import { saveAs } from "@regira/modules/utilities/file-utility"
 
 const blob = await useAxios().getFile(`/products/${id}/export`) // filename/type resolved from headers
-const url = URL.createObjectURL(blob)
-// trigger a download with (blob as any).name as the suggested filename, then URL.revokeObjectURL(url)
+saveAs(blob) // getFile saves nothing: saveAs downloads it under blob.name, or saveAs(blob, "products.xlsx")
 ```
 
 ## Upload files

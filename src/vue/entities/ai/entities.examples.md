@@ -14,7 +14,7 @@ boilerplate. Both are complete, production-shaped slices you can copy verbatim. 
 > - **Standard — `Product`** (this file, **Part 2**): `isComplex: true`, relations, advanced filter, tabbed
 >   form, navigates to a Details page. Only the files it changes are shown.
 > - **Complex — `Vehicle`** ([entities.advanced.example.md](entities.advanced.example.md)): attachments,
->   many-to-many link model, owned child collection.
+>   many-to-many link model, related list.
 
 > **Reading order:** [instructions](entities.instructions.md) → [setup](entities.setup.md) (new app) →
 > [namespaces](entities.namespaces.md) → [signatures](entities.signatures.md) → **examples (this file —
@@ -3259,7 +3259,7 @@ not part of an individual slice and lives in the app shell.
 ## See also
 
 - [entities.advanced.example.md](entities.advanced.example.md) — the complete COMPLEX slice (`Vehicle`):
-  attachments service, many-to-many link model, owned child collection. It points back here
+  attachments service, many-to-many link model, related list. It points back here
   for the byte-identical picker boilerplate.
 - [entities.setup.md](entities.setup.md#entity-slice-anatomy) — the slice folder anatomy (the `(c)` legend)
   and the app shell that hosts this slice (tooling, router, navigation, aggregator, views).

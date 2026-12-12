@@ -34,7 +34,8 @@ the same file, after Bootstrap and before the app's own theme. Its tokens and cl
 
 ## Translating validation messages without Vue
 
-`toFeedbackError` pairs each validation message with the app's translations. In a Vue app the default is the
+`toFeedbackError` pairs each validation message with the app's translations, and starts each segment of a field key
+lower-case (`CategoryId` → `categoryId`), so the keys match the model's field names. In a Vue app the default is the
 `useLang` messages, and in a React app the messages of its `createRegira({ lang })`. Without a framework layer there
 is no default: a message shows as the server sent it until the
 app sets its own translator, once at startup.
