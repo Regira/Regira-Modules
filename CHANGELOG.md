@@ -126,6 +126,7 @@ heading, consolidated into upgrade notes, new, fixes and guides ([AGENTS.md](AGE
     - Per-account state is reset in `onAuthenticationChange`.
     - `--picker` covers rows another aggregate owns.
     - `preloaderPlugin`'s `install` does nothing.
+  - **Scope:** licensing is a back-end concept; the front end has no license key.
 - **auth:**
   - Resend a confirmation through the API's `UserControllerBase<TUser>`.
   - A signed-out deep link shows its 401 banner behind the login modal until the fetch after sign-in.

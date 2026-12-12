@@ -64,8 +64,8 @@ see [App startup](#app-startup-wiring-order) and the canonical `main.ts` in
 
 ## Scope & licensing
 
-This is a **client library**. There is no license key and no service-registration budget on the
-front-end (those are back-end concepts). You wire entities purely in app code.
+This is a **client library**. There is no license key on the front-end (licensing is a back-end
+concept). You wire entities purely in app code.
 
 ## Quick Agent Playbook
 
