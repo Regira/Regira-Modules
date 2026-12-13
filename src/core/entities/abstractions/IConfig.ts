@@ -28,8 +28,8 @@ export interface IConfig extends Record<string, any> {
     icon?: string
 
     /**
-     * rows per page for the service and the overviews; unset falls back to DEFAULT_PAGESIZE (10), and `0` asks for every
-     * row (the API still caps a request at its MaxPageSize)
+     * rows per page for the service and the overviews; required, and DEFAULT_PAGESIZE (10) is the usual value. `0` asks
+     * for every row (the API still caps a request at its MaxPageSize)
      */
     defaultPageSize: number
 

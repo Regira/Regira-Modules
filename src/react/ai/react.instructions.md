@@ -58,6 +58,9 @@ in dev adds a `vite.config.ts` — a fixed `server.port` and an `/api` proxy wit
 `entities.setup` → Local development vs production) — and keeps it out of the type-check with a top-level
 `"include": ["src"]`. `@vitejs/plugin-react` adds Fast Refresh in dev and is not part of the tested set.
 
+The finished look (below) also needs `bootstrap` (`^5.3`): `theme.css` builds on its CSS, so the app adds it and imports
+`bootstrap/dist/css/bootstrap.min.css` before `@regira/modules/theme.css`.
+
 ## The app
 
 1. Make the router, then `const regira = createRegira({ router, lang, auth })`, once, outside React.
@@ -143,8 +146,10 @@ drops the class (`$id`, `$title`, getters stop answering; `requireId` throws) an
 
 ## Fetching
 
-`useSearchView` / `useListView` fetch nothing on mount. Start the first fetch with `useRouteOverview` (search in the
-URL) or `useOnAuthenticated(() => view.searchHandler())` — not both, and not an extra `useEffect` beside them.
+`useSearchView` / `useListView` take `{ service, searchObject, defaultPageSize?, … }`, as `useOverviewCore` does:
+`searchObject` is required, `{}` for a view without a filter. They fetch nothing on mount. Start the first fetch with
+`useRouteOverview` (search in the URL) or `useOnAuthenticated(() => view.searchHandler())` — not both, and not an extra
+`useEffect` beside them.
 `useDetails` loads on mount and when `:id` moves on the same page, archived rows included, so an archived item opens
 and can be restored; not fetched yet is `!isLoaded`, not found `isLoaded && !item` (`isLoading` is a request in
 flight). A details answer, and a save's, already carry what the API's
@@ -180,6 +185,16 @@ item, or to show the same id from another store, remount the component with a `k
 its own entry, with a message that names it. One preloader per app; each `preload`
 replaces the previous batch. Plain functions — call them from `regira.onAuthenticated`, an effect or a loader, never
 in a render. `createRegira` has no `preload` option and `regira.ready` does not wait for it.
+
+**The keys are class names.** The examples register a service under `Product.name`, `preload` looks a type's service up
+by its `name`, and the pool files each row under its `constructor.name`; a store's `type` must be that same runtime
+name, or `usePooledEntity` reads another map than the one the rows land in. So keep `Product.name`, not a string such as
+`"Product"`, which differs from it once the build minifies the class. A production build names classes per chunk, so
+they are unique within one chunk only: import every entity class from the module that registers the services, which
+the entry imports, and they all land in the entry chunk; a lazily loaded route may then import them. An entity class
+that only a lazy chunk imports can get the same minified name as another one, and share its IoC key and pool map:
+import it eagerly, or keep the names (`build: { rolldownOptions: { output: { keepNames: true } } }` in
+`vite.config.ts`).
 
 ## A headless autocomplete
 
@@ -221,8 +236,10 @@ exactly as a Vue app does. A React app imports `theme.css` alone: `@regira/modul
 components, and `theme.css` carries the structural rules it builds on. It styles markup by class, not by component, so the app's own components get the look by
 carrying the contract — `input-group rg-field` with `rg-field__actions` for a selector, `rg-field rg-field--multi
 rg-anchor` with `rg-chip` children for several values, `rg-surface` around an `entity-list` with `entity-list__header`
-and `entity-list__row` rows, `autocomplete-items` / `autocomplete-item` / `rg-autocomplete__footer` for the suggestion
-panel, and `rg-modal` > `modal d-block` > `modal-dialog` > `modal-content`, holding `modal-header rg-modal__header`,
+and `entity-list__row` rows, `autocomplete-items` on the suggestion panel, `list-group` on its listbox and `autocomplete-item list-group-item
+list-group-item-action` on each option (the highlighted one by `aria-selected`), `rg-autocomplete__footer` for its
+footer, and `rg-modal` > `modal d-block` > `modal-dialog` > `modal-content`, with a `modal-backdrop show` before
+`.modal` to dim the page, holding `modal-header rg-modal__header`,
 `modal-body rg-modal__body` and `modal-footer rg-modal__footer`, for a dialog. The tokens and classes are in the [ui customize guide](../../vue/ui/ai/ui.customize.md)
 (`get_package(id: "regira_modules.vue.ui", section: "ui.customize")`); do not invent
 component-scoped CSS that duplicates them.
@@ -232,4 +249,9 @@ component-scoped CSS that duplicates them.
 The UI kit — the modal dialog (`useModalForm` holds its logic; the app renders the dialog), the paging components
 (`usePaging` holds their logic; the app renders the buttons), the `Autocomplete` component (`useAutocomplete` holds
 its logic; the app renders it), tabs, the screen plugin's `$screen` —
-the tree, lean views, the scaffold and the skins. Say so rather than inventing a React equivalent.
+the tree, lean views, the scaffold and the skins, and the `entity-attachments` slice (its list, `FileManager`,
+`FileDropZone`, and the `insertWithAttachments` / `updateWithAttachments` helpers). Say so rather than inventing a React
+equivalent. For files, the recipe _Files in the creating request_
+(`get_package(id: "regira_modules.vue.entities", section: "entities.patterns")`) is framework-free: an
+`EntityServiceBase` override that sends staged files inside the owner's save, with `blobToBase64` from
+`@regira/modules/utilities/file-utility`; give its rows a type of the app's own.

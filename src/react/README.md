@@ -18,7 +18,8 @@ The library is tested against React and React DOM 19.3, React Router 8.5, axios 
 Vite 8.3, type-checked with `strict` on, `skipLibCheck` off and `moduleResolution: "bundler"`, which reads the package's
 `exports` subpaths. An app builds on Vite's defaults; JSX needs `"jsx": "react-jsx"`; `@vitejs/plugin-react` adds
 Fast Refresh. An app that calls its own API in dev adds a `vite.config.ts` with an `/api` proxy, kept out of the
-type-check with `"include": ["src"]` in `tsconfig.json`.
+type-check with `"include": ["src"]` in `tsconfig.json`. The finished look also needs `bootstrap` 5.3, whose CSS
+`theme.css` builds on.
 
 ## Setting up an app
 
@@ -164,11 +165,11 @@ function ProductOverview() {
 }
 ```
 
-`useSearchView` and `useListView` fetch nothing on mount: `useRouteOverview` does, or the view's own
-`useOnAuthenticated(() => view.searchHandler())`. Under StrictMode a view that fetches in its own `useEffect` fetches
-twice in development; the newest search wins, so the rows are right. `useRouteOverview`, `useDetails` and
-`useOnAuthenticated` fetch once. A component an `<Activity>` hides and shows again runs its `useOnAuthenticated`
-handler on showing for a token that arrived while it was hidden.
+`searchObject` is required, `{}` for a view without a filter. `useSearchView` and `useListView` fetch nothing on mount:
+`useRouteOverview` does, or the view's own `useOnAuthenticated(() => view.searchHandler())`. Under StrictMode a view
+that fetches in its own `useEffect` fetches twice in development; the newest search wins, so the rows are right.
+`useRouteOverview`, `useDetails` and `useOnAuthenticated` fetch once. A component an `<Activity>` hides and shows again
+runs its `useOnAuthenticated` handler on showing for a token that arrived while it was hidden.
 
 ### A filter
 
@@ -285,11 +286,13 @@ function ProductList({ rows, reload }: { rows: Array<Product>; reload(): void })
         // the row goes to `open` itself: a `value` set in this same handler would only arrive on the next render
         rows.map((row) => h("button", { key: row.id, onClick: () => void modal.open(row) }, row.$title)),
         h("button", { onClick: () => void modal.open() }, "New"),
-        // theme.css styles a dialog by the modal contract: rg-modal > modal d-block > modal-dialog > modal-content
+        // theme.css styles a dialog by the modal contract: rg-modal > modal d-block > modal-dialog > modal-content,
+        // with Bootstrap's modal-backdrop before .modal to dim the page
         modal.isOpen &&
             h(
                 "div",
                 { className: "rg-modal" },
+                h("div", { className: "modal-backdrop show" }),
                 h(
                     "div",
                     { className: "modal d-block", role: "dialog", "aria-modal": true },
@@ -346,6 +349,13 @@ pooled yet is added after the render, so a render never writes the pool. Only a 
 pooled: a new one stays with the component, which keeps the first one it was given while the id stays the same, and
 `update` edits it and re-renders that component alone; to start over on another new item, or to show the same id
 from another store, remount the component with a `key`.
+
+The pool files a row under its class's runtime name (`constructor.name`), so the store's `type` is `Product.name`, not
+a string such as `"Product"`, which a production build's minified class name no longer matches. The build names
+classes per chunk: import every entity class from the module that registers the services, which the entry imports,
+so they share the entry chunk and their names stay unique. An entity class that only a lazily loaded chunk imports can
+get the same name as another one, and share its IoC key and pool map; import it eagerly, or keep the names
+(`build: { rolldownOptions: { output: { keepNames: true } } }` in `vite.config.ts`).
 
 ### Preloading
 
@@ -483,10 +493,11 @@ function BrandPicker({ brand, onBrand }: { brand?: Brand; onBrand(brand?: Brand)
                             panel.current = el
                         },
                         style: ac.resultStyle,
+                        className: "autocomplete-items",
                     },
                     h(
                         "div",
-                        { role: "listbox", id: ac.listboxId, "aria-busy": ac.isLoading },
+                        { role: "listbox", id: ac.listboxId, "aria-busy": ac.isLoading, className: "list-group" },
                         (ac.items ?? []).map((item, i) =>
                             h(
                                 "div",
@@ -495,6 +506,7 @@ function BrandPicker({ brand, onBrand }: { brand?: Brand; onBrand(brand?: Brand)
                                     id: ac.optionId(i),
                                     role: "option",
                                     "aria-selected": i == ac.selectedIndex,
+                                    className: "autocomplete-item list-group-item list-group-item-action",
                                     onClick: () => ac.handleSelect(item, i),
                                 },
                                 ac.displayItemFormatter(item)
@@ -569,18 +581,22 @@ writes and they get the look. The ones that matter most:
 </div>
 ```
 
-The suggestion panel `useAutocomplete` places is `.autocomplete-items`, its rows `.autocomplete-item` with
-`aria-selected` on the highlighted one, and `.rg-autocomplete__footer` a row under them. A dialog is `.rg-modal` around
-`.modal.d-block` > `.modal-dialog` > `.modal-content`, which holds `.modal-header.rg-modal__header`,
+The suggestion panel `useAutocomplete` places is `.autocomplete-items`, its listbox `.list-group`, its rows
+`.autocomplete-item.list-group-item.list-group-item-action` with `aria-selected` on the highlighted one, and
+`.rg-autocomplete__footer` a row under them. A dialog is `.rg-modal` around a `.modal-backdrop.show`, which dims the
+page, and `.modal.d-block` > `.modal-dialog` > `.modal-content`, which holds `.modal-header.rg-modal__header`,
 `.modal-body.rg-modal__body` and `.modal-footer.rg-modal__footer`. The full list of tokens and
 classes is in the [UI customize guide](../vue/ui/ai/ui.customize.md).
 
 ## What only the Vue modules have
 
 The UI kit (the components, the modal dialog, the paging components, the `Autocomplete` component, tabs), the screen
-plugin's `$screen`, the tree, the lean views, the scaffold and the ejectable skins are Vue-only; `useModalForm`,
-`usePaging` and `useAutocomplete` hold the logic of the modal, the paging and the autocomplete, and the app renders
-them.
+plugin's `$screen`, the tree, the lean views, the scaffold, the ejectable skins and the `entity-attachments` slice
+(its list, `FileManager`, `FileDropZone` and the upload helpers) are Vue-only; `useModalForm`, `usePaging` and
+`useAutocomplete` hold the logic of the modal, the paging and the autocomplete, and the app renders them. For files,
+the Vue entities guide's recipe _Files in the creating request_ (`entities.patterns`) is framework-free: an
+`EntityServiceBase` override that sends staged files inside the owner's save, with `blobToBase64` from
+`@regira/modules/utilities/file-utility`; its rows take a type of the app's own.
 
 The other way round, `regira.ready` and `useAuth().ready` are React's own. They mark the end of `regira.start()`, the
 React app's setup step: the Vue auth plugin checks the stored token while it installs, and a Vue app's own readiness is

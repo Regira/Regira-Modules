@@ -141,6 +141,7 @@ heading, consolidated into upgrade notes, new, fixes and guides ([AGENTS.md](AGE
   - `getFile` returns the Blob, and `saveAs` downloads it.
   - The declaration comments cover `defaultPageSize`, `list`'s page size clamp, `SaveResult`, `FeedbackView.error` and `getFile`.
   - `toFeedbackError` starts each segment of the server's field keys lower-case, under *Errors of a failed request*.
+  - `IConfig.defaultPageSize` is required, with `DEFAULT_PAGESIZE` (10) as the usual value, in its declaration comment and the entities and React guides.
 - **react:**
   - The examples pass `clientApp`, which is optional, to `createRegira`.
   - A new example edits owned rows with `useListItemInput`.
@@ -149,9 +150,13 @@ heading, consolidated into upgrade notes, new, fixes and guides ([AGENTS.md](AGE
   - A details answer carries every registered include.
   - An anonymous visitor on a protected page only sets `authRequired`.
   - Some core symbols are imported from `@regira/modules/react`.
-  - *The finished look* lists the dialog markup `theme.css` styles.
+  - *The finished look* lists the dialog markup `theme.css` styles, the `modal-backdrop` that dims the page, and the classes of the suggestion panel, its listbox and its options; the modal and combobox examples carry them.
+  - The finished look needs `bootstrap` 5.3 beside the tested set.
   - `FeedbackView` names the `FeedbackStatus` values, and says `error` is a message or a field map.
   - `useDetails` loads archived rows too.
+  - The overview hooks' signatures show the core inputs they take: `searchObject` is required, `{}` for none.
+  - *Pool* keys stores and services on `Product.name`, which the pool's own keys match, and keeps the names unique in a production build: entity classes in the entry chunk, or `keepNames`.
+  - *What does not exist in React* names the `entity-attachments` slice and points to the framework-free *Files in the creating request* recipe.
 
 ## 6.6.3 — 2026-11-18
 

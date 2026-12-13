@@ -13,6 +13,8 @@ import { createRegira, RegiraProvider, entityRoutes } from "@regira/modules/reac
 import { initAxios, defaultServiceProvider, LocalStorageTokenManager } from "@regira/modules/core"
 
 const axios = initAxios({ api: "/api/" })
+// every service registered here, in a module the entry imports: the entity classes share the entry chunk, so their
+// minified names stay unique (react.instructions → Pool)
 defaultServiceProvider.add(Product.name, () => new ProductService(axios, productConfig))
 
 const router = createBrowserRouter([
@@ -223,11 +225,13 @@ function ProductList({ rows, reload }: { rows: Array<Product>; reload(): void })
         // the row goes to `open` itself: a `value` set in this same handler would only arrive on the next render
         rows.map((row) => h("button", { key: row.id, onClick: () => void modal.open(row) }, row.$title)),
         h("button", { onClick: () => void modal.open() }, "New"),
-        // theme.css styles a dialog by the modal contract: rg-modal > modal d-block > modal-dialog > modal-content
+        // theme.css styles a dialog by the modal contract: rg-modal > modal d-block > modal-dialog > modal-content,
+        // with Bootstrap's modal-backdrop before .modal to dim the page
         modal.isOpen &&
             h(
                 "div",
                 { className: "rg-modal" },
+                h("div", { className: "modal-backdrop show" }),
                 h(
                     "div",
                     { className: "modal d-block", role: "dialog", "aria-modal": true },
@@ -317,10 +321,11 @@ function BrandPicker({ brand, onBrand }: { brand?: Brand; onBrand(brand?: Brand)
                             panel.current = el
                         },
                         style: ac.resultStyle,
+                        className: "autocomplete-items",
                     },
                     h(
                         "div",
-                        { role: "listbox", id: ac.listboxId, "aria-busy": ac.isLoading },
+                        { role: "listbox", id: ac.listboxId, "aria-busy": ac.isLoading, className: "list-group" },
                         (ac.items ?? []).map((item, i) =>
                             h(
                                 "div",
@@ -329,6 +334,7 @@ function BrandPicker({ brand, onBrand }: { brand?: Brand; onBrand(brand?: Brand)
                                     id: ac.optionId(i),
                                     role: "option",
                                     "aria-selected": i == ac.selectedIndex,
+                                    className: "autocomplete-item list-group-item list-group-item-action",
                                     onClick: () => ac.handleSelect(item, i),
                                 },
                                 ac.displayItemFormatter(item)

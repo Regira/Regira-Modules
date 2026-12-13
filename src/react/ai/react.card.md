@@ -26,8 +26,9 @@
   answers `400` when a token for that audience would not validate (only an `Audiences` list, or an `Audience` the
   list leaves out).
 - **Hooks hand back snapshots:** plain values for this render plus stable actions. Overviews: `useSearchView` /
-  `useListView` fetch nothing on mount; start the first fetch with `useRouteOverview` (search in the URL) **or**
-  `useOnAuthenticated(() => view.searchHandler())`, not both and no extra `useEffect`. `usePaging` gives the page
+  `useListView` take a required `searchObject` (`{}` for none) and fetch nothing on mount; start the first fetch
+  with `useRouteOverview` (search in the URL) **or** `useOnAuthenticated(() => view.searchHandler())`, not both and
+  no extra `useEffect`. `usePaging` gives the page
   numbers and hrefs; the app renders them.
 - **Details and forms:** `useDetails` loads on mount; its answer, and a save's, already carry every include the API's
   Details registers, so it needs no `includes`. `useForm` saves; its `onSave` gets a `SaveResult` (exported from
@@ -35,7 +36,8 @@
 - **Owned rows:** a removed row is marked `_deleted: true`, never spliced out (`useListItemInput` toggles it). The
   service leaves those rows out of what `insert` and `update` send, at every depth, so a service needs no
   `prepareItem` filter of its own.
-- **Paging size:** `IConfig.defaultPageSize` sets rows per page (10 when unset); `0` means every row, on one page.
+- **Paging size:** `IConfig.defaultPageSize` sets rows per page and is required (`DEFAULT_PAGESIZE`, 10, is the usual
+  value); `0` means every row, on one page.
 - **No UI kit:** there is no component, modal dialog or `Autocomplete` component in React; `useAutocomplete` holds a
   combobox's logic. For the finished look import `@regira/modules/theme.css` after Bootstrap's CSS and before the
   app's own styles, and give the app's markup its `rg-*` classes.

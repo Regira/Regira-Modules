@@ -244,6 +244,40 @@ export declare function entityRoutes(
 
 ## Overviews
 
+The hooks take the core controllers' inputs (from `@regira/modules/core`), less `box` and `feedback`, which the hook
+fills. `searchObject` is required: `{}` for a view without a filter.
+
+```ts
+/** (from the core) */
+export type OverviewCoreInput<T extends IEntity, SO extends ISearchObject = ISearchObject, F extends FeedbackSink = FeedbackState> = {
+    box: BoxFactory
+    service: IEntityService<T>
+    /** the initial search object; the controller keeps it in the `searchObject` box, which the view writes */
+    searchObject: SO
+    defaultPageSize?: number
+    /** where the controller reports; a feedback of its own when left out */
+    feedback?: F
+    /** whether the view is still there; once it is not, a late answer leaves the spinner and `feedback` alone. Always, when left out */
+    active?(): boolean
+}
+/** (from the core) */
+export type ListViewInput<T extends IEntity, SO extends ISearchObject = ISearchObject, F extends FeedbackSink = FeedbackState> = OverviewCoreInput<
+    T,
+    SO,
+    F
+> & {
+    debounceDelay?: number
+}
+/** (from the core) */
+export type SearchViewInput<T extends IEntity, SO extends ISearchObject = ISearchObject, F extends FeedbackSink = FeedbackState> = ListViewInput<
+    T,
+    SO,
+    F
+> & {
+    append?: boolean
+}
+```
+
 ```ts
 type Input<I> = Omit<I, "box" | "feedback">
 export type OverviewCoreIn<T extends IEntity, SO extends ISearchObject = ISearchObject, F extends FeedbackSink = FeedbackView> = Input<

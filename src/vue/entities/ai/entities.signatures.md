@@ -237,7 +237,7 @@ export interface IConfig extends Record<string, any> {
     detailsTitle?: string
     description?: string
     icon?: string
-    defaultPageSize: number // rows per page for the service and the overviews; unset → DEFAULT_PAGESIZE (10), 0 → every row (capped by the API's MaxPageSize)
+    defaultPageSize: number // rows per page for the service and the overviews; required, DEFAULT_PAGESIZE (10) is the usual value; 0 → every row (capped by the API's MaxPageSize)
     api: string // base path; every *Url below except searchUrl defaults to `api` when omitted, resolved into an object of the service's own that inherits from this one (this object is left as written)
     detailsUrl?: string
     listUrl?: string

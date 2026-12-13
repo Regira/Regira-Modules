@@ -34,7 +34,8 @@ const config: IConfig = {
 answers `false` the overview drops its "New" button and passes `readonly` to its rows, and the details page passes
 it to the form; absent, everyone may. It hides buttons only — the API still authorizes every write.
 
-`defaultPageSize` seeds the service's and each overview's page size; unset, it is 10. `0` asks for **every row,
+`defaultPageSize` is required and seeds the service's and each overview's page size; `DEFAULT_PAGESIZE` (10) is the
+usual value. `0` asks for **every row,
 capped by the server's `MaxPageSize`** (100 under `UseDefaults()`), on one page: a pager-less "show all" overview
 sets `defaultPageSize: 0`, as `pageSize: 0` does for a single `service.list`/`search`. For datasets larger than
 `MaxPageSize`, use the `Autocomplete` selector (server-side search) rather than a truncated page.
