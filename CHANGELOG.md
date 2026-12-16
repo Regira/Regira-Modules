@@ -5,7 +5,7 @@ bullet under **Unreleased** in the same change, and leaves `version` in `package
 the last published release. On release, the Unreleased block becomes a `## x.y.z — YYYY-MM-DD`
 heading, consolidated into upgrade notes, new, fixes and guides ([AGENTS.md](AGENTS.md) §8).
 
-## 6.7.0 — 2026-12-11
+## 6.7.0 — 2026-12-16
 
 ### ⚠️ Upgrade notes
 
