@@ -72,6 +72,7 @@ const entries = Object.fromEntries(
 // the entries an app without Vue can load; one that starts reaching Vue breaks that app
 const VUE_FREE = [
     "./core",
+    "./react",
     "./events",
     "./extensions",
     "./extensions/date-extensions",
@@ -164,6 +165,21 @@ test("a relative .vue import counts as reaching Vue", () => {
     expect(["./Pending.vue", "../ui/Feedback.vue", "./errors", "vue-router/auto"].map(reachedBy)).toEqual(["vue", "vue", undefined, "vue-router"])
 })
 
+// every file under src/react: it wraps the core, and Vue is no part of it
+test("src/react imports no Vue", () => {
+    const sources = readdirSync(resolve(root, "src/react"), { recursive: true, withFileTypes: true })
+        .filter((entry) => entry.isFile() && /\.tsx?$/.test(entry.name))
+        .map((entry) => relative(resolve(root, "src/react"), resolve(entry.parentPath, entry.name)))
+    const reached = sources.flatMap((file) =>
+        sourceSpecifiers(readFileSync(resolve(root, "src/react", file), "utf8"), file)
+            .map(reachedBy)
+            .filter((name) => name != null && isFramework(name, VUE))
+            .map((name) => `${file}: ${name}`)
+    )
+    expect(sources.length).toBeGreaterThan(0)
+    expect(reached).toEqual([])
+})
+
 // every file under src/core, exported or not: the Vue layer imports the core's controllers directly, so the trace of
 // the built entries below never reaches the ones `./core` does not export
 test("src/core imports no framework, its unexported files included", () => {
@@ -187,6 +203,10 @@ describe.runIf(existsSync(dist))("package boundaries", () => {
 
     test.runIf("./core" in entries)("./core declares nothing from a framework", () => {
         expect(reach(entries["./core"].dts, true).filter((name) => isFramework(name, VUE) || isFramework(name, REACT))).toEqual([])
+    })
+
+    test.runIf("./react" in entries)("./react declares nothing from Vue", () => {
+        expect(reach(entries["./react"].dts, true).filter((name) => isFramework(name, VUE))).toEqual([])
     })
 
     test.each(Object.keys(entries))("%s loads no React", (subpath) => {

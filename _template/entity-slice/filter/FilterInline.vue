@@ -1,20 +1,38 @@
 <template>
-    <div class="row">
-        <div class="col-auto">
-            <div class="input-group">
-                <IconButton icon="clear" class="btn-outline-secondary" :aria-label="$t('clear')" @click="handleReset" />
-                <input v-model.lazy.trim="searchObject.q" class="form-control" :placeholder="$t('keywords')" @change="handleUpdate" />
-                <IconButton icon="search" class="btn-outline-primary d-none d-sm-block" :aria-label="$t('search')" @click="handleUpdate" />
+    <!-- One field: the keywords, then its actions inside the same border (.rg-field, see @regira/modules/theme.css) -->
+    <div class="rg-filter-inline">
+        <div class="input-group rg-field">
+            <input
+                v-model.lazy.trim="searchObject.q"
+                type="search"
+                class="form-control"
+                :placeholder="$t('keywords')"
+                :aria-label="$t('keywords')"
+                @change="handleUpdate"
+            />
+            <span class="rg-field__actions">
                 <IconButton
-                    v-if="showToggleAdv"
-                    icon="filter"
-                    :aria-label="$t('filter')"
-                    :class="filterIsActive ? 'btn-info' : 'btn-outline-info'"
-                    @click="handleToggle"
+                    v-show="searchObject.q || filterIsActive"
+                    icon="clear"
+                    class="btn-outline-secondary"
+                    :aria-label="$t('clear')"
+                    @click="handleReset"
                 />
-            </div>
-            <small v-if="filterIsActive" class="d-none d-sm-inline italic-muted">{{ $t("filtersAreApplied") }}</small>
+                <IconButton icon="search" class="btn-outline-primary rg-field__action--accent" :aria-label="$t('search')" @click="handleUpdate" />
+                <template v-if="showToggleAdv">
+                    <span class="rg-field__divider" aria-hidden="true"></span>
+                    <!-- .active while filters apply: a toggle that is on -->
+                    <IconButton
+                        icon="filter"
+                        :aria-label="$t('filter')"
+                        :aria-pressed="filterIsActive"
+                        :class="filterIsActive ? 'btn-info active' : 'btn-outline-info'"
+                        @click="handleToggle"
+                    />
+                </template>
+            </span>
         </div>
+        <small v-if="filterIsActive" class="d-none d-sm-inline italic-muted">{{ $t("filtersAreApplied") }}</small>
     </div>
 </template>
 

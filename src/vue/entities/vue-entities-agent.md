@@ -28,8 +28,8 @@ endpoints, typing the client from OpenAPI), `entities.template.md` (a **blank sl
 
 - a placeholder skeleton per `(c)` file to fill in), `entities.examples.md` (worked slices, simplest first
   — a **simple** `UnitType` then a **standard** `Product`),
-  `entities.advanced.example.md` (a complex slice — `Vehicle`: attachments, many-to-many, owned child
-  collection), and `entities.blueprints.md` (domain blueprints — labels editor, tenant switcher, family
+  `entities.advanced.example.md` (a complex slice — `Vehicle`: attachments, many-to-many, related
+  list), and `entities.blueprints.md` (domain blueprints — labels editor, tenant switcher, family
   tree view, polymorphic TPH entity).
 
 ## Your responsibilities
@@ -44,7 +44,7 @@ You produce a complete entity slice under `src/entities/<name>/`:
 - views — `overview/Overview.vue` (`useSearchView`/`useListView` + `useRouteOverview`) + `overview/List.vue` + `overview/ListItem.vue`; `filter/Filter.vue` (`useFilter` shell) + `filter/FilterInline.vue` + `filter/FilterAdv.vue`; `details/Details.vue` (`useDetails`) + `details/Form.vue` (`useForm`) + `details/FormModalButton.vue`
 - `selecting/` — the relation-picker set (`Selector.vue` et al., copied verbatim) plus `selecting/SelectorList.vue`, the one customized selecting file (see entities.patterns.md)
 - `setup.ts` — `createRoutes()` + `addServices()` + `addIcons()` + the default install plugin
-- register the plugin in `src/entities/index.ts`
+- register the plugin in `src/entities/index.ts` (`scaffold.mjs <Entity>` does it for a slice it generates, and prints the step when it cannot)
 
 Keep the folder set identical for every entity: `config/ data/ details/ filter/ overview/ selecting/`
 

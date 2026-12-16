@@ -1,0 +1,149 @@
+// The modal (DefaultModal's .rg-modal markup) and a form inside one.
+
+.rg-modal {
+    .modal {
+        --bs-modal-padding: var(--rg-modal-padding);
+        --bs-modal-border-width: 0;
+        --bs-modal-border-radius: calc(var(--rg-surface-radius) + 0.125rem);
+        --bs-modal-inner-border-radius: calc(var(--rg-surface-radius) + 0.125rem);
+        --bs-modal-header-border-color: var(--rg-surface-border);
+        --bs-modal-footer-border-color: var(--rg-surface-border);
+        --bs-modal-title-line-height: 1.4;
+    }
+    .modal-content {
+        box-shadow: var(--rg-overlay-shadow);
+    }
+    .rg-modal__header {
+        padding: 1rem var(--rg-modal-padding);
+    }
+    // the normal modal's tinted header becomes a plain one; success, warning and danger keep their colour
+    .rg-modal__header.rg-accent-bg {
+        background-color: var(--bs-body-bg);
+    }
+    .modal-title {
+        font-size: 1.125rem;
+        font-weight: 600;
+    }
+    .rg-modal__footer {
+        gap: 0.5rem;
+        padding: 0.75rem var(--rg-modal-padding);
+    }
+    .rg-modal__close:not(.btn-danger) {
+        --bs-btn-color: var(--rg-muted);
+        --bs-btn-bg: transparent;
+        --bs-btn-border-color: transparent;
+        --bs-btn-hover-color: var(--bs-body-color);
+        --bs-btn-hover-bg: var(--bs-tertiary-bg);
+        --bs-btn-hover-border-color: transparent;
+        --bs-btn-active-color: var(--bs-body-color);
+        --bs-btn-active-bg: var(--bs-secondary-bg);
+        --bs-btn-active-border-color: transparent;
+    }
+    .rg-modal__submit:not(.btn-danger) {
+        --bs-btn-color: #fff;
+        --bs-btn-bg: var(--rg-accent);
+        --bs-btn-border-color: var(--rg-accent);
+        --bs-btn-hover-color: #fff;
+        --bs-btn-hover-bg: color-mix(in srgb, var(--rg-accent) 85%, #000);
+        --bs-btn-hover-border-color: color-mix(in srgb, var(--rg-accent) 85%, #000);
+        --bs-btn-active-color: #fff;
+        --bs-btn-active-bg: color-mix(in srgb, var(--rg-accent) 75%, #000);
+        --bs-btn-active-border-color: color-mix(in srgb, var(--rg-accent) 75%, #000);
+        --bs-btn-focus-box-shadow: 0 0 0 0.2rem var(--rg-focus-ring);
+    }
+
+    // a phone: the modal is the screen; the body scrolls and the footer stays at the bottom
+    @media (max-width: 575.98px) {
+        .modal-dialog {
+            width: 100%;
+            max-width: none;
+            height: 100%;
+            margin: 0;
+        }
+        .modal-content {
+            min-height: 100% !important; // DefaultModal's inline min-height for `fullWidth`
+            border-radius: 0;
+        }
+    }
+    // a tablet: `lg` and `xl` would be Bootstrap's 500px until the `lg` breakpoint
+    @media (min-width: 576px) and (max-width: 991.98px) {
+        .modal-lg,
+        .modal-xl {
+            --bs-modal-width: calc(100vw - 3rem);
+        }
+    }
+}
+
+// a heading with an avatar and a muted line under the title
+.rg-modal__heading {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+
+    > * {
+        min-width: 0;
+    }
+    .modal-title {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+.rg-modal__subtitle {
+    font-size: 0.8125rem;
+    color: var(--rg-muted);
+}
+// what a selector modal will hand back, beside its buttons
+.rg-modal__selection {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    margin-right: auto;
+
+    // the buttons keep their room: the selection's chip shortens its title first
+    > .rg-chip {
+        min-width: 0;
+    }
+}
+.rg-modal__selection-label {
+    font-size: 0.875rem;
+    color: var(--rg-muted);
+
+    @media (max-width: 575.98px) {
+        display: none;
+    }
+}
+
+// a form in a modal: its toolbar becomes the footer, after the fields, across the dialog's full width. It sticks to
+// the bottom while a long form scrolls, and a short form pushes it down to the dialog's foot (a phone's screen edge).
+.rg-modal__body:has(> .rg-form--popup) {
+    display: flex;
+    flex-direction: column;
+}
+.rg-form--popup {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+
+    // the room between the fields and the footer: at least 1rem, and whatever the dialog has left
+    &::after {
+        content: "";
+        flex: 1 0 1rem;
+        order: 1;
+    }
+    > .form-toolbar {
+        position: sticky;
+        top: auto;
+        bottom: calc(var(--bs-modal-padding) * -1);
+        z-index: 3;
+        order: 2;
+        margin-inline: calc(var(--bs-modal-padding) * -1);
+        margin-bottom: calc(var(--bs-modal-padding) * -1);
+        padding: 0.75rem calc(var(--bs-modal-padding) - var(--bs-gutter-x, 1.5rem) * 0.5);
+        background-color: var(--bs-body-bg);
+        border-top: var(--bs-border-width) solid var(--rg-surface-border);
+    }
+}

@@ -17,7 +17,7 @@
         <div class="entity-paging d-flex align-items-center gap-2">
             <slot name="paging" :page="page" :page-count="pageCount" :count="count" :set-page="setPage">
                 <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="page <= 1" @click="setPage(page - 1)">Previous</button>
-                <span class="text-muted small">Page {{ page }} / {{ pageCount }} · {{ count }}</span>
+                <span class="text-body-secondary small">Page {{ page }} / {{ pageCount }} · {{ count }}</span>
                 <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="page >= pageCount" @click="setPage(page + 1)">Next</button>
             </slot>
         </div>

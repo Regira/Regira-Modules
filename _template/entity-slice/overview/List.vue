@@ -1,13 +1,14 @@
 <template>
     <div class="entity-list">
-        <div class="row fw-bold border-bottom pb-2">
+        <div class="row entity-list__header">
             <div class="col-auto">
                 <!-- header spacer: carries the SAME classes as ListItem.vue's edit affordance, so the columns
                      line up — a `.btn`'s transparent 1px border and line-height are part of that width, and
                      dropping them misaligns the header by ~2px. Inert markup on purpose (`.disabled` = no
-                     pointer events) — a disabled FormModalButton here would mount a useModal + a <Teleport> per list. -->
-                <span v-if="config.isComplex" class="btn btn-link p-1 disabled"><Icon name="edit" /></span>
-                <button v-else type="button" class="btn btn-default" disabled aria-hidden="true"><Icon :name="config.key" /></button>
+                     pointer events) — a disabled FormModalButton here would mount a useModal + a <Teleport> per list.
+                     `invisible` keeps the box and hides the icon: a header cell names a column, and this one has none. -->
+                <span v-if="config.isComplex" class="btn btn-link p-1 disabled invisible"><Icon name="edit" /></span>
+                <span v-else class="btn btn-link disabled invisible" aria-hidden="true"><Icon :name="config.key" /></span>
             </div>
             <div class="col">{{ $t("name") }}</div>
             <!-- TODO: the 1–3 most important OTHER fields, in this reveal order (`scaffold.mjs --rel <Related>`
@@ -25,7 +26,7 @@
                      header cell the same width as the row's, so the trailing edges line up. `disabled`
                      on a span is inert without being focusable. Gated on the same `readonly` as the row's
                      button: kept while the rows have none, it widens this cell and the columns part. -->
-                <span v-if="!readonly" class="btn disabled text-muted" style="border-color: transparent"><Icon name="delete" /></span>
+                <span v-if="!readonly" class="btn disabled invisible" aria-hidden="true"><Icon name="delete" /></span>
             </div>
         </div>
         <ListItem

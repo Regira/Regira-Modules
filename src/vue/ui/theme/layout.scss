@@ -23,6 +23,81 @@
 .entity-list--scroll-x {
     overflow-x: auto;
 }
+// The list's header and rows. Classes rather than Bootstrap utilities, because a utility is `!important` and would pin the
+// look: these rules are the plain default, and @regira/modules/theme.css (or the app's theme) restyles them.
+.entity-list__header {
+    font-weight: 700;
+    border-bottom: var(--bs-border-width, 1px) solid var(--bs-border-color, #dee2e6);
+    padding-bottom: 0.5rem;
+}
+.entity-list__row {
+    border-bottom: var(--bs-border-width, 1px) solid var(--bs-border-color, #dee2e6);
+    padding-block: 0.5rem;
+}
+// An overview's title. The plain default keeps the spacing a bare `<h1 class="my-4">` had.
+.rg-page-header {
+    margin-block: 1.5rem;
+}
+
+// A selected value in a multi-value control (InputSelectorInline, the scaffold's InputSelector `multiple`): its edit
+// button, its title and its remove button on one line. The plain default; theme.css turns it into a pill.
+.rg-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    max-width: 100%;
+    padding: 0.125rem 0.25rem;
+    white-space: nowrap;
+    border: var(--bs-border-width, 1px) solid var(--bs-border-color, #dee2e6);
+    border-radius: var(--bs-border-radius-sm, 0.25rem);
+}
+// several values in one field (the scaffold's InputSelector `multiple`, InputSelectorInline): the chips, then the
+// control that adds the next one, wrapping onto a new line when they run out of room
+.rg-field--multi {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+
+    > .rg-field {
+        flex: 1 1 10rem;
+        width: auto;
+        min-width: 8rem;
+    }
+}
+// a suggestion with an icon or avatar before its text (the scaffold's Autocomplete)
+.rg-option {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+}
+.rg-chip__title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+// A field's icon buttons, kept on one line beside the input (`.rg-field`, see theme.css for the whole contract)
+.rg-field__actions {
+    display: flex;
+    align-items: center;
+}
+// …and joined like the input-group buttons they are in the plain default: square inner corners, shared borders.
+// `:where()` keeps these as weak as theme.css's `.rg-field__actions > .btn`, which loads later and wins.
+:where(.input-group) > .rg-field__actions {
+    align-self: stretch;
+
+    > .btn {
+        border-radius: 0;
+    }
+    > :where(.btn + .btn, .rg-field__divider + .btn) {
+        margin-left: calc(-1 * var(--bs-border-width, 1px));
+    }
+    &:where(:last-child) > .btn:where(:last-child) {
+        border-start-end-radius: var(--bs-border-radius, 0.375rem);
+        border-end-end-radius: var(--bs-border-radius, 0.375rem);
+    }
+}
 
 // NullableLabel's "no label set" fallback, and the app-wide convention for inherited/placeholder text.
 // Without a rule the fallback is indistinguishable from a real label, so every app writes exactly this.

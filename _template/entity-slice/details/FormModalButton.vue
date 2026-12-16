@@ -1,7 +1,8 @@
 <template>
+    <!-- a bare .btn: the caller adds the variant (btn-primary for "New", btn-outline-secondary in an input-group) -->
     <button
         type="button"
-        class="btn btn-default"
+        class="form-modal-button btn"
         :aria-label="$slots.default ? undefined : modalTitle || $t(config.detailsTitle || '')"
         @click="open"
     >
@@ -20,6 +21,16 @@
                 @cancel="close"
                 @submit="close"
             >
+                <!-- the row's own title, with what it is underneath; a new row reads as the entity's name -->
+                <template #title="{ titleId }">
+                    <div class="rg-modal__heading">
+                        <span class="rg-avatar" aria-hidden="true"><Icon :name="config.key" /></span>
+                        <div>
+                            <h3 :id="titleId" class="modal-title">{{ modalTitle || $t(config.detailsTitle || "") }}</h3>
+                            <div v-if="modalTitle" class="rg-modal__subtitle">{{ $t(config.detailsTitle || "") }}</div>
+                        </div>
+                    </div>
+                </template>
                 <Form
                     v-model="item"
                     :initial-tab="initialTab"
@@ -35,7 +46,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, type Ref } from "vue"
+import { computed, unref, type Ref } from "vue"
 import { Icon, injectModal } from "@regira/modules/vue/ui"
 import { FormStates, useModal, type FormModalEmits, type SaveResult } from "@regira/modules/vue/entities"
 import config from "../config/config"
@@ -80,10 +91,14 @@ const modalTitle = computed(() => props.label || (modelRef.value != null && enti
 const { item, isOpen, close, open, handleSave, handleRemove, handleCancel } = useModal<Entity>({
     entityService,
     model: modelRef,
-    itemDefaults: props.itemDefaults,
+    // read when the modal opens, so defaults the caller sets just before (an InputSelector's typed text) are used
+    itemDefaults: computed(() => unref(props.itemDefaults) ?? {}),
     closeOnSave: props.closeOnSave,
     closeOnCancel: false,
     closeOnDelete: true,
     emit,
 })
+
+// open(): an InputSelector opens the form for the text typed in its search
+defineExpose({ open })
 </script>

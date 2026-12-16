@@ -25,3 +25,12 @@
         max-width: 90vw;
     }
 }
+
+// The header's and footer's height. Classes rather than `py-*` utilities, which are `!important`: theme.css and an app's
+// theme restyle these.
+.rg-modal__header {
+    padding-block: 0.5rem;
+}
+.rg-modal__footer {
+    padding-block: 0.25rem;
+}

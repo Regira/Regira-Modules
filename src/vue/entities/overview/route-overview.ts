@@ -1,11 +1,12 @@
 import { watch, onMounted, type Ref, type WatchStopHandle } from "vue"
 import { useRouter } from "vue-router"
-import { DEFAULT_PAGESIZE, type IPagingInfo, type ISearchObject } from "../../../core/entities/abstractions"
+import type { IPagingInfo, ISearchObject } from "../../../core/entities/abstractions"
 import { createRouteOverview, isNewQuery } from "../../../core/entities/overview/route-overview"
 
 export type RouteOverviewIn<SO extends ISearchObject = ISearchObject> = {
     pagingInfo: Ref<IPagingInfo>
     searchObject: Ref<SO>
+    /** the page size of a URL that names none; left out, the page size `pagingInfo` started with */
     defaultPageSize?: number
     handler(): Promise<void>
 }
@@ -15,7 +16,7 @@ export type RouteOverviewOut = {
     routeWatcher: WatchStopHandle
 }
 
-export function useRouteOverview({ pagingInfo, searchObject, defaultPageSize = DEFAULT_PAGESIZE, handler }: RouteOverviewIn): RouteOverviewOut {
+export function useRouteOverview({ pagingInfo, searchObject, defaultPageSize, handler }: RouteOverviewIn): RouteOverviewOut {
     const router = useRouter()
     const { updateOverviewRoute, routeSearchHandler, load } = createRouteOverview({
         pagingInfo,

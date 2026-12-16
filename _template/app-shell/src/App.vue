@@ -32,7 +32,7 @@ watch(showLogin, (gateOpen) => {
 
 <template>
     <div class="page">
-        <header class="container-fluid bg-light"><TheHeader /></header>
+        <header class="container-fluid bg-body-tertiary"><TheHeader /></header>
         <section class="container-fluid position-relative overflow-hidden">
             <Feedback :feedback="$feedback" :enable-error-popup="true" />
         </section>
@@ -46,7 +46,7 @@ watch(showLogin, (gateOpen) => {
                 <Main />
             </LoadingContainer>
         </main>
-        <footer class="container-fluid bg-light"><TheFooter /></footer>
+        <footer class="container-fluid bg-body-tertiary"><TheFooter /></footer>
 
         <!-- @auth:block-start -->
         <Teleport to="#loginModal">

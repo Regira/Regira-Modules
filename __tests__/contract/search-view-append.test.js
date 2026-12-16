@@ -7,7 +7,7 @@ import { heldService, pagedService } from "./services"
 
 const flush = () => new Promise((resolve) => setTimeout(resolve))
 
-runOn(["core", "vue"], "search view, append mode", (driver) => {
+runOn(["core", "vue", "react"], "search view, append mode", (driver) => {
     const view = (service, pageSize = 25) => driver.searchView({ service, searchObject: {}, defaultPageSize: pageSize, append: true })
     const ids = (v) => v.read("items").map((x) => x.$id)
 

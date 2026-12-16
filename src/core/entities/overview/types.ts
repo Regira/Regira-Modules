@@ -12,6 +12,8 @@ export type OverviewCoreInput<T extends IEntity, SO extends ISearchObject = ISea
     defaultPageSize?: number
     /** where the controller reports; a feedback of its own when left out */
     feedback?: F
+    /** whether the view is still there; once it is not, a late answer leaves the spinner and `feedback` alone. Always, when left out */
+    active?(): boolean
 }
 export type OverviewCore<T extends IEntity, SO extends ISearchObject = ISearchObject, F extends FeedbackSink = FeedbackState> = {
     searchObject: Box<SO>
@@ -22,9 +24,11 @@ export type OverviewCore<T extends IEntity, SO extends ISearchObject = ISearchOb
     isLoading: Box<boolean>
     feedback: F
 
+    /** saves on the server only (`undefined` when it failed): pass the result to `handleSave` to show it */
     applySave(item: T): Promise<SaveResult<T> | undefined>
-    /** `false` when the server refused the delete */
+    /** deletes on the server only, `false` when refused: `if (await applyRemove(item)) handleRemove(item)` */
     applyRemove(item: T): Promise<boolean>
+    /** puts a saved row in `items`: replaces it by `$id`, or appends a new one and raises `itemsCount` */
     handleSave({ saved, isNew }: SaveResult<T>): void
     handleRemove(item: T): void
     resetPage(): void
@@ -58,8 +62,13 @@ export type SearchView<T extends IEntity, SO extends ISearchObject = ISearchObje
     SO,
     F
 > & {
+    /**
+     * with `append`: without `resetPaging` it fetches every page on screen again, one request per page, so a refresh
+     * keeps the list's length and place; `searchHandler(true)` starts the list over at one page, as a changed filter needs
+     */
     searchHandler(resetPaging?: boolean): Promise<void>
     debouncedSearchHandler(resetPaging?: boolean): Promise<void>
+    /** `append` only: adds the server's next page below the rows on screen */
     loadMore(): Promise<void>
     /** `append` only: the server has rows past the pages fetched so far */
     hasMore(): boolean

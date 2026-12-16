@@ -1,17 +1,25 @@
 import { describe } from "vitest"
-import { isRef } from "vue"
+import { isRef, ref } from "vue"
 import { createFeedback } from "../../src/core/feedback/feedback"
 import { createOverviewCore } from "../../src/core/entities/overview/overview-core"
 import { createSearchView } from "../../src/core/entities/overview/search-view"
 import { createListView } from "../../src/core/entities/overview/list-view"
 import { PoolCache as CorePoolCache } from "../../src/core/entities/pooling/PoolCache"
 import { createPoolHandler } from "../../src/core/entities/pooling/pool"
+import { createPreloader, noServiceFor } from "../../src/core/entities/preloading/preloader"
+import { get } from "../../src/core/ioc/ServiceProvider"
 import { getEntityDescribers } from "../../src/core/entities/describers/functions"
 import { createLangState } from "../../src/core/lang/lang"
 import { createRouteOverview, isNewQuery } from "../../src/core/entities/overview/route-overview"
 import { createDetails, isOtherItem } from "../../src/core/entities/details/details"
 import { createForm } from "../../src/core/entities/form/form"
+import { createFilter } from "../../src/core/entities/filter/filter"
 import { createListInput, createListItemInput, createOwnedCollection } from "../../src/core/entities/form/collections"
+import { createModalForm, createOwnedModal } from "../../src/core/entities/form/modal"
+import { pageWindow, visibleMaxPages } from "../../src/core/paging/paging"
+import { screenOf, windowSizeSource } from "../../src/core/screen/screen"
+import { createAutocomplete } from "../../src/core/ui/autocomplete"
+import { focusFooterAction, footerActions } from "../../src/core/ui/autocomplete-dom"
 import { createAuth } from "../../src/core/auth/auth"
 import { addBearerHeader, autoLogoutOnFailedRequest } from "../../src/core/auth/auth-axios"
 import { createAuthState } from "../../src/core/auth/auth-state"
@@ -23,10 +31,13 @@ import { useOverviewCore } from "../../src/vue/entities/overview/overview-core"
 import { useSearchView } from "../../src/vue/entities/overview/search-view"
 import { useListView } from "../../src/vue/entities/overview/list-view"
 import { PoolCache as VuePoolCache } from "../../src/vue/entities/pooling/PoolCache"
-import { usePooling } from "../../src/vue/entities/pooling/pool"
+import { usePooling, defaultPoolCache as vueDefaultPoolCache } from "../../src/vue/entities/pooling/pool"
+import { usePreloader } from "../../src/vue/entities/preloading/preloader"
 import { useEntityDescribers } from "../../src/vue/entities/describers/functions"
+import { useFilter } from "../../src/vue/entities/filter/filter"
 import { collected, mountsFor } from "./mount"
 import { useLang } from "../../src/vue/lang/useLang"
+import { react } from "./react-driver"
 
 // A driver runs a scenario against one layer. Each gives a controller's state and actions the same shape: `read`
 // a state path ("items", "feedback.status"), `write` one, `call` an action, and `settle` the promises it returned.
@@ -142,6 +153,21 @@ export const core = {
     listView: (input) => core.view(createListView({ ...input, box: frozenBox })),
     poolCache: (options = {}) => new CorePoolCache({ interval: 0, ...options, box: frozenBox }),
     pool: ({ service, type, cache = core.poolCache(), persistent }) => core.view(createPoolHandler({ service, type, cache, persistent })),
+    /**
+     * a preloader whose pools are the container's services over `cache`, persistent, as a framework layer makes them;
+     * `cache` is the pool its rows land in
+     */
+    preloader() {
+        const cache = core.poolCache()
+        const preloader = createPreloader({
+            poolFor(type) {
+                const service = get(type)
+                if (!service) throw noServiceFor(type)
+                return createPoolHandler({ service, type, cache, persistent: true })
+            },
+        })
+        return { view: core.view(preloader), cache }
+    },
     describers: (ns) => core.view(getEntityDescribers(ns)),
     lang: () => core.view(createLangState({ box: frozenBox })),
     /** a details page on `/things/:id`, mounted: its first load has started, as onMounted starts it */
@@ -187,6 +213,100 @@ export const core = {
                 Object.assign(props, changes)
                 if (props.modelValue !== previous) form.onModelValueChange(props.modelValue)
             },
+        }
+    },
+    /** a filter over a search object its owner holds; its events land in `events` as [name, ...args] */
+    async filter({ searchObject, Constructor }) {
+        const events = []
+        let held = searchObject
+        const filter = createFilter({ searchObject: () => held, emit: (...event) => events.push(event), Constructor })
+        return { view: core.view(filter), events, setSearchObject: async (value) => void (held = value) }
+    },
+    /**
+     * a modal form over `props` (`model`, `itemDefaults`, `closeOnSave`, `closeOnCancel`, `closeOnDelete`), reporting to
+     * `feedback`. Its events land in `events` as [name, ...args]; `setModel` hands it another model, as the owner does.
+     */
+    async modalForm({ service, props, feedback, events = [] }) {
+        const modal = createModalForm({
+            box: frozenBox,
+            service,
+            model: () => props.model,
+            itemDefaults: () => props.itemDefaults,
+            closeOnSave: () => props.closeOnSave,
+            closeOnCancel: () => props.closeOnCancel,
+            closeOnDelete: () => props.closeOnDelete,
+            emit: (...event) => events.push(event),
+            feedback,
+        })
+        return { view: core.view(modal), events, setModel: async (model) => void (props.model = model) }
+    },
+    /** an owned modal over `props` (`modelValue`, `itemDefaults`); its events land in `events` as [name, ...args] */
+    async ownedModal({ Entity, props, events = [] }) {
+        const modal = createOwnedModal({
+            box: frozenBox,
+            Entity,
+            modelValue: () => props.modelValue,
+            itemDefaults: () => props.itemDefaults,
+            emit: (...event) => events.push(event),
+        })
+        return { view: core.view(modal), events }
+    },
+    /**
+     * paging over the owner's `pagingInfo` and `count`: the core's page window within the budget for the shared
+     * window size, as a framework layer derives it on each read. `setProps` changes what the owner holds.
+     */
+    async paging({ pagingInfo, count, maxPages = 9 }) {
+        const props = { pagingInfo, count }
+        // a reader of the screen subscribes to the shared size, as each framework layer's does
+        windowSizeSource().subscribe(() => {})
+        const budget = () => visibleMaxPages(maxPages, screenOf(windowSizeSource().get()))
+        const numbers = () => pageWindow({ page: props.pagingInfo.page, pageSize: props.pagingInfo.pageSize, count: props.count, maxPages: budget() })
+        const view = Object.fromEntries(
+            ["page", "totalPages", "totalVisiblePages", "firstPage", "lastPage", "pages"].map((key) => [key, () => numbers()[key]])
+        )
+        return { view: core.view({ ...view, visibleMaxPages: budget }), setProps: async (changes) => void Object.assign(props, changes) }
+    },
+    /** the shared window size and its breakpoints */
+    async screen() {
+        const source = windowSizeSource()
+        source.subscribe(() => {})
+        return { view: core.view({ size: () => source.get(), screen: screenOf(() => source.get()) }) }
+    },
+    /**
+     * an autocomplete over `props` (`modelValue`, `data`, `search`, `confirmSelection`, …), mounted. Its events land in
+     * `events` as [name, arg]; `setProps` changes the props as the owner does. The driver plays the framework layer's
+     * watchers: `q` is read again after each write to a box, and `modelValue` on each `setProps`. `dom` holds the
+     * `input` and the result panel (`result`) the framework layer would have rendered, as its refs hand them over.
+     */
+    async autocomplete({ props, events = [], dom }) {
+        let ac
+        const box = (initial) => {
+            const inner = frozenBox(initial)
+            return {
+                [BOX]: true,
+                get value() {
+                    return inner.value
+                },
+                set value(next) {
+                    inner.value = next
+                    ac?.syncQ()
+                },
+            }
+        }
+        ac = createAutocomplete({
+            box,
+            props: () => props,
+            emit: (...event) => events.push(event),
+            footerSize: () => footerActions(dom?.result).length,
+            focusFooter: (index) => focusFooterAction(dom?.input, dom?.result, index),
+        })
+        ac.mount()
+        ac.syncQ()
+        return {
+            view: core.view(ac),
+            events,
+            setProps: async (changes) => (Object.assign(props, changes), ac.syncModelValue()),
+            unmount: () => ac.dispose(),
         }
     },
     /** an owned-collection editor over a collection its owner holds, mounted */
@@ -307,6 +427,8 @@ export const core = {
             query: () => route.query,
             fullPath: () => route.fullPath,
             go: (url) => go(routeOf(url)),
+            /** the navigation an action started, and the search it runs */
+            settle: () => new Promise((resolve) => setTimeout(resolve)),
         }
     },
     settle,
@@ -321,10 +443,26 @@ export const vue = {
     listView: (input) => vue.view(useListView(input)),
     poolCache: (options = {}) => new VuePoolCache({ interval: 0, ...options }),
     pool: ({ service, type, cache = vue.poolCache(), persistent }) => vue.view(usePooling(service, type, cache, persistent)),
+    /** the app's one preloader, as `usePreloader` hands it; its rows land in the default pool, which starts empty */
+    preloader() {
+        vueDefaultPoolCache.clear()
+        return { view: vue.view(usePreloader()), cache: vueDefaultPoolCache }
+    },
     describers: (ns) => vue.view(useEntityDescribers(ns)),
     routeOverview: (input) => vue.mount.routeOverviewOn(input),
     details: ({ service, id = "7" }) => vue.mount.details({ service, path: `/things/${id}` }),
     form: (input) => vue.mount.form(input),
+    async filter({ searchObject, Constructor }) {
+        const events = []
+        const held = ref(searchObject)
+        const filter = useFilter({ searchObject: held, emit: (...event) => events.push(event), Constructor })
+        return { view: vue.view(filter), events, setSearchObject: async (value) => void (held.value = value) }
+    },
+    modalForm: (input) => vue.mount.modalForm(input),
+    ownedModal: (input) => vue.mount.ownedModal(input),
+    paging: (input) => vue.mount.paging(input),
+    screen: () => vue.mount.screen(),
+    autocomplete: (input) => vue.mount.autocomplete(input),
     ownedCollection: (input) => vue.mount.ownedCollection(input),
     listInput: (input) => vue.mount.listInput(input),
     listItemInput: (input) => vue.mount.listItemInput(input),
@@ -344,10 +482,10 @@ export const vue = {
     },
     settle,
 }
-// the lifecycle scenarios mount components, which only a framework driver can (mount.js)
+// the lifecycle scenarios mount components, which only a framework driver can (mount.js; react-driver.js for React)
 vue.mount = mountsFor(vue.view)
 
-const drivers = { core, vue }
+const drivers = { core, vue, react }
 
 /** runs `define(driver)` once per named driver, each in its own describe block */
 export function runOn(names, title, define) {

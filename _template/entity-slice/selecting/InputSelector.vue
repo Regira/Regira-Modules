@@ -1,46 +1,60 @@
 <template>
-    <div v-if="multiple" class="input-selector-multiple row g-1 align-items-center">
-        <div v-for="row in rows" :key="row.$id" class="col-auto">
-            <div class="text-nowrap p-1 border rounded-1">
-                <FormModalButton :model-value="row" :readonly="readonly || !canEdit" :close-on-save="closeOnSave" class="m-0 p-0" />
-                {{ row.$title }}
-                <button v-if="!readonly" type="button" class="btn btn-sm m-0 py-0 px-1" :aria-label="$t('remove')" @click="handleRemove(row)">
-                    <Icon name="delete" />
-                </button>
-            </div>
-        </div>
-        <div v-if="!readonly" class="col-auto">
-            <InputSelector
-                confirm-selection
-                :can-edit="canEdit"
-                :item-defaults="itemDefaults"
-                :filter-defaults="pickerFilter"
-                :close-on-save="closeOnSave"
-                :placeholder="placeholder"
-                @select="handleAdd"
+    <!-- multiple: the chips sit inside one field, followed by this same control in single mode — borderless in there — to
+         pick the next one. Read-only, they are a plain line of chips. -->
+    <div v-if="multiple" class="input-selector-multiple" :class="readonly ? 'rg-readonly-value' : 'rg-field rg-field--multi rg-anchor'">
+        <span v-for="row in rows" :key="row.$id" class="rg-chip">
+            <FormModalButton :model-value="row" :readonly="readonly || !canEdit" :close-on-save="closeOnSave" class="rg-chip__open">
+                <span class="rg-chip__title">{{ row.$title }}</span>
+            </FormModalButton>
+            <button
+                v-if="!readonly"
+                type="button"
+                class="btn rg-chip__remove"
+                :aria-label="$t('remove')"
+                :title="$t('remove')"
+                @click="handleRemove(row)"
             >
-                <template v-for="(_, name) in $slots" #[name]>
-                    <slot :name="name" />
-                </template>
-            </InputSelector>
-        </div>
+                <Icon name="delete" />
+            </button>
+        </span>
+        <InputSelector
+            v-if="!readonly"
+            confirm-selection
+            :can-edit="canEdit"
+            :item-defaults="itemDefaults"
+            :filter-defaults="pickerFilter"
+            :close-on-save="closeOnSave"
+            :placeholder="placeholder"
+            @select="handleAdd"
+        >
+            <template v-for="(_, name) in $slots" #[name]>
+                <slot :name="name" />
+            </template>
+        </InputSelector>
     </div>
-    <div v-else class="input-selector input-group text-nowrap">
+    <!-- single: one field — the row's edit (or "new") button, the search, then clear and browse inside the same border -->
+    <div v-else class="input-selector input-group rg-field text-nowrap">
         <slot name="prepend">
             <FormModalButton
                 v-if="item?.id || (canEdit && !readonly)"
+                ref="formButton"
                 v-model="item"
-                :item-defaults="itemDefaults"
+                :item-defaults="createDefaults ?? itemDefaults"
                 :readonly="readonly || !canEdit"
                 :close-on-save="closeOnSave"
-                class="btn btn-outline-secondary"
+                class="btn-outline-secondary rg-field__lead"
                 @save="({ saved }) => handleSelect(saved)"
+                @close="createDefaults = undefined"
             >
                 <Icon :name="config.key" v-if="item?.id" />
                 <Icon v-else name="new" />
             </FormModalButton>
         </slot>
         <slot>
+            <!-- the suggestions offer "Create '…'" and "Browse all": each needs the button it opens, so a slot that
+                 replaces that button turns its offer off. Create only while nothing is selected: the button before the
+                 search edits the selected row then, and the panel can open on a selection (↓, a double click). ↓ past
+                 the last suggestion reaches both from the keyboard, as do that button and the browse button. -->
             <Autocomplete
                 class="form-control"
                 v-model="item"
@@ -48,37 +62,43 @@
                 :readonly="readonly"
                 :placeholder="placeholder"
                 :confirm-selection="confirmSelection"
+                :can-create="canEdit && !readonly && !$slots.prepend && item == null"
+                :can-browse="!readonly && !$slots.append"
                 @select="handleSelect"
+                @create="handleCreate"
+                @browse="handleBrowse"
                 ref="autoEl"
             />
         </slot>
         <slot name="append">
-            <template v-if="!readonly">
-                <button
-                    v-if="!readonly"
-                    type="button"
-                    v-show="item != null"
-                    class="btn btn-outline-secondary"
-                    :aria-label="$t('clear')"
-                    @click="handleSelect(undefined)"
-                >
-                    <Icon name="clear" />
-                </button>
+            <span v-if="!readonly" class="rg-field__actions">
+                <template v-if="item != null">
+                    <button
+                        type="button"
+                        class="btn btn-outline-secondary"
+                        :aria-label="$t('clear')"
+                        :title="$t('clear')"
+                        @click="handleSelect(undefined)"
+                    >
+                        <Icon name="clear" />
+                    </button>
+                    <span class="rg-field__divider" aria-hidden="true"></span>
+                </template>
                 <SelectorModalButton
+                    ref="browseButton"
                     v-model="item"
                     :filter-defaults="filterDefaults"
                     :can-edit="canEdit"
-                    :disabled="readonly"
                     @select="handleSelect"
-                    class="btn btn-outline-info"
+                    class="btn-outline-info rg-field__action--accent"
                 />
-            </template>
+            </span>
         </slot>
     </div>
 </template>
 
 <script setup lang="ts">
-import { computed, getCurrentInstance, onMounted, watch, type Ref } from "vue"
+import { computed, getCurrentInstance, nextTick, onMounted, ref, unref, watch, type Ref } from "vue"
 import { Icon } from "@regira/modules/vue/ui"
 import config from "../config/config"
 import Entity from "../data/Entity"
@@ -132,6 +152,22 @@ function handleSelect(selected?: Entity) {
         item.value = selected // emit
         emit("select", selected)
     }
+}
+
+// "Create '…'" opens the form on a new row that holds the typed text; saving it selects it. It is offered only while
+// nothing is selected, so the button before the search is the "new" one.
+const formButton = ref<InstanceType<typeof FormModalButton>>()
+const createDefaults = ref<Record<string, any>>()
+async function handleCreate(q: string) {
+    // TODO: the field the typed text belongs in, when it is not `title`
+    createDefaults.value = { ...unref(props.itemDefaults), title: q }
+    await nextTick() // the button reads its defaults as it opens
+    formButton.value?.open()
+}
+// "Browse all" opens the selector modal on the typed text
+const browseButton = ref<InstanceType<typeof SelectorModalButton>>()
+function handleBrowse(q: string) {
+    browseButton.value?.open(q)
 }
 
 // `multiple`: chips for the selected rows, and this same control in single mode to pick the next one. That control

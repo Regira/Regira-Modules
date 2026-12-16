@@ -341,15 +341,15 @@ export function load(icons: Record<string, string> | Array<Array<string>>): void
 // <Icon :name="config.key" /> and Tab.create({ icon: "Intervention" }) name an entity's icon.
 // Registered keys, source "bs" (the default; "fa" defines a smaller subset):
 //   address, admin, alert, attachment, ban, bank, birthday, box, boxes, building, calendar, cancel, car, chat,
-//   chatLeft, chatRight, check, checked, clear, client, clone, close, closeSq, code, collapse, collection,
-//   columns, connect, contact, copy, country, csv, dashboard, date, delete, details, docTable, docx, down,
-//   download, edit, email, error, euro, exit, expand, export, fiche, file, filter, folder, form, from, git, globe,
-//   home, import, info, internet, invoice, ip, key, language, list, locked, look, mail, manage, map, markdown,
-//   maximize, message, minimize, minus, mobilePhone, move, multiline, new, notes, noUser, pay, pdf, people,
-//   peppol, phone, popOut, question, receipt, report, restore, save, search, security, select, selected, settings,
-//   sidebarLeft, sidebarRight, singleline, statistics, submit, tag, tenant, times, timespan, title, to, today,
-//   tools, transport, tree, truck, unchecked, unlocked, up, upload, user, vCard, warning, website, wrench, xlsx,
-//   xml, zip
+//   chatLeft, chatRight, check, checked, clear, client, clone, close, closeSq, code, collapse, collection, columns,
+//   connect, contact, copy, country, csv, dashboard, date, delete, details, docTable, docx, down, download, edit,
+//   email, error, euro, exit, expand, export, fiche, file, filter, folder, folderNew, folderOpen, form, from, git,
+//   globe, home, import, info, internet, invoice, ip, key, language, list, locked, look, mail, manage, map,
+//   markdown, maximize, message, minimize, minus, mobilePhone, move, multiline, new, notes, noUser, pay, pdf,
+//   people, peppol, phone, popOut, question, receipt, report, restore, save, search, security, select, selected,
+//   settings, sidebarLeft, sidebarRight, singleline, statistics, submit, tag, tenant, times, timespan, title, to,
+//   today, tools, transport, tree, truck, unchecked, unlocked, up, upload, user, vCard, warning, website, wrench,
+//   xlsx, xml, zip
 ```
 
 ## Screen
@@ -391,10 +391,15 @@ import { type AutocompleteProps, type AutocompleteEmits, type AutocompleteSlots,
 //   click outside the control, not by Tab, and Enter with nothing to select leaves the panel open. On a closed panel
 //   handleSelect keeps the current selection: select in code through modelValue. Without confirmSelection the arrow
 //   keys select as they move; on a closed panel with nothing selected they search and open it instead.
+//   Only the newest search fills the results and clears isLoading: an older one answering later is ignored, and so
+//   is one in flight when the panel closes (Escape, a selection, a click outside) or the component unmounts.
 // AutocompleteEmits<T>: "update:modelValue" | "update:idValue" | "select" | "qInput"
-// AutocompleteSlots<T>: { default?({ item: T; q: string }): any }
+// AutocompleteSlots<T>: { default?({ item: T; q: string; parts: Array<{ text: string; match: boolean }> }): any;
+//                        footer?({ q: string; items: Array<T> | undefined; close: () => void }): any }
 //   the scoped default slot is THE result-item rendering seam; the fallback renders
-//   displayItemFormatter(item) with the matched term in bold (safe text — no innerHTML)
+//   displayItemFormatter(item) with the matched term in bold (safe text — no innerHTML). `parts` is that display
+//   string split around the first case-insensitive match of `q`, for a custom rendering that keeps the highlight.
+//   footer: a row under the results, kept in view at the panel's foot (`.rg-autocomplete__footer`); `close` closes the panel
 export const autocompleteDefaults: { data: () => []; maxResults: 10; debounceTime: 250; autoSelect: false }
 export function useAutocomplete<T = any, TKey = number | string | T>(props, { emit }): AutocompleteOut<T, TKey>
 // AutocompleteOut carries the two bindings the result panel needs: `resultStyle` (:style) and `resultEl`
@@ -407,6 +412,12 @@ export function useAutocomplete<T = any, TKey = number | string | T>(props, { em
 // AutocompleteOut.handleEscape(e: KeyboardEvent): void — bind to @keydown.esc: closes an open panel, clears text
 // that selected nothing, drops a pending closeGently, and stops the key and its default action there, so a modal
 // around the control stays open until the next Escape
+// AutocompleteOut.moveSelection(step): void — bind to @keydown.down (1) / @keydown.up (-1); ↓ past the last result
+// (or with none) focuses the first action in the `.rg-autocomplete__footer` inside resultEl
+// AutocompleteOut.handleFooterKeydown(e: KeyboardEvent): void — bind to @keydown on that footer: →/↓, ←, Home, End
+// move between its actions, ↑ focuses the input, Escape closes the panel, Tab / Shift+Tab close it with the focus
+// on the input; Enter and Space are left to the action. AutocompleteOut.footerIndex: Ref<number> — the footer
+// action that has the focus, -1 while the input has it
 // AutocompleteOut.resultOffset is @deprecated — always { top: 0, left: 0 }; read the placement from resultStyle
 ```
 
@@ -421,7 +432,7 @@ import {
     NullableCheckBox,
     FileDropZone,
     Anchor,
-    FormLabel, // a <small class="form-text text-muted"> caption below its input, not a <label> above it: ui.instructions → Gotchas
+    FormLabel, // a <small class="form-text text-body-secondary"> caption below its input, not a <label> above it: ui.instructions → Gotchas
     FormSection,
     NullableLabel,
     CopyToClipboardButton,
@@ -456,7 +467,7 @@ import {
 //   `form-check-label`, so it does not pick up Bootstrap's check alignment. Pair the bare input with your own
 //   <label class="form-check-label" for> there, and use the `label` prop everywhere else.
 // DescriptionInput contract (DescriptionInputProps): { label?: string; readonly?: boolean }   (v-model: string)
-// FileDropZone contract (FileDropZoneEmits/Slots): emits "drop-files" (files: Array<Blob>) ; default slot scoped { isDropping }
+// FileDropZone contract (FileDropZoneEmits/Slots): emits "drop-files" (files: Array<Blob>, only for a drag carrying files) ; default slot scoped { isDropping } (true while files are dragged over the zone)
 //   It renders no <input> or browse button: pair it with browse() from @regira/modules/utilities/file-utility for
 //   click and keyboard users.
 // FormButtonsRow contract (FormButtonsRowProps/Emits/Slots): { item?: unknown; readonly?: boolean; feedback?: FeedbackOut; showDelete?: boolean; labels?: { save?: string; cancel?: string; delete?: string; restore?: string }; modalTitle?: string } (reads item.isArchived — truthy, 0/1 ok — to gate Restore, item.$title for the delete prompt; feedback busy-gates Save/Delete/Restore against double-submits; labels/modalTitle override the English defaults for i18n — `labels.cancel`/`labels.delete` also label the confirm dialog's buttons; `readonly` renders NO buttons — nothing to save, delete or restore, and no edits for Cancel to discard; the way back is the page's navigation or the modal's close button) ; emits: cancel | remove | restore ; slots: delete (delete-confirm body; defaults to "Delete {$title}?")

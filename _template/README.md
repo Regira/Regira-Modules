@@ -18,11 +18,18 @@ node node_modules/@regira/modules/_template/scaffold.mjs Order --owns OrderLine
 node node_modules/@regira/modules/_template/scaffold.mjs Intervention --rel Vehicle
 # the API cannot filter on that relation? --no-filter after its --rel leaves the advanced filter out:
 node node_modules/@regira/modules/_template/scaffold.mjs Intervention --rel Vehicle --no-filter
+# a relation that identifies the row (the employee an allocation is for)? --always-visible keeps its overview column at every width:
+node node_modules/@regira/modules/_template/scaffold.mjs Allocation --rel Employee --always-visible
 # the entity owns files? scaffold the shared attachments slice and wire it into this one:
 node node_modules/@regira/modules/_template/scaffold.mjs Intervention --attachments
 # server exposes the resource under a different name than the slice folder?
 node node_modules/@regira/modules/_template/scaffold.mjs PartyRelationshipType --api relationship-types
 ```
+
+Each run registers the slice it generates in `src/entities/index.ts` (the `--dir` folder's `index.ts`): it adds
+`import { plugin as productPlugin } from "./products"` and puts `productPlugin` last in the `plugins` array. It
+edits that file only when the file holds one plain `plugins` array; otherwise it leaves it alone and prints the
+step (see the entities setup guide → Add entities). A run that finds the plugin registered already changes nothing.
 
 Or copy by hand and replace the tokens:
 
@@ -46,10 +53,10 @@ Then register the slice's `plugin` in `src/entities/index.ts` (see the entities 
 ## Owned collections (`--owns <Child>`)
 
 `--owns <Child>` also scaffolds `owned-slice/` under the entity — an editable, `_deleted`-marked scalar-row
-table (`useOwnedCollection`) for a back-end `e.Related(...)` child. Three lines wire it into the parent: the
-`Array<Child>` field, `<ChildOverview>` in the form, and the `prepareItem` `_deleted` filter. A run that also
-scaffolds the parent writes the field and the filter itself and prints the form line; against an existing parent
-it prints all three. The
+table (`useOwnedCollection`) for a back-end `e.Related(...)` child. Two lines wire it into the parent: the
+`Array<Child>` field and `<ChildOverview>` in the form; the parent's service leaves the rows marked `_deleted` out of
+a save by itself. A run that also scaffolds the parent writes the field itself and prints the form line; against an
+existing parent it prints both. The
 child model carries a `static create(values?)` named constructor: stored rows arrive as plain JSON (only the
 root item passes through a service's `toEntity`), so lift them with it in the **owning** service's `toEntity`.
 Use `InputSelectorInline` chips instead when the rows link to another entity (see the entities patterns guide).
@@ -84,7 +91,8 @@ guide → Install: a hand-written `index.html` would be kept, and one without th
 ## Attachments (`--attachments`)
 
 `entity-attachments/` is the shared offline file slice — an add / rename / replace / remove list plus a drop zone
-(`useOwnedCollection` over `EntityAttachment` rows), committed on the parent's save. Scaffold it once per
+(`useEntityAttachments` over `EntityAttachment` rows), committed on the parent's save — and `explorer/`, the
+`FileManager`, which shows the same rows as folders (a file's folder is part of its name). Scaffold it once per
 app — naming an entity does that and wires the slice up in one go:
 
 ```bash
@@ -93,13 +101,14 @@ node node_modules/@regira/modules/_template/scaffold.mjs --attachments          
 ```
 
 Into a slice it generates, it writes the `attachments?: Array<EntityAttachment>` field, the
-`insert`/`update` overrides, and the `prepareItem` `_deleted` filter — that last one is what makes a file
-the user removed actually disappear on save, and it is the step that gets missed by hand. Against a slice
-that already exists it prints those edits instead, since those files are yours.
+`insert`/`update` overrides, and the `toEntity` lift of the rows — the step that gets missed by hand, since a
+row's `fileName` is a getter. A file the user removed is left out of the save by the service itself. Against a
+slice that already exists it prints those edits instead, since those files are yours.
 
-Left to you either way: the `<EntityAttachments>` tab in the form — ⚠️ it renders its **own**
-`FormSection`, so it goes in a tab or beside the form's section, never inside one — the `files` /
-`addNewFile(s)` / `replaceFile` translations, and the back-end registration (`WithAttachments` + `HasAttachments<>`).
+Left to you either way: the `<EntityAttachments>` (list) or `<FileManager>` (folders) tab in the form — ⚠️ either
+renders its **own** `FormSection`, so it goes in a tab or beside the form's section, never inside one — the
+translations (the shell seeds `files` / `addNewFile(s)` / `replaceFile` and the file manager's keys; an older shell
+lacks the latter), and the back-end registration (`WithAttachments` + `HasAttachments<>`).
 `setup.ts` needs no change: the helpers upload through `useAxios()`.
 
 ## Ejected UI skins (`--ui <Component>`)

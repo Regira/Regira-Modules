@@ -1,5 +1,5 @@
 <template>
-    <div class="rg-pending bg-light text-info">
+    <div class="rg-pending bg-body-tertiary text-info">
         <slot name="message">{{ msg }}</slot>
     </div>
 </template>

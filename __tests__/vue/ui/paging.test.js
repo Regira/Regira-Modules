@@ -12,7 +12,6 @@ vi.mock("vue-router", () => ({
 
 import usePaging from "../../../src/vue/ui/paging/paging"
 import { useScreen } from "../../../src/vue/ui/screen"
-import { getWindowSize } from "../../../src/vue/ui/screen/screen"
 
 function setViewportWidth(width) {
     Object.defineProperty(window, "innerWidth", { value: width, configurable: true, writable: true })
@@ -32,14 +31,9 @@ beforeAll(() => {
 })
 afterAll(() => vi.useRealTimers())
 
+// The page-window maths and the budget a viewport starts with are the shared scenarios' (`__tests__/contract/paging.test.js`);
+// what stays here is Vue's own: the refs following a resize, vue-router's pagedRoute, and the emits.
 describe("usePaging button budget", () => {
-    test("renders the full budget on a wide viewport", () => {
-        const { pages, visibleMaxPages } = paging()
-
-        expect(visibleMaxPages.value).toBe(9)
-        expect(pages.value).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9])
-    })
-
     test("halves the budget below the sm breakpoint AFTER setup — a rotate/split-screen must not overflow", async () => {
         // regression: maxPages was reduced once, non-reactively, at composable setup. A list opened at 768px
         // and resized to 320px kept all 11 buttons and pushed the page ~62px into horizontal overflow.
@@ -69,11 +63,6 @@ describe("usePaging button budget", () => {
 
         await resizeTo(1200)
     })
-
-    test("the window never shows more pages than exist", () => {
-        expect(paging({ count: 25 }).pages.value).toEqual([1, 2, 3])
-        expect(paging({ count: 0 }).pages.value).toEqual([])
-    })
 })
 
 describe("usePaging pagedRoute", () => {
@@ -87,6 +76,25 @@ describe("usePaging pagedRoute", () => {
         } finally {
             currentQuery.value = {}
         }
+    })
+})
+
+describe("usePaging events", () => {
+    test("handleChangePage emits update:modelValue, then change, with the new page", () => {
+        const events = []
+        const { handleChangePage } = usePaging({
+            pagingInfo: ref({ page: 1, pageSize: 10 }),
+            count: ref(200),
+            maxPages: 9,
+            emit: (name, value) => events.push([name, value]),
+        })
+
+        handleChangePage(3)
+
+        expect(events).toEqual([
+            ["update:modelValue", { page: 3, pageSize: 10 }],
+            ["change", { page: 3, pageSize: 10 }],
+        ])
     })
 })
 
@@ -105,16 +113,5 @@ describe("useScreen", () => {
         await resizeTo(1200)
         expect(screen.isSmall).toBe(true)
         expect(screen.layout).toBe("xl")
-    })
-
-    test("reports a deterministic size where there is no window instead of throwing", () => {
-        // the resize subscription is window-guarded; the size it starts at has to be too, or the very first
-        // useScreen() call outside a DOM (SSR, a Node script importing the UI barrel) dies on window.innerWidth
-        vi.stubGlobal("window", undefined)
-        try {
-            expect(getWindowSize()).toEqual([0, 0]) // the smallest breakpoint — the CSS's mobile-first default
-        } finally {
-            vi.unstubAllGlobals()
-        }
     })
 })

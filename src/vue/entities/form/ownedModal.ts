@@ -1,6 +1,7 @@
-import { ref, unref, type Ref } from "vue"
-import { deepCopy } from "../../../utilities/object-utility"
+import { unref, type Ref } from "vue"
 import type { IEntity, SaveResult } from "../../../core/entities/abstractions"
+import { createOwnedModal, type OwnedModalEvent } from "../../../core/entities/form/modal"
+import { vueBox } from "../../box"
 
 type Input<T> = {
     props: {
@@ -15,36 +16,21 @@ type Input<T> = {
 }
 
 export function useOwnedModal<T extends IEntity & { id: number }>(Entity: { new (): T }, { props, emit }: Input<T>) {
-    const item = ref(props.modelValue || { id: 0 }) as Ref<T>
-    const isOpen = ref(false)
-
-    function handleOpen() {
-        const modelValue = props.modelValue || {}
-        const itemDefaults = deepCopy(unref(props.itemDefaults || {}))
-
-        item.value = Object.assign(new Entity(), {
-            ...modelValue,
-            ...itemDefaults,
-        })
-        isOpen.value = true
-    }
-    function handleCancel() {
-        emit("cancel")
-        isOpen.value = false
-    }
-    function handleSubmit() {
-        emit("save", { saved: item.value!, isNew: item.value!.id == 0 })
-        emit("update:modelValue", item.value)
-        isOpen.value = false
-    }
+    const modal = createOwnedModal<T>({
+        box: vueBox,
+        Entity,
+        modelValue: () => props.modelValue,
+        itemDefaults: () => unref(props.itemDefaults),
+        emit: (...event: OwnedModalEvent<T>) => (emit as (...args: unknown[]) => void)(...event),
+    })
 
     return {
-        item,
-        isOpen,
+        item: modal.item as Ref<T>,
+        isOpen: modal.isOpen as Ref<boolean>,
 
-        handleOpen,
-        handleCancel,
-        handleSubmit,
+        handleOpen: modal.handleOpen,
+        handleCancel: modal.handleCancel,
+        handleSubmit: modal.handleSubmit,
     }
 }
 

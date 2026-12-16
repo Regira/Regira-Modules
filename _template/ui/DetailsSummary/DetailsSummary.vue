@@ -1,6 +1,6 @@
 <template>
     <div class="details-summary">
-        <div class="row" v-for="(value, key, i) in item" :key="key" :class="{ 'bg-light': i % 2 == 0 }">
+        <div class="row" v-for="(value, key, i) in item" :key="key" :class="{ 'bg-body-tertiary': i % 2 == 0 }">
             <!-- Collection -->
             <template v-if="Array.isArray(value)">
                 <div class="col">

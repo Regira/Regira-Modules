@@ -1,6 +1,8 @@
 <template>
     <section class="overview">
-        <h1 class="my-4">{{ $t(config.overviewTitle || "") }}</h1>
+        <header class="rg-page-header">
+            <h1 class="rg-page-header__title">{{ $t(config.overviewTitle || "") }}</h1>
+        </header>
         <div class="row justify-content-between gx-0 gx-sm-1">
             <div class="col col-lg-auto order-1">
                 <!-- Filter -->
@@ -31,13 +33,13 @@
             </div>
             <div v-if="canWrite" class="col-auto order-2 order-lg-3 ps-2">
                 <template v-if="config.isComplex">
-                    <RouterLink :to="{ name: config.key + 'Details', params: { id: 'new' } }" class="btn btn-info" :aria-label="$t('new')">
+                    <RouterLink :to="{ name: config.key + 'Details', params: { id: 'new' } }" class="btn btn-primary" :aria-label="$t('new')">
                         <Icon name="new" /><span class="d-none d-sm-inline ms-1">{{ $t("new") }}</span>
                     </RouterLink>
                 </template>
                 <template v-else>
                     <!-- @remove too: a row created and then deleted in the same modal leaves the list as well -->
-                    <FormModalButton class="btn btn-info" :aria-label="$t('new')" @save="searchHandler(false)" @remove="searchHandler(false)">
+                    <FormModalButton class="btn-primary" :aria-label="$t('new')" @save="searchHandler(false)" @remove="searchHandler(false)">
                         <Icon name="new" /><span class="d-none d-sm-inline ms-1">{{ $t("new") }}</span>
                     </FormModalButton>
                 </template>
@@ -50,7 +52,7 @@
                 <template v-if="pagingInfo != null">
                     <Paging
                         class="mt-2"
-                        v-show="!isLoading && itemsCount != null && itemsCount > pagingInfo.pageSize!"
+                        v-show="!isLoading && itemsCount != null && pagingInfo.pageSize! > 0 && itemsCount > pagingInfo.pageSize!"
                         v-model="pagingInfo"
                         :count="itemsCount || 0"
                         @change="updateOverviewRoute(false)"
@@ -63,7 +65,8 @@
         </div>
 
         <!-- List - Loading -->
-        <LoadingContainer :is-loading="isLoading">
+        <!-- rg-surface: the list on a card of its own (@regira/modules/theme.css) -->
+        <LoadingContainer :is-loading="isLoading" class="rg-surface">
             <component
                 :is="List"
                 v-if="items && items.length > 0"
@@ -75,7 +78,7 @@
                 @remove="handleRemove"
                 @request-reload="updateOverviewRoute(false)"
             />
-            <p v-if="items && items.length <= 0" class="italic-muted">
+            <p v-if="items && items.length <= 0" class="italic-muted m-0 p-3">
                 {{ $t("noResults") }}
             </p>
         </LoadingContainer>
@@ -84,7 +87,7 @@
         <template v-if="pagingInfo != null">
             <Paging
                 class="mt-2"
-                v-show="!isLoading && itemsCount != null && itemsCount > pagingInfo.pageSize!"
+                v-show="!isLoading && itemsCount != null && pagingInfo.pageSize! > 0 && itemsCount > pagingInfo.pageSize!"
                 v-model="pagingInfo"
                 :count="itemsCount || 0"
                 @change="updateOverviewRoute(false)"
@@ -143,7 +146,19 @@ const { updateOverviewRoute } = useRouteOverview({
 // No-auth app: delete these lines AND their import above (scaffold.mjs --no-auth strips them all; see entities.setup.md#running-without-authentication)
 let shownFor = useGlobalAuth()?.authData?.userId // the account whose rows are on screen, for onAuthenticated below
 const shownToken = useAuth()?.tokenManager?.token // the stored token the mount fetch sends before onAuthenticated validates it
-onAuthenticated(() => { const userId = useGlobalAuth()?.authData?.userId; if (useGlobalAuth()?.authData?.token === shownToken) shownFor = userId; if (userId !== shownFor) { shownFor = userId; items.value = undefined; itemsCount.value = undefined } searchHandler(false) }, { immediate: false })
+onAuthenticated(
+    () => {
+        const userId = useGlobalAuth()?.authData?.userId
+        if (useGlobalAuth()?.authData?.token === shownToken) shownFor = userId
+        if (userId !== shownFor) {
+            shownFor = userId
+            items.value = undefined
+            itemsCount.value = undefined
+        }
+        searchHandler(false)
+    },
+    { immediate: false }
+)
 
 async function handleRequestSave(item: Entity) {
     const result = await applySave(item)

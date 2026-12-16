@@ -13,7 +13,7 @@
                 >
                     <div class="modal-dialog modal-dialog-scrollable" :class="[sizeClass, { 'full-width': fullWidth }]">
                         <div class="modal-content" :style="{ 'min-height': fullWidth ? '60vh' : 'inherit' }">
-                            <div v-if="showHeader" class="rg-modal__header modal-header py-2" :class="titleClass">
+                            <div v-if="showHeader" class="rg-modal__header modal-header" :class="titleClass">
                                 <div class="d-flex justify-content-between w-100">
                                     <slot name="title" :titleId="titleId">
                                         <h3 :id="titleId" class="modal-title">
@@ -29,6 +29,7 @@
                                     <slot name="header-close-button" :handleClose="handleClose">
                                         <IconButton
                                             icon="close"
+                                            class="rg-modal__close"
                                             :class="[isDanger ? 'btn-danger' : 'btn-outline-danger']"
                                             title="close"
                                             @click="handleClose"
@@ -41,21 +42,25 @@
                                 <slot></slot>
                             </div>
 
-                            <div v-if="showFooter" class="rg-modal__footer modal-footer py-1" :class="footerClass">
+                            <div v-if="showFooter" class="rg-modal__footer modal-footer" :class="footerClass">
                                 <slot name="buttons">
                                     <div class="d-flex justify-content-between w-100">
                                         <slot name="footer-close-button" :handleCancel="handleCancel">
                                             <div>
-                                                <IconButton icon="cancel" class="btn-outline-secondary" @click="handleCancel">{{
+                                                <IconButton icon="cancel" class="rg-modal__cancel btn-outline-secondary" @click="handleCancel">{{
                                                     labels?.cancel ?? "Cancel"
                                                 }}</IconButton>
                                             </div>
                                         </slot>
                                         <slot name="footer-submit-button" :handleSubmit="handleSubmit" :handleClose="handleSubmit">
                                             <div>
-                                                <IconButton icon="submit" :class="isDanger ? 'btn-danger' : 'btn-success'" @click="handleSubmit">{{
-                                                    labels?.submit ?? "Submit"
-                                                }}</IconButton>
+                                                <IconButton
+                                                    icon="submit"
+                                                    class="rg-modal__submit"
+                                                    :class="isDanger ? 'btn-danger' : 'btn-success'"
+                                                    @click="handleSubmit"
+                                                    >{{ labels?.submit ?? "Submit" }}</IconButton
+                                                >
                                             </div>
                                         </slot>
                                     </div>

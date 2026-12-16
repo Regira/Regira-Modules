@@ -26,7 +26,8 @@ Create `src/entities/<name>/` with the standard folder set (keep it identical fo
    registers services/icons, and sets `app.config.globalProperties.$configs[Entity.name] = config`.
 8. **Barrel** — `index.ts`: re-export `config`, `Entity`, and the plugin.
 9. **Register** — add the plugin to the `plugins` array in `src/entities/index.ts` (order matters where
-   one entity's selector is used by another).
+   one entity's selector is used by another). `scaffold.mjs <Entity>` does this for the slice it generates,
+   putting it last; when it cannot find one plain `plugins` array there, it prints the step instead.
 
 ## Lookup entity (no list UI)
 

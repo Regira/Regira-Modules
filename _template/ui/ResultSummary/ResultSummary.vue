@@ -1,5 +1,5 @@
 <template>
-    <span class="result-summary text-muted small">
+    <span class="result-summary text-body-secondary small">
         <slot :visible-count="visibleCount" :total-count="totalCount">{{ visibleCount ?? 0 }} / {{ totalCount ?? 0 }}</slot>
     </span>
 </template>

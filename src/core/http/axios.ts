@@ -2,6 +2,7 @@ import axios, { type AxiosInstance, type AxiosResponse } from "axios"
 import { toFormData } from "../../utilities/file-utility"
 
 export interface AxiosWithFilesInstance extends AxiosInstance {
+    /** Downloads `url` as a Blob named `filename`, or from Content-Disposition without one; saves nothing — pass it to `saveAs` from `@regira/modules/utilities/file-utility`. */
     getFile(url: string, method?: string, filename?: string, type?: string): Promise<Blob>
     upload(url: string, files: Array<Blob>, options?: UploadOptions): Promise<AxiosResponse>
 }
@@ -72,7 +73,7 @@ export function useAxios(): AxiosWithFilesInstance {
     return _myAxios
 }
 
-// get blob
+/** Downloads `url` as a Blob named `filename`, or from Content-Disposition without one; saves nothing — pass it to `saveAs` from `@regira/modules/utilities/file-utility`. */
 export async function getFile(url: string, method: string = "GET", filename?: string, type?: string): Promise<Blob> {
     const response = await _myAxios({ url, method, responseType: "blob" })
 

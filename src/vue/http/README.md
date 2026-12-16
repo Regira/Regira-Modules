@@ -6,14 +6,14 @@ imports the same exports from [`@regira/modules/core`](../../core/README.md).
 
 ## What it provides
 
-| Export                                   | Purpose                                                                                                               |
-| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `initAxios({ api, includeCredentials })` | Create the shared instance once at startup (`baseURL`, credentials, file helpers, blob-error interceptor).            |
-| `useAxios()`                             | Get that singleton anywhere (throws if not yet initialized).                                                          |
-| `getFile(url, …)`                        | Download a `Blob`; resolves filename/type from response headers.                                                      |
-| `upload(url, files, options?)`           | `multipart/form-data` upload (field name defaults to `file`); `options.data` is flattened and each value stringified. |
-| `createQueryString(obj)`                 | Build `URLSearchParams`; arrays → repeated keys, `Date` → ISO-8601 + local offset (invalid → omitted).                |
-| `AxiosWithFilesInstance`                 | The augmented axios type (plain axios + `getFile`/`upload`).                                                          |
+| Export                                   | Purpose                                                                                                                                                                                                              |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `initAxios({ api, includeCredentials })` | Create the shared instance once at startup (`baseURL`, credentials, file helpers, blob-error interceptor).                                                                                                           |
+| `useAxios()`                             | Get that singleton anywhere (throws if not yet initialized).                                                                                                                                                         |
+| `getFile(url, …)`                        | Download a `Blob`; resolves filename/type from response headers.                                                                                                                                                     |
+| `upload(url, files, options?)`           | `multipart/form-data` upload (field name defaults to `file`); `options.data` is flattened and each value stringified.                                                                                                |
+| `createQueryString(obj)`                 | Build `URLSearchParams`; arrays → repeated keys, `Date` → ISO-8601 + local offset (invalid → omitted). `null`/`undefined` are sent as text: clean the object with `cleanQueryParams` (`@regira/modules/core`) first. |
+| `AxiosWithFilesInstance`                 | The augmented axios type (plain axios + `getFile`/`upload`).                                                                                                                                                         |
 
 ## How it fits
 

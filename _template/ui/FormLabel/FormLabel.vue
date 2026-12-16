@@ -1,5 +1,5 @@
 <template>
-    <small class="rg-form-label form-text text-muted" :class="autoHide ? 'd-none d-md-inline' : 'd-inline'">{{ label }}</small>
+    <small class="rg-form-label form-text text-body-secondary" :class="autoHide ? 'd-none d-md-inline' : 'd-inline'">{{ label }}</small>
 </template>
 
 <script setup lang="ts">

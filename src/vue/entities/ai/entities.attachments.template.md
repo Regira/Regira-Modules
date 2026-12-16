@@ -10,7 +10,7 @@ node .../scaffold.mjs --attachments            # the shared slice only → src/e
 ```
 
 Name an entity and the generator writes the edits below into that slice — the `attachments` field, the
-`insert`/`update` overrides, the `prepareItem` filter and the `toEntity` lift — leaving you the form tab. It only does
+`insert`/`update` overrides and the `toEntity` lift — leaving you the form tab. It only does
 so for a slice it is generating: against one that already exists, it scaffolds the shared slice and prints
 the same edits for you to apply, because those files are yours.
 
@@ -23,7 +23,7 @@ Rows are drag-sortable via **native HTML5 drag & drop** (no extra dependency). O
 position**: the server assigns `SortOrder = index` over the incoming collection on every parent save
 (`SetSortOrder()`, wired by `HasAttachments` — its input DTO has no sort field). The client sorts by the
 server-sent `sortOrder` on load and mirrors the array index back into it after every change, so a re-map
-(a host `prepareItem` assigning a fresh array) re-sorts to the same order instead of reverting a drag.
+(a fresh array from a save's answer or the host's `toEntity` lift) re-sorts to the same order instead of reverting a drag.
 The first file is the owner's primary one (a product's main picture): drag it to the top, and the parent's save
 stores that order.
 
@@ -34,6 +34,12 @@ type follows its name. On a row that is not saved yet it simply takes the place 
 attempted, discarding the form's changes undoes a replace. A save uploads the files before the owner's `PUT`, so when
 the API refuses that `PUT` (a validation error on an owner field), the stored file is already replaced and discarding
 the form does not restore it — the same holds for an added file, which is stored before that `PUT` too.
+
+**Two views of the same rows.** `Overview` (below) is a list: the tool for a few ordered pictures, with
+drag-to-reorder. `FileManager` shows the files as **folders** — a file's folder is part of its name
+(`contracts/2026/nda.pdf`) — with create, rename and move of folders and upload into one; its source and rules are in
+[entities.filemanager.template.md](entities.filemanager.template.md). Both bind `v-model="item.attachments"`, stage the
+same way and are saved by the same helpers, so a host picks one by its tag in the form tab.
 
 > **Shared slice — no per-entity tokens.** Unlike an entity slice, this is copied verbatim (one folder per
 > app). You do not customize its files; you customize which entities _use_ it (the 3-line host wiring below).
@@ -87,7 +93,7 @@ export class EntityAttachment extends EntityBase {
     newFileName?: string // edited name for an existing file — applied on flush
     newBytes?: string // base64 file content, for a host that sends its files in the owner's own save (entities.patterns → Files in the creating request)
     attachment?: Attachment
-    _deleted = false // marked-delete (undoable) — filtered out in the host service's prepareItem
+    _deleted = false // marked-delete (undoable) — the host service leaves a marked row out of the save
 
     override get $id() {
         return this.id || "new"
@@ -116,6 +122,8 @@ export default EntityAttachment
 ```
 
 ## `data/functions.ts`
+
+`update:modelValue` always emits the view's own array, mutated in place: an upload after a move pushes into the array emitted before. A host that derives state from it watches it deeply (`{ deep: true }`; a shallow `watch` sees only the first emit) and compares arrays with `toRaw`, since the emitted array is a reactive proxy. The file manager shares this contract.
 
 ```ts
 import { ref, watch } from "vue"
@@ -164,6 +172,7 @@ export function useEntityAttachments({
             }
         }
     )
+    // always the same array, mutated in place: a host watching it needs { deep: true }
     const sync = () => emit("update:modelValue", items.value)
 
     function handleBrowse(files: Array<Blob>) {
@@ -253,12 +262,13 @@ export async function insertWithAttachments<T extends { id: number; attachments?
         attachments.forEach((x) => delete x.attachment?._file) // uploaded: drop the staged file (its preview URL goes on the next re-map)
         // the file upload carries no order — the follow-up parent update sends the array in display order
         // and the server assigns SortOrder from position (saveAll assigned the ids, so the Related() sync
-        // updates instead of re-inserting). It only conveys order, so it must never invalidate the
-        // completed insert: a "failed" insert would make the user resubmit and create a duplicate record.
+        // updates instead of re-inserting); it also states each new file's name (saveAll set newFileName).
+        // It only conveys order and names, so it must never invalidate the completed insert: a "failed"
+        // insert would make the user resubmit and create a duplicate record.
         try {
             return (await update(saved)) ?? saved
         } catch (ex) {
-            console.warn("attachment order could not be persisted — saving the record again will retry it", { ex })
+            console.warn("attachment order and names could not be persisted — saving the record again will retry it", { ex })
             return saved
         }
     } finally {
@@ -289,11 +299,17 @@ async function saveAll(api: string, item: { id: number; attachments?: Array<Enti
                     ? await useAxios().upload(`${api}/${item.id}/files/${x.id}`, [x.attachment!._file!], { method: "PUT" })
                     : await useAxios().upload(`${api}/${item.id}/files`, [x.attachment!._file!])
             Object.assign(x, { id: saved.id, objectId: saved.objectId, attachmentId: saved.attachmentId })
+            // the owner's PUT that follows states the name again — a folder in it (`contracts/nda.pdf`) then does not
+            // depend on the browser sending a "/" in a multipart file name untouched
+            if (name) x.newFileName = name
         })
     )
 }
+// Saves under the row's current name (a stored row's edited newFileName), without its folder: a browser turns the "/"
+// of a path into "_" in a download's name.
 export async function download(item: Entity) {
-    await saveAs(item.attachment?._file ?? (await useAxios().getFile(item.uri!)), item.fileName)
+    const name = (item.id > 0 ? item.newFileName || item.fileName : item.fileName)?.split(/[\\/]/).pop()
+    await saveAs(item.attachment?._file ?? (await useAxios().getFile(item.uri!)), name)
 }
 ```
 
@@ -313,7 +329,7 @@ export async function download(item: Entity) {
         >
             <span
                 v-if="!readonly"
-                class="text-muted"
+                class="text-body-secondary"
                 style="cursor: grab"
                 draggable="true"
                 @dragstart="handleDragStart(i, $event)"
@@ -334,7 +350,7 @@ export async function download(item: Entity) {
         </div>
         <FileDropZone v-if="!readonly" @drop-files="handleBrowse" @click="triggerBrowse()">
             <template #default="{ isDropping }">
-                <div class="text-center text-info p-4 my-2 border rounded" :class="{ 'border-info bg-light': isDropping }">
+                <div class="text-center text-info p-4 my-2 border rounded" :class="{ 'border-info bg-body-tertiary': isDropping }">
                     {{ $t("addNewFile(s)") }}
                 </div>
             </template>
@@ -419,6 +435,7 @@ export { default as Entity } from "./data/Entity"
 export * from "./data/functions"
 export { default as Overview } from "./overview/Overview.vue"
 export { default as ListItem } from "./overview/ListItem.vue"
+export { default as FileManager } from "./explorer/FileManager.vue" // the folder view: entities.filemanager.template.md
 export { default as Attachment } from "./attachments/Entity"
 ```
 
@@ -460,7 +477,7 @@ attachments?: Array<EntityAttachment>
 ```
 
 ```ts
-// data/EntityService.ts — flush files on save; drop marked rows (deleted by omission); lift the rows
+// data/EntityService.ts — flush files on save; lift the rows. Marked rows stay out of the save (deleted by omission)
 import EntityAttachment from "../../entity-attachments/data/Entity"
 import { insertWithAttachments, updateWithAttachments } from "../../entity-attachments/data/functions"
 override async insert(item: Owner): Promise<Owner | undefined> {
@@ -468,10 +485,6 @@ override async insert(item: Owner): Promise<Owner | undefined> {
 }
 override async update(item: Owner): Promise<Owner | undefined> {
     return await updateWithAttachments(this.config.api, item, () => super.update(item))
-}
-protected override prepareItem(item: Owner): Owner {
-    item.attachments = item.attachments?.filter((x) => !x._deleted)
-    return super.prepareItem(item)
 }
 override toEntity(item: object): Owner {
     const e = item instanceof Owner ? item : Object.assign(this.createInstance(Owner as new () => Owner), item || {})
@@ -484,6 +497,10 @@ override toEntity(item: object): Owner {
 <!-- details/Form.vue — attachments get their own tab -->
 <template #files><EntityAttachments v-model="item.attachments" :readonly="readonly" /></template>
 <!-- import { Overview as EntityAttachments } from "../../entity-attachments" -->
+
+<!-- or the same rows as folders (entities.filemanager.template.md) -->
+<template #files><FileManager v-model="item.attachments" :readonly="readonly" /></template>
+<!-- import { FileManager } from "../../entity-attachments" -->
 ```
 
 An extra field on the link goes in the `extra` slot, beside each row:

@@ -18,6 +18,8 @@ export type LoginForm = {
     isLockedOut: Box<boolean>
     /** the password was right but the account (or its e-mail/phone) is not confirmed yet */
     isNotAllowed: Box<boolean>
+    /** the HTTP status of the last failed sign-in (401, 429, …); `undefined` before a failure and after one without a response */
+    failedStatus: Box<number | undefined>
     handleSubmit(): Promise<void>
     handleForgotPassword(): void
 }
@@ -41,12 +43,14 @@ export function createLoginForm({
     const signingIn = box(false)
     const isLockedOut = box(false)
     const isNotAllowed = box(false)
+    const failedStatus = box<number | undefined>(undefined)
 
     async function handleSubmit() {
         signingIn.value = true
         failed.value = false
         isLockedOut.value = false
         isNotAllowed.value = false
+        failedStatus.value = undefined
 
         emit("signingIn", username.value)
         try {
@@ -62,6 +66,7 @@ export function createLoginForm({
             failed.value = true
             isLockedOut.value = !!ex.response?.data?.isLockedOut
             isNotAllowed.value = !!ex.response?.data?.isNotAllowed
+            failedStatus.value = typeof ex.response?.status === "number" ? ex.response.status : undefined
             emit("fail", username.value)
         } finally {
             signingIn.value = false
@@ -71,7 +76,7 @@ export function createLoginForm({
         emit("forgotPassword", username.value)
     }
 
-    return { username, password, failed, signingIn, isLockedOut, isNotAllowed, handleSubmit, handleForgotPassword }
+    return { username, password, failed, signingIn, isLockedOut, isNotAllowed, failedStatus, handleSubmit, handleForgotPassword }
 }
 
 export interface ChangePasswordFormEmits {

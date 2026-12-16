@@ -1,11 +1,11 @@
 <template>
-    <div class="rg-error-summary bg-danger bg-opacity-75 text-light">
+    <div class="rg-error-summary text-bg-danger">
         <slot name="message">
             <div class="row gy-0 gx-1">
                 <div class="col-auto">
                     <button
                         type="button"
-                        class="btn btn-default p-0 m-0 text-light"
+                        class="btn btn-link p-0 m-0 text-reset"
                         :disabled="!hasError"
                         aria-label="Error details"
                         @click="showSummary = !showSummary"
@@ -19,7 +19,7 @@
                 <div v-if="enablePopup && hasError" class="col-auto">
                     <button
                         type="button"
-                        class="btn btn-link p-0 m-0 text-light"
+                        class="btn btn-link p-0 m-0 text-reset"
                         :disabled="!hasError"
                         aria-label="Error details"
                         @click="showSummary = !showSummary"

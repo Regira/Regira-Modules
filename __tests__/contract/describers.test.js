@@ -5,7 +5,7 @@ import { runOn } from "./drivers"
 
 // The registry of entity types an app describes once: each type's config, its pooled store and its components.
 
-runOn(["core", "vue"], "describers", (driver) => {
+runOn(["core", "vue", "react"], "describers", (driver) => {
     test("a type registered in a namespace is found there, with its store and components", () => {
         const describers = driver.describers(Symbol("app"))
         const store = () => ({})

@@ -13,7 +13,7 @@ const config: IConfig = {
     // canWrite: () => useAccess().canWrite("__Entity__"), // false hides New/Edit/Delete for the signed-in user — entities.patterns → Permission-gated UI
 
     routePrefix: "__entities__", // TODO: the slice's URL path, without the leading "/": one segment ("products") or several ("admin/products")
-    baseQueryParams: {}, // add includes ONLY for a COLLECTION the API gates behind its named [Flags] enum, e.g. { includes: ["Lines"] }; a to-one shown on every row belongs in the API's unconditional e.Includes instead
+    baseQueryParams: {}, // add includes ONLY for a COLLECTION the API gates behind its named [Flags] enum, e.g. { includes: ["Lines"] }; list/search only — details() never sends it (the Details GET eager-loads every registered include); a to-one shown on every row belongs in the API's unconditional e.Includes instead
     initialQuery: {}, // route query for the GENERATED nav link ONLY — lost on refresh/deep-link. A default sortBy or includes belongs in baseQueryParams
 
     overviewTitle: "__entitiesKey__", // camelCase i18n keys (multi-word → e.g. shoppingLists / shoppingList) — add matching entries to public/data/translations.json, or the nav renders the raw key
@@ -23,8 +23,8 @@ const config: IConfig = {
 
     defaultPageSize: 10, // initial overview page size (raise it to show more per page, up to the server's MaxPageSize)
 
-    api, // every *Url below defaults to `api` when omitted; keep only the ones you override
-    searchUrl: api + "/search", // counted search endpoint — the overview pages through it (every controller exposes /search)
+    api, // searchUrl defaults to api + "/search", every other *Url to `api`; keep only the ones you override
+    searchUrl: api + "/search", // counted search endpoint (the default, spelled out) — the overview pages through it (every controller exposes /search)
 }
 
 export default config

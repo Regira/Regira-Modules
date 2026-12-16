@@ -1,4 +1,4 @@
-import { customRef, isReadonly, isRef, isShallow, reactive, toRaw } from "vue"
+import { customRef, getCurrentScope, isReadonly, isRef, isShallow, onScopeDispose, reactive, toRaw } from "vue"
 import type { Box, BoxFactory } from "../core/box"
 
 // what ref() keeps: an object as its reactive proxy, anything else as it is
@@ -53,4 +53,14 @@ export const vueBox: BoxFactory = <T>(initial: T): Box<T> => {
             },
         }
     }) as unknown as Box<T>
+}
+
+/**
+ * Whether the component that called this is still mounted — its effect scope, so also a store's or a test's — for a
+ * controller to drop an answer that arrives after the view is gone. Called outside a scope, it always is.
+ */
+export function vueActive(): () => boolean {
+    let active = true
+    if (getCurrentScope()) onScopeDispose(() => void (active = false))
+    return () => active
 }

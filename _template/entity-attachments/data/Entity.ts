@@ -11,7 +11,7 @@ export class EntityAttachment extends EntityBase {
     newFileName?: string // edited name for an existing file — applied on flush
     newBytes?: string // base64 file content, for a host that sends its files in the owner's own save (entities.patterns → Files in the creating request)
     attachment?: Attachment
-    _deleted = false // marked-delete (undoable) — filtered out in the host service's prepareItem
+    _deleted = false // marked-delete (undoable) — the host service leaves a marked row out of the save
 
     override get $id() {
         return this.id || "new"

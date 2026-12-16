@@ -11,6 +11,41 @@ import type { ISearchObject } from "./ISearchObject"
 
 type HasDefaultPageSize = { defaultPageSize: number }
 
+const isMarkedDeleted = (row: unknown): boolean => row != null && typeof row === "object" && (row as { _deleted?: unknown })._deleted === true
+const isRow = (value: unknown): value is object => value != null && typeof value === "object" && !Array.isArray(value)
+const copyOf = <V extends object>(value: V): V => Object.assign(Object.create(Object.getPrototypeOf(value)), value) as V
+
+/**
+ * `value` without the rows marked `_deleted`: each array property leaves out its objects whose `_deleted` is `true`, at
+ * every depth reached through such arrays (a kept row's own arrays too). What loses a row is copied, with its
+ * prototype, so the model a form edits keeps its marks; what loses none is handed back as it is.
+ */
+function withoutDeletedRows<V extends object>(value: V, seen = new WeakMap<object, object>()): V {
+    // a row reached again gets what its first visit made of it, so a row shared by two arrays is filtered in both
+    if (seen.has(value)) return seen.get(value) as V
+    seen.set(value, value)
+    let copy: V | undefined
+    for (const [key, field] of Object.entries(value)) {
+        if (!Array.isArray(field)) continue
+        let changed = false
+        const kept: Array<unknown> = []
+        for (const row of field) {
+            if (isMarkedDeleted(row)) {
+                changed = true
+                continue
+            }
+            const next = isRow(row) ? withoutDeletedRows(row, seen) : row
+            changed ||= next !== row
+            kept.push(next)
+        }
+        if (!changed) continue
+        copy ??= copyOf(value)
+        ;(copy as Record<string, unknown>)[key] = kept
+    }
+    seen.set(value, copy ?? value)
+    return copy ?? value
+}
+
 export abstract class EntityServiceBase<T extends IEntity> implements IEntityService<T>, HasDefaultPageSize {
     defaultPageSize = DEFAULT_PAGESIZE
     constructor(
@@ -24,13 +59,20 @@ export abstract class EntityServiceBase<T extends IEntity> implements IEntitySer
                     `app.use(servicesPlugin, { configure: (sp) => sp.add("axios", () => initAxios({ api })) }).`
             )
         }
-        // Resolve the per-operation URLs off config.api when not set explicitly.
-        // A dedicated search endpoint (config.searchUrl = api + "/search") is set per entity when one exists.
-        config.detailsUrl ??= config.api
-        config.listUrl ??= config.api
-        config.searchUrl ??= config.api
-        config.saveUrl ??= config.api
-        config.deleteUrl ??= config.api
+        // The per-operation URLs left unset resolve off config.api: search to the counted `{api}/search` endpoint every
+        // Regira entity controller serves, the others to `api` itself. They are this service's own, so they go on an
+        // object that inherits from the config rather than into it: the config a slice shares with its store, views and
+        // routes stays as the app wrote it, and a later change to a field the app set still reaches here.
+        const resolved = Object.create(config) as IConfig
+        const api = config.api
+        if (api) {
+            resolved.detailsUrl ??= api
+            resolved.listUrl ??= api
+            resolved.searchUrl ??= `${api.replace(/\/+$/, "")}/search`
+            resolved.saveUrl ??= api
+            resolved.deleteUrl ??= api
+        }
+        this.config = resolved
         this.defaultPageSize = config.defaultPageSize ?? DEFAULT_PAGESIZE
     }
 
@@ -136,7 +178,7 @@ export abstract class EntityServiceBase<T extends IEntity> implements IEntitySer
 
     async update(item: T) {
         const url = `${this.requireUrl(this.config.saveUrl, "saveUrl")}/${this.requireId(item, "update")}`
-        const prepared = this.prepareItem(this.copyForSave(item))
+        const prepared = this.forSave(item)
         const response = (await this.axios.put<SavedResult<T>>(url, prepared)) as any
         if (response instanceof AxiosError) {
             throw response
@@ -147,7 +189,7 @@ export abstract class EntityServiceBase<T extends IEntity> implements IEntitySer
 
     async insert(item: T) {
         const url = this.requireUrl(this.config.saveUrl, "saveUrl")
-        const prepared = this.prepareItem(this.copyForSave(item))
+        const prepared = this.forSave(item)
         // The server mints the key, so an unsaved sentinel is dropped from the payload rather than posted.
         // `id = 0` is harmless on an int key, but a string/Guid model must initialize `id` to `""`
         // (strictPropertyInitialization), and `""` fails the server's `Guid?` binder with
@@ -216,13 +258,25 @@ export abstract class EntityServiceBase<T extends IEntity> implements IEntitySer
         return entity
     }
     /**
+     * What `insert` and `update` send: `copyForSave`'s copy, without the owned rows marked `_deleted` (the API knows no
+     * `_deleted`, and a row absent from the payload is deleted), through `prepareItem`. Every array property drops its
+     * marked rows, at every depth, before `prepareItem` runs, so an override of it sees only the rows that stay.
+     */
+    private forSave(item: T): T {
+        return this.prepareItem(withoutDeletedRows(this.copyForSave(item)))
+    }
+    /**
      * The copy `prepareItem` works on. The item is usually the live form model, and a save the server refuses must
      * leave its `_deleted` marks and staged `_` fields in place for the next attempt. Shallow, with the item's
-     * prototype: reassigning a collection (the `_deleted` purge) or deleting a top-level key leaves the item alone.
+     * prototype: reassigning a collection or deleting a top-level key leaves the item alone.
      */
     protected copyForSave(item: T): T {
-        return Object.assign(Object.create(Object.getPrototypeOf(item)), item) as T
+        return copyOf(item)
     }
+    /**
+     * The last step before a save: strips the item's own top-level properties whose key starts with `_` (client-only
+     * state). The owned rows marked `_deleted` are already gone, at every depth.
+     */
     protected prepareItem(item: T): T {
         // remove all (private) properties starting with '_'
         Object.keys(item).forEach((key) => {

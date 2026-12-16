@@ -41,7 +41,14 @@ Import the library styles once in `main.ts`:
 
 ```ts
 import "@regira/modules/style.css" // --rg-* tokens, modal backdrop, autocomplete dropdown, the list layout rules
+import "@regira/modules/theme.css" // optional: the library's finished look over Bootstrap 5
 ```
+
+`@regira/modules/theme.css` is opt-in: surfaces on a tinted page, one-field selectors with their actions and chips
+inside the border, two-line suggestions, full-screen modals on phones with a modal form's buttons as a sticky footer,
+and touch-sized controls. It is framework-free CSS over Bootstrap's variables and the class hooks the built-ins and
+the scaffold carry, so `--rg-accent` re-themes it and leaving it out leaves plain Bootstrap. Its tokens and the field
+contract are in the customize guide.
 
 Install the plugins for the areas you use; each configures app-wide state only:
 
@@ -126,7 +133,10 @@ inside it. `entity-list--scroll-x` is the per-list opt-in for the rare row that 
 - `FormButtonsRow` with `readonly` renders no buttons: nothing can be saved, deleted or restored, and there
   are no edits for Cancel to discard. The way back is the page's navigation or the modal's close button.
 - `FileDropZone` takes drops only: it renders no `<input>` or browse button, so pair it with `browse()` from
-  `@regira/modules/utilities/file-utility` for click and keyboard users.
+  `@regira/modules/utilities/file-utility` for click and keyboard users. Its `isDropping` is `true` while a drag
+  that carries files is over the zone, children included, and `false` again once it leaves or drops, even when a
+  child handles the drop and stops it. Other drags, such as a row dragged inside the zone, neither set it nor emit
+  `drop-files`. Every drop on the zone is cancelled, so the browser never opens a dropped file in place of the page.
 - `TabContainer` shows the first visible, enabled tab among the URL hash (with `use-route-nav`) or the last
   selection (without), then `active`, and otherwise the default tab. `active` is read once, when the container
   is created. With `use-route-nav` the hash is written only when a tab is selected — mounting never navigates.
@@ -147,6 +157,22 @@ inside it. `entity-list--scroll-x` is the per-list opt-in for the rare row that 
 - Escape closes `Autocomplete`'s result panel and clears text that selected nothing, without selecting. A modal around
   the control stays open until the next Escape. With nothing selected, an arrow key then searches and opens it
   again.
+- `Autocomplete` shows the results of the newest search only. `debounceTime` collapses the keystrokes inside it into
+  one search, and a search that answers after a newer one has started changes neither the results nor the loading
+  row, whichever answers first. Closing the panel — Escape, a selection, a click outside — and unmounting drop the
+  search in flight the same way: its answer fills nothing.
+- `Autocomplete`'s default slot renders each result and gets `{ item, q, parts }` — `parts` is the display text split
+  around the match, so a custom two-line result keeps the highlight. A `footer` slot, given `{ q, items, close }`,
+  adds a row under the results that stays in view as they scroll: actions on the typed text, such as creating a row
+  from it or browsing every match. While a search has found nothing the panel stays open, so the footer is still there.
+  The panel lives on `<body>`, where Tab does not reach it (in a modal, Tab stays inside the dialog), so the arrow
+  keys do: ↓ past the last result, or with no results, focuses the footer's first action; ←/→ (and ↓), Home and End
+  move between its actions; ↑ goes back to the input; Enter and Space act; Escape closes the panel; Tab and Shift+Tab
+  close it with the focus back on the input. A custom skin over `useAutocomplete` binds `handleFooterKeydown` to
+  `@keydown` on its `.rg-autocomplete__footer`, inside the element bound as `resultEl`.
+- `Autocomplete`'s panel is at least as wide as the control around the input: the closest `.rg-anchor`, else the
+  closest `.input-group`, else the input itself. Put `rg-anchor` on a field that holds more than the input group —
+  chips and the input that adds the next one — and the panel lines up with the whole field.
 - `Autocomplete` renders its result panel on `<body>` (a `Teleport`) with `position: fixed`, so no
   ancestor's `overflow` — a scrollable modal body, an `overflow: hidden` card — clips it. It places the panel
   against the viewport itself: it opens below the control, flips **above** it when the results do not fit

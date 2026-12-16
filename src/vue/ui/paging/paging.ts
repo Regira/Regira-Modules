@@ -3,6 +3,7 @@ import { computed, type AllowedComponentProps, type ComputedRef, type Ref, type 
 import { useRouter, type RouteLocationRaw } from "vue-router"
 import { PAGING_DEFAULTS } from "./defaults"
 import { useScreen } from "../screen"
+import { pageWindow, visibleMaxPages as visibleBudget } from "../../../core/paging/paging"
 
 export enum ButtonType {
     anchor = "Anchor",
@@ -82,15 +83,21 @@ export type PagingOut = {
 }
 
 export default function usePaging({ pagingInfo, count, maxPages, emit }: PagingIn): PagingOut {
-    //const { modelValue = { page: 1, pageSize: PAGING_DEFAULTS.PAGESIZE }, count, maxPages = 9 } = props;
     // Half the buttons on a phone. Reactive on purpose: reading window.innerWidth once at setup meant a list
     // opened on a tablet and rotated (or split-screened) to a narrow viewport kept the full-width button row
     // and pushed the page into horizontal overflow. useScreen owns the shared, debounced resize subscription.
     const { screen } = useScreen()
-    const visibleMaxPages = computed(() => (screen.isSmall ? maxPages : Math.ceil(maxPages / 2)))
+    const visibleMaxPages = computed(() => visibleBudget(maxPages, screen))
 
-    const defaultPageSize = computed(
-        () => (!isNaN(parseInt(pagingInfo.value.pageSize + "")) ? pagingInfo.value.pageSize : undefined) || PAGING_DEFAULTS.PAGESIZE
+    // the page-window maths lives in the core; PAGING_DEFAULTS.PAGESIZE is the paging plugin's defaultPageSize
+    const numbers = computed(() =>
+        pageWindow({
+            page: pagingInfo.value.page,
+            pageSize: pagingInfo.value.pageSize,
+            count: count.value,
+            maxPages: visibleMaxPages.value,
+            defaultPageSize: PAGING_DEFAULTS.PAGESIZE,
+        })
     )
 
     const router = useRouter()
@@ -109,26 +116,12 @@ export default function usePaging({ pagingInfo, count, maxPages, emit }: PagingI
         }
         return router.resolve(route).fullPath
     }
-    const page = computed(() => pagingInfo.value.page || 1)
-    const totalPages = computed(() => Math.ceil(count.value / defaultPageSize.value))
-    const totalVisiblePages = computed(() => Math.min(totalPages.value, visibleMaxPages.value))
-    const firstPage = computed(() => {
-        const halfPages = Math.floor(totalVisiblePages.value / 2)
-        let firstPage = Math.max(page.value - halfPages, 1)
-        if (firstPage + visibleMaxPages.value > totalPages.value) {
-            firstPage -= firstPage + visibleMaxPages.value - totalPages.value - 1
-        }
-        return Math.max(firstPage, 1)
-    })
-    const lastPage = computed(() => Math.min(firstPage.value + totalVisiblePages.value, totalPages.value))
-    const pages = computed(() => {
-        return !isNaN(totalVisiblePages.value) && totalVisiblePages.value > 0
-            ? Array(totalVisiblePages.value)
-                  .fill(0)
-                  .map((_, i) => firstPage.value + i)
-                  .filter((x) => x <= lastPage.value)
-            : []
-    })
+    const page = computed(() => numbers.value.page)
+    const totalPages = computed(() => numbers.value.totalPages)
+    const totalVisiblePages = computed(() => numbers.value.totalVisiblePages)
+    const firstPage = computed(() => numbers.value.firstPage)
+    const lastPage = computed(() => numbers.value.lastPage)
+    const pages = computed(() => numbers.value.pages)
 
     function handleChangePage(newPage: number): void {
         const modelValue = {

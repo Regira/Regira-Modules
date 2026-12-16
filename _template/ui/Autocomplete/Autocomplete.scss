@@ -10,7 +10,26 @@
     // max-height introduces — reserve the gutter so a long result is not clipped by it
     scrollbar-gutter: stable;
 
+    // the panel's own background and border, as classes rather than `bg-white border` utilities (which are `!important`),
+    // so a theme can restyle it; `--bs-body-bg` follows the colour mode
+    background-color: var(--bs-body-bg, #fff);
+    border: var(--bs-border-width, 1px) solid var(--bs-border-color, #dee2e6);
+
     .autocomplete-item {
         cursor: pointer;
     }
+    // the result the arrow keys highlight
+    .autocomplete-item[aria-selected="true"] {
+        background-color: var(--bs-tertiary-bg, #f8f9fa);
+    }
+}
+// the `footer` slot's row: it stays in view at the bottom of a scrolling panel
+.rg-autocomplete__footer {
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    background-color: var(--bs-body-bg, #fff);
+    border-top: var(--bs-border-width, 1px) solid var(--bs-border-color, #dee2e6);
 }

@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, afterEach } from "vitest"
-import { createApp, defineComponent, h, nextTick } from "vue"
+import { createApp, defineComponent, h, nextTick, ref } from "vue"
 
 // The generated slice SelectorDropdown, mounted against a stubbed slice: its store lists rows, and onAuthenticated
 // hands the test the reload a sign-in triggers.
@@ -41,5 +41,70 @@ describe("generated SelectorDropdown", () => {
         await flush()
 
         expect(options(el)).toEqual([])
+    })
+
+    test("a pick emits select with the chosen row, after the id is bound; the empty option emits undefined", async () => {
+        const rows = [
+            { id: 1, $title: "One" },
+            { id: 2, $title: "Two" },
+        ]
+        list.mockResolvedValueOnce(rows)
+        const id = ref()
+        const picks = []
+        const el = document.createElement("div")
+        createApp(
+            defineComponent({
+                setup: () => () =>
+                    h(SelectorDropdown, {
+                        idValue: id.value,
+                        "onUpdate:idValue": (value) => (id.value = value),
+                        onSelect: (row) => picks.push({ row, id: id.value }),
+                    }),
+            })
+        ).mount(el)
+        await flush()
+        const select = el.querySelector("select")
+
+        select.selectedIndex = 2
+        select.dispatchEvent(new Event("change"))
+        await flush()
+        select.selectedIndex = 0
+        select.dispatchEvent(new Event("change"))
+
+        expect(picks).toEqual([
+            { row: rows[1], id: 2 },
+            { row: undefined, id: undefined },
+        ])
+    })
+
+    test("filling the model from the load, or a new idValue from the parent, emits no select", async () => {
+        list.mockResolvedValueOnce([
+            { id: 1, $title: "One" },
+            { id: 2, $title: "Two" },
+        ])
+        const id = ref(1)
+        const item = ref()
+        const picks = []
+        const el = document.createElement("div")
+        createApp(
+            defineComponent({
+                setup: () => () =>
+                    h(SelectorDropdown, {
+                        idValue: id.value,
+                        modelValue: item.value,
+                        "onUpdate:modelValue": (value) => (item.value = value),
+                        onSelect: (row) => picks.push(row),
+                    }),
+            })
+        ).mount(el)
+        await flush()
+
+        expect(item.value).toEqual({ id: 1, $title: "One" })
+
+        id.value = 2
+        await flush()
+
+        expect(item.value).toEqual({ id: 2, $title: "Two" })
+        expect(picks).toEqual([])
     })
 })

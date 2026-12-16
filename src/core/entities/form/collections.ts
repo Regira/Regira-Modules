@@ -109,7 +109,10 @@ export function createListInput<T extends IEntity & { id: number }>(input: Colle
 
 export type ListItemInput<T> = {
     handleSave(): void
-    /** marks the row deleted, or not any more: an owned row is removed by a mark the save sends, never by a splice */
+    /**
+     * marks the row deleted, or not any more: an owned row is never spliced out. The API knows no `_deleted`: the
+     * owner's service leaves the marked rows out of the save, and an absent row is what deletes it
+     */
     handleRemove(item: T): void
 }
 

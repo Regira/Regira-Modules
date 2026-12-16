@@ -44,25 +44,14 @@
                 </Filter>
             </div>
             <div class="col-12 col-md order-3 order-md-2">
-                <div class="overflow-hidden">
-                    <Feedback v-bind="{ feedback }" :hideCloseButton="true" />
-                    <div v-show="!feedback.status" class="row g-0">
-                        <div class="col-auto">
-                            <div v-if="selected?.id" class="form-control bg-info py-0">
-                                <IconButton icon="selected" class="px-1 me-1" :aria-label="$t('clear')" @click="handleSelect(undefined)" />
-                                <FormModalButton v-model="selected" :readonly="!canEdit" class="px-1" />
-                                {{ selected.$title }}
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                <Feedback v-bind="{ feedback }" :hideCloseButton="true" />
             </div>
             <div v-if="canEdit" class="col-auto order-2 mb-2">
                 <FormModalButton
                     :item-defaults="itemDefaults"
                     :close-on-save="true"
                     @save="({ saved }) => handleSelect(saved)"
-                    class="btn btn-info"
+                    class="btn-outline-primary"
                     :aria-label="$t('new')"
                 >
                     <Icon name="new" />
@@ -77,7 +66,7 @@
                 <template v-if="pagingInfo != null">
                     <Paging
                         class="mt-2"
-                        v-show="!isLoading && itemsCount != null && itemsCount > pagingInfo.pageSize!"
+                        v-show="!isLoading && itemsCount != null && pagingInfo.pageSize! > 0 && itemsCount > pagingInfo.pageSize!"
                         v-model="pagingInfo"
                         :button-type="ButtonType.button"
                         :count="itemsCount || 0"
@@ -91,7 +80,7 @@
         </div>
 
         <!-- List - Loading -->
-        <LoadingContainer :is-loading="isLoading">
+        <LoadingContainer :is-loading="isLoading" class="rg-surface">
             <slot name="list" :items="items" :search-object="searchObject" :paging-info="pagingInfo">
                 <component :is="List" v-model="items" :selected="selected" @select="handleSelect" />
             </slot>
@@ -101,7 +90,7 @@
         <template v-if="pagingInfo != null">
             <Paging
                 class="mt-2"
-                v-show="!isLoading && itemsCount != null && itemsCount > pagingInfo.pageSize!"
+                v-show="!isLoading && itemsCount != null && pagingInfo.pageSize! > 0 && itemsCount > pagingInfo.pageSize!"
                 v-model="pagingInfo"
                 :button-type="ButtonType.button"
                 :count="itemsCount || 0"
@@ -116,7 +105,7 @@
 <script setup lang="ts">
 import { onMounted, type Ref } from "vue"
 import { useSearchView } from "@regira/modules/vue/entities"
-import { Icon, IconButton, Paging, LoadingContainer, Feedback, ButtonType, ResultSummary } from "@regira/modules/vue/ui"
+import { Icon, Paging, LoadingContainer, Feedback, ButtonType, ResultSummary } from "@regira/modules/vue/ui"
 import { Debug } from "@regira/modules/vue/debug"
 import config from "../config/config"
 import Entity from "../data/Entity"
@@ -132,7 +121,7 @@ const props = withDefaults(
     defineProps<{
         filterDefaults?: Record<string, any>
         itemDefaults?: Ref<Record<string, any>> | Record<string, any>
-        // false: no "new" button, and the selected row opens read-only
+        // false: no "new" button
         canEdit?: boolean
         pageSize?: number
     }>(),
@@ -157,7 +146,7 @@ const {
 } = useSearchView<Entity, SearchObject>({
     service,
     searchObject: Object.assign(new SearchObject(), props.filterDefaults || {}),
-    defaultPageSize: props.pageSize || config.defaultPageSize,
+    defaultPageSize: props.pageSize ?? config.defaultPageSize,
 })
 
 console.debug("SelectorSearch", {
@@ -167,13 +156,13 @@ console.debug("SelectorSearch", {
     itemsCount,
 })
 
+// the modal's footer shows the selection, so a pick needs no message of its own
 function handleSelect(item?: Entity) {
-    feedback.success(item != null ? `${item.$title} selected` : `selection removed`)
     selected.value = item
 }
 
 // `useSearchView` fetches nothing on mount, so the first search is this component's to make. `onMounted` is
-// right HERE and nowhere else: a selector mounts when the user opens it, long after the stored token was
-// validated. A route-level view mounts before that, and uses `onAuthenticated(() => searchHandler(true))`.
+// right HERE: a selector mounts when the user opens it, by which time the app is ready to search.
+// A route-level view mounts before the stored token is validated; it uses `onAuthenticated(() => searchHandler(true))`.
 onMounted(searchHandler)
 </script>

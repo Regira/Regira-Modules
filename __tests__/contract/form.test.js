@@ -33,7 +33,7 @@ afterEach(() => {
     vi.restoreAllMocks()
 })
 
-runOn(["core", "vue"], "form", (driver) => {
+runOn(["core", "vue", "react"], "form", (driver) => {
     /** a form over `props`, saving with `save`; `events` collects every emit as [name, arg] */
     async function form(props, save, { remove = async () => true, events = [], toEntity = (item) => Object.assign(new Model(), item) } = {}) {
         const page = await driver.form({ service: { toEntity, save, remove }, props, events })

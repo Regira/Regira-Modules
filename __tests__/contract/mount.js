@@ -1,4 +1,4 @@
-import { createApp, defineComponent, effectScope, h, nextTick, reactive, ref } from "vue"
+import { createApp, defineComponent, effectScope, h, nextTick, reactive, ref, shallowReactive, toRef } from "vue"
 import { createRouter, createMemoryHistory } from "vue-router"
 import { createPinia } from "pinia"
 import { useDetails } from "../../src/vue/entities/details"
@@ -6,6 +6,8 @@ import { useSearchView } from "../../src/vue/entities/overview/search-view"
 import { useRouteOverview } from "../../src/vue/entities/overview/route-overview"
 import { useForm } from "../../src/vue/entities/form/form"
 import { useOwnedCollection } from "../../src/vue/entities/form/ownedCollections"
+import { useModalForm } from "../../src/vue/entities/form/modal"
+import { useOwnedModal } from "../../src/vue/entities/form/ownedModal"
 import { useListInput, useListItemInput } from "../../src/vue/entities/form/listInput"
 import { createAuth, setGlobalAuth } from "../../src/vue/auth/auth"
 import { useAuthStore } from "../../src/vue/auth/store"
@@ -16,6 +18,9 @@ import { useLoginForm } from "../../src/vue/auth/useLoginForm"
 import { useChangePasswordForm } from "../../src/vue/auth/useChangePasswordForm"
 import { useForgotPasswordForm } from "../../src/vue/auth/useForgotPasswordForm"
 import { useResetPasswordForm } from "../../src/vue/auth/useResetPasswordForm"
+import usePaging from "../../src/vue/ui/paging/paging"
+import { useScreen } from "../../src/vue/ui/screen"
+import { useAutocomplete } from "../../src/vue/ui/autocomplete/autocomplete"
 
 // The Vue driver's mounting half, for the lifecycle scenarios: each mounts a real component under a memory router,
 // as an app does, and hands back what a scenario needs — the controller's view, the text on screen, how often the
@@ -184,9 +189,10 @@ export function mountsFor(view) {
             return { ...mounted, view: view(mounted.state), events, setToken: (value) => void (props.token = value) }
         },
 
-        async details({ service, path = "/things/7" }) {
+        /** a details page; `feedback` stands in for an app-wide one */
+        async details({ service, feedback, path = "/things/7" }) {
             const probe = counted(
-                () => useDetails(service),
+                () => useDetails(service, feedback),
                 (details) => details.item.value?.$title ?? ""
             )
             const mounted = await mount([probe.component], { path })
@@ -234,7 +240,7 @@ export function mountsFor(view) {
          * bound to it does. Its events land in `events` as [name, arg], `navigated` holds each item it went to after an
          * insert, and `setProps` changes the props as the owner's re-render does.
          */
-        async form({ service, item, props = { modelValue: item }, events = [], path = "/things/7" }) {
+        async form({ service, item, props = { modelValue: item }, events = [], feedback, path = "/things/7" }) {
             const navigated = []
             const reactiveProps = reactive(props)
             const probe = counted(
@@ -243,6 +249,7 @@ export function mountsFor(view) {
                         entityService: service,
                         props: reactiveProps,
                         emit: (name, arg) => events.push([name, arg]),
+                        feedback,
                         afterInsertRoute: (saved) => (navigated.push(saved), { name: "ThingOverview" }),
                     }),
                 (form) => form.item.value?.$title ?? ""
@@ -255,6 +262,75 @@ export function mountsFor(view) {
                 navigated,
                 edit: (change) => change(probe.state.item.value),
                 setProps: async (changes) => (Object.assign(reactiveProps, changes), await nextTick()),
+            }
+        },
+
+        /**
+         * a modal form over `props`, mounted; its events land in `events` as [name, ...args]. Without a `feedback` of its
+         * own it reports to the app's `$feedback`, whose failures `appFailures` holds.
+         */
+        async modalForm({ service, props, feedback, events = [] }) {
+            const reactiveProps = reactive(props)
+            const appFailures = []
+            const $feedback = { pending() {}, success() {}, reset() {}, fail: (...args) => appFailures.push(args) }
+            const probe = counted(() =>
+                useModalForm({
+                    entityService: service,
+                    model: toRef(reactiveProps, "model"),
+                    // as given: a Ref stays a Ref, which reactive() would unwrap
+                    itemDefaults: props.itemDefaults,
+                    closeOnSave: reactiveProps.closeOnSave,
+                    closeOnCancel: reactiveProps.closeOnCancel,
+                    closeOnDelete: reactiveProps.closeOnDelete,
+                    emit: (name, ...args) => events.push([name, ...args]),
+                    feedback,
+                })
+            )
+            let installed
+            const plugin = { install: (app) => void ((installed = app), (app.config.globalProperties.$feedback = $feedback)) }
+            const mounted = await mount([probe.component], { plugins: [plugin] })
+            return {
+                ...mounted,
+                view: view(probe.state),
+                events,
+                appFailures,
+                /** replaces the app's `$feedback` after the component's setup */
+                setAppFeedback: (sink) => void (installed.config.globalProperties.$feedback = sink),
+                setModel: async (model) => ((reactiveProps.model = model), await nextTick()),
+            }
+        },
+        /** an owned modal over `props`, mounted; its events land in `events` as [name, ...args] */
+        async ownedModal({ Entity, props, events = [] }) {
+            const reactiveProps = reactive(props)
+            const probe = counted(() => useOwnedModal(Entity, { props: reactiveProps, emit: (name, ...args) => events.push([name, ...args]) }))
+            const mounted = await mount([probe.component])
+            return { ...mounted, view: view(probe.state), events }
+        },
+
+        /**
+         * useAutocomplete over `props`, in a mounted component whose props are shallowly reactive, as a component's are;
+         * its events land in `events` as [name, arg]. `setProps` changes them as the owner does, on the next tick.
+         */
+        async autocomplete({ props, events = [], dom }) {
+            const reactiveProps = shallowReactive(props)
+            let state
+            const app = createApp(
+                defineComponent({
+                    setup() {
+                        state = useAutocomplete(reactiveProps, { emit: (name, arg) => events.push([name, arg]) })
+                        return () => h("div")
+                    },
+                })
+            )
+            app.mount(document.createElement("div"))
+            // the elements the component binds with ref="inputEl" / ref="resultEl"
+            if (dom) (state.inputEl.value = dom.input), (state.resultEl.value = dom.result)
+            await nextTick()
+            return {
+                view: view(state),
+                events,
+                setProps: async (changes) => (Object.assign(reactiveProps, changes), await nextTick()),
+                unmount: () => app.unmount(),
             }
         },
 
@@ -296,6 +372,8 @@ export function mountsFor(view) {
                 query: () => router.currentRoute.value.query,
                 fullPath: () => router.currentRoute.value.fullPath,
                 go: async (url) => (await router.push(url), await flush()),
+                /** the navigation an action started, and the search it runs */
+                settle: flush,
                 unmount: () => app.unmount(),
             }
         },
@@ -309,6 +387,21 @@ export function mountsFor(view) {
             const probe = counted(() => useListItemInput({ props: { modelValue: item }, emit: (name, arg) => events.push([name, arg]) }))
             const mounted = await mount([probe.component])
             return { ...mounted, view: view(probe.state), events }
+        },
+
+        /** paging over the owner's `pagingInfo` and `count`, mounted; its emits land in `events` as [name, arg] */
+        async paging({ pagingInfo, count, maxPages = 9 }) {
+            const { events, emit } = collected()
+            const props = reactive({ pagingInfo, count })
+            const probe = counted(() => usePaging({ pagingInfo: toRef(props, "pagingInfo"), count: toRef(props, "count"), maxPages, emit }))
+            const mounted = await mount([probe.component])
+            return { ...mounted, view: view(probe.state), events, setProps: async (changes) => (Object.assign(props, changes), await nextTick()) }
+        },
+        /** the app's screen, read in a mounted component */
+        async screen() {
+            const probe = counted(useScreen)
+            const mounted = await mount([probe.component])
+            return { ...mounted, view: view(probe.state) }
         },
     }
 }

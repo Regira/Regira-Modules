@@ -151,8 +151,8 @@ describe("EntityServiceBase.insert payload key", () => {
   });
 });
 
-// prepareItem purges `_deleted` rows and strips `_` keys; the item is the live form model, so a refused save must not
-// lose them
+// the service leaves `_deleted` rows out and prepareItem strips `_` keys; the item is the live form model, so a refused
+// save must not lose them. The prepareItem override below is a no-op now: it shows that an old filter keeps working
 describe("a refused save", () => {
   class Order {
     constructor() {

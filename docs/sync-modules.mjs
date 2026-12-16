@@ -31,6 +31,8 @@ const MODULES = [
   { id: "vue-online", dir: "vue/online", title: "Online", group: "Vue modules" },
   { id: "vue-debug", dir: "vue/debug", title: "Debug", group: "Vue modules" },
   { id: "vue-helper", dir: "vue/vue-helper", title: "Vue Helper", group: "Vue modules" },
+  // React
+  { id: "react", dir: "react", title: "React (experimental)", group: "React" },
   // Core (framework-agnostic)
   { id: "core", dir: "core", title: "Core", group: "Core" },
   { id: "utilities", dir: "utilities", title: "Utilities", group: "Core" },

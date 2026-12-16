@@ -7,12 +7,14 @@ export type DetailsResult<T> = { item: T; duration?: number }
 export type ListResult<T> = { items: Array<T>; duration?: number }
 export type SearchResult<T> = { items: Array<T>; count: number; duration?: number }
 export type SavedResult<T> = { item: T; isNew: boolean; duration?: number }
+/** What save() returns: the API's SavedResult { item } repackaged — saved is the wire's item (insert()/update() return that item alone) */
 export type SaveResult<T> = { saved: T; isNew: boolean; affected?: number; duration?: number }
 export type DeleteResult<T> = { item: T; affected?: number; duration?: number }
 
 export interface IEntityService<T extends IEntity = IEntity> {
     /** `so` carries extra query params — notably `{ archived: ArchivedFilter.included }` to resolve an archived row */
     details(id: number | string, so?: ISearchObject): Promise<T | undefined>
+    /** a positive pageSize is clamped to the server's MaxPageSize (100 under UseDefaults()), without an error: use search() and compare count to detect a short list */
     list(so?: object): Promise<Array<T>>
     search(so?: object): Promise<SearchResult<T>>
     searchUnion(searchObjects: Array<object>, extra?: IPagingInfo | ISortByInfo): Promise<SearchResult<T>>

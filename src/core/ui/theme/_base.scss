@@ -1,0 +1,148 @@
+// Page, buttons and form controls. Bootstrap's precompiled components read component-level custom properties at run
+// time, so the theme re-points those (`--bs-btn-*`, `--bs-pagination-*`, …) instead of overriding colours, and never
+// needs `!important`: it loads after bootstrap.min.css, and equal specificity goes to the later rule.
+
+body {
+    background-color: var(--rg-page-bg);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+// ---- buttons: one accent ----
+
+.btn-primary {
+    --bs-btn-bg: var(--rg-accent);
+    --bs-btn-border-color: var(--rg-accent);
+    --bs-btn-hover-bg: color-mix(in srgb, var(--rg-accent) 85%, #000);
+    --bs-btn-hover-border-color: color-mix(in srgb, var(--rg-accent) 85%, #000);
+    --bs-btn-active-bg: color-mix(in srgb, var(--rg-accent) 75%, #000);
+    --bs-btn-active-border-color: color-mix(in srgb, var(--rg-accent) 75%, #000);
+    --bs-btn-disabled-bg: var(--rg-accent);
+    --bs-btn-disabled-border-color: var(--rg-accent);
+    --bs-btn-focus-box-shadow: 0 0 0 0.2rem var(--rg-focus-ring);
+}
+.btn-outline-primary {
+    --bs-btn-color: var(--rg-accent);
+    --bs-btn-border-color: var(--rg-accent);
+    --bs-btn-hover-bg: var(--rg-accent);
+    --bs-btn-hover-border-color: var(--rg-accent);
+    --bs-btn-active-bg: var(--rg-accent);
+    --bs-btn-active-border-color: var(--rg-accent);
+    --bs-btn-disabled-color: var(--rg-accent);
+    --bs-btn-disabled-border-color: var(--rg-accent);
+    --bs-btn-focus-box-shadow: 0 0 0 0.2rem var(--rg-focus-ring);
+}
+// the quiet buttons: cancel, the filter toggle, a row's actions
+.btn-outline-secondary {
+    --bs-btn-color: var(--bs-body-color);
+    --bs-btn-border-color: var(--bs-border-color);
+    --bs-btn-bg: var(--bs-body-bg);
+    --bs-btn-hover-color: var(--bs-body-color);
+    --bs-btn-hover-bg: var(--bs-tertiary-bg);
+    --bs-btn-hover-border-color: var(--bs-border-color);
+    --bs-btn-active-color: var(--bs-body-color);
+    --bs-btn-active-bg: var(--bs-secondary-bg);
+    --bs-btn-active-border-color: var(--bs-border-color);
+    --bs-btn-focus-box-shadow: 0 0 0 0.2rem var(--rg-focus-ring);
+}
+.btn-link {
+    --bs-btn-color: var(--rg-muted);
+    --bs-btn-hover-color: var(--rg-accent);
+    --bs-btn-active-color: var(--rg-accent);
+    --bs-btn-focus-box-shadow: 0 0 0 0.2rem var(--rg-focus-ring);
+}
+.btn {
+    --bs-btn-font-weight: 500;
+}
+// a finger-sized target on a touch screen, for every button but the explicitly small ones
+@media (pointer: coarse) {
+    .btn:not(.btn-sm) {
+        min-height: var(--rg-control-height);
+        min-width: var(--rg-control-height);
+    }
+}
+
+// ---- form controls ----
+
+.form-control:not(.form-control-sm, .form-control-lg),
+.form-select:not(.form-select-sm, .form-select-lg) {
+    min-height: var(--rg-control-height);
+}
+.form-control,
+.form-select {
+    border-color: var(--rg-surface-border);
+}
+.form-control:focus,
+.form-select:focus,
+.form-check-input:focus {
+    border-color: var(--rg-accent-border);
+    box-shadow: 0 0 0 0.2rem var(--rg-focus-ring);
+}
+.form-check-input:checked {
+    background-color: var(--rg-accent);
+    border-color: var(--rg-accent);
+}
+.form-label {
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+// ---- paging ----
+
+.rg-paging .pagination {
+    --bs-pagination-color: var(--bs-body-color);
+    --bs-pagination-hover-color: var(--rg-accent);
+    --bs-pagination-hover-bg: var(--rg-accent-bg);
+    --bs-pagination-focus-color: var(--rg-accent);
+    --bs-pagination-focus-box-shadow: 0 0 0 0.2rem var(--rg-focus-ring);
+    --bs-pagination-active-bg: var(--rg-accent);
+    --bs-pagination-active-border-color: var(--rg-accent);
+    --bs-pagination-border-color: var(--rg-surface-border);
+    --bs-pagination-border-radius: var(--rg-radius);
+    --bs-pagination-font-size: 0.875rem;
+    margin-bottom: 0;
+}
+.result-summary {
+    font-size: 0.875rem;
+}
+
+// ---- tabs: underlined at every width; on a phone the row scrolls sideways instead of wrapping ----
+
+.rg-tab-nav {
+    --bs-nav-link-color: var(--rg-muted);
+    --bs-nav-link-hover-color: var(--bs-body-color);
+    flex-wrap: nowrap;
+    gap: 0.75rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-bottom: var(--bs-border-width) solid var(--rg-surface-border);
+    margin-bottom: 1rem;
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
+    .nav-item {
+        flex: none;
+    }
+    .nav-link,
+    .nav-link.active {
+        border: 0;
+        border-bottom: 2px solid transparent;
+        border-radius: 0;
+        background: none;
+        margin-bottom: calc(var(--bs-border-width) * -1);
+        white-space: nowrap;
+        font-weight: 500;
+    }
+    .nav-link.active {
+        color: var(--rg-accent);
+        border-bottom-color: currentColor;
+    }
+}
+
+// ---- feedback ----
+
+.rg-feedback {
+    border-radius: var(--rg-radius);
+    overflow: hidden;
+}

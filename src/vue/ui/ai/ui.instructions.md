@@ -181,10 +181,10 @@ it before writing a new component.
   everywhere one is accepted.
 - **The registered keys are a fixed list — an unregistered one renders nothing** (with a console warning,
   easily lost in a busy log). Every `bs` key is listed in `ui.signatures` → _Icons_; the installed type
-  declarations carry both sets (`node_modules/@regira/modules/dist/vue/ui/icons/bootstrap-icons.d.ts`, 124, and
-  `fontawesome-icons.d.ts`, 57) — pick from a list rather than guessing a plausible name, or pass the raw
+  declarations carry both sets (`node_modules/@regira/modules/dist/vue/ui/icons/bootstrap-icons.d.ts`, 126, and
+  `fontawesome-icons.d.ts`, 67) — pick from a list rather than guessing a plausible name, or pass the raw
   class. The `fa` set is a **subset with different coverage**, not a mirror — `admin`, `calendar`, `settings`,
-  `tag`, `list` and ~60 more exist only under `bs`, and `iconPlugin({ source: "fa" })` re-seeds the shared map,
+  `tag`, `list` and 54 more exist only under `bs`, and `iconPlugin({ source: "fa" })` re-seeds the shared map,
   so switching source silently blanks every key the `fa` set does not define. Register your own with
   `iconPlugin`'s `icons` option instead of adding a raw class per call site.
 - **An icon-only button has no name of its own.** The glyph is `aria-hidden`, so an `IconButton`, a
@@ -192,7 +192,7 @@ it before writing a new component.
   automation. Give it `aria-label` (it falls through to the root `<button>`). A label hidden below a breakpoint
   (`d-none d-md-inline`) is hidden from assistive tech too, so such a button keeps the same text in `aria-label`
   — as `FormButtonsRow` and the scaffolded slices do.
-- **`FormLabel` renders BELOW its input** — it is a `<small class="form-text text-muted">` caption, not a
+- **`FormLabel` renders BELOW its input** — it is a `<small class="form-text text-body-secondary">` caption, not a
   `<label>` above the field, and the scaffolded forms follow that order. Two consequences for rows you write
   yourself: a row mixing labelled fields with buttons aligns **`flex-start`**, never `flex-end` (which lines
   the button up with the caption's baseline, ~20px below the input it belongs to), and a labelled field group
@@ -211,7 +211,10 @@ it before writing a new component.
   Shift+Tab stay inside the dialog, and the page behind does not scroll while any modal is open; nested modals give
   the scroll back once, when the last one closes.
 - **`FileDropZone` takes drops only.** It renders no `<input>` or browse button: pair it with `browse()` from
-  `@regira/modules/utilities/file-utility` for click and keyboard users.
+  `@regira/modules/utilities/file-utility` for click and keyboard users. Its `isDropping` is `true` while a drag
+  that carries files is over the zone, children included, and `false` again once it leaves or drops, even when a
+  child handles the drop and stops it. Other drags, such as a row dragged inside the zone, neither set it nor emit
+  `drop-files`. Every drop on the zone is cancelled, so the browser never opens a dropped file in place of the page.
 - **`Feedback` needs a `FeedbackOut`** — pass the one from a composable (`useFeedback()` or an
   overview/form composable), not a string.
 - **`Autocomplete`'s result panel places itself.** It is teleported to `<body>` and `position: fixed`, so a
@@ -242,6 +245,27 @@ it before writing a new component.
 - **Escape closes `Autocomplete`'s result panel** and clears text that selected nothing, without selecting. A modal
   around the control stays open until the next Escape. With nothing selected, an arrow key then searches and opens it
   again.
+- **`Autocomplete` shows the newest search only.** `debounceTime` collapses the keystrokes inside it into one
+  search; a search that answers after a newer one has started changes neither `items` nor `isLoading`, whichever
+  answers first. Closing the panel (Escape, a selection, a click outside) and unmounting drop the search in flight
+  the same way. A custom skin over `useAutocomplete` gets this without code of its own.
+- **`Autocomplete`'s slots.** The default slot renders each result and gets `{ item, q, parts }`: `parts` is the
+  display text split around the match (`{ text, match }[]`), so a custom result (two lines, an avatar) keeps the
+  highlight. The `footer` slot, given `{ q, items, close }`, adds a row under the results that stays in view: actions
+  on the typed text, such as "Create '…'" or "Browse all". Call `close()` before acting; the panel stays open on a
+  search that found nothing, so the footer is reachable then too. The panel is on `<body>`, out of Tab's reach (a
+  modal keeps Tab inside the dialog), so the arrow keys reach the footer: ↓ past the last result (or with none)
+  focuses its first enabled button, link or input, ←/→ (and ↓), Home and End move between them, ↑ goes back to the
+  input, Enter and Space act, Escape closes the panel, and Tab or Shift+Tab closes it with the focus back on the
+  input. A custom skin over `useAutocomplete` binds `handleFooterKeydown` to `@keydown` on its
+  `.rg-autocomplete__footer` inside `resultEl`. The input's focus handler searches only while the panel is closed, so
+  the focus coming back from the footer leaves the results alone.
+- **`Autocomplete`'s panel lines up with the field, not the input.** It is at least as wide as the closest `.rg-anchor`
+  around the input, else the closest `.input-group`, else the input. A field holding more than the input group (chips
+  plus the input that adds the next one) carries `rg-anchor`.
+- **`@regira/modules/theme.css` is the opt-in finished look** — import it after `style.css` and before the app's
+  `theme.scss`. Framework-free CSS over Bootstrap's variables and the `rg-*` hooks; `--rg-accent` re-themes it. Its
+  tokens and the field contract (`rg-field`, `rg-chip`, …) are in [ui.customize.md](ui.customize.md).
 - **`Autocomplete` needs the click-outside directive installed.** Its dropdown uses `v-click-outside`
   internally, so the app must install the plugin from `@regira/modules/vue/directives`
   (`import { clickOutside } from "@regira/modules/vue/directives"; app.use(clickOutside)`); without it Vue warns

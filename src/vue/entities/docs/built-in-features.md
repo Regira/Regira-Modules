@@ -35,6 +35,8 @@ template — passing the relation **object**, not its id. **`fromCache(id?)`** i
 
 `usePreloader()` (and `preloaderPlugin`) warm caches for lookup entities right after login, so forms
 open with their dropdowns already populated. Preload the entities a form depends on before navigating to it.
+`preload(types)` and `ready()` settle with one `PromiseSettledResult` per type, a failed list included. A type with no
+service registered under its name fails its own entry, with a message that names it; the other types still preload.
 
 ## Navigation
 
