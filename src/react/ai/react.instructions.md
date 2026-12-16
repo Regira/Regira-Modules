@@ -101,7 +101,8 @@ keeps `handle` on the route and lazy-loads its `Component`.
 - Events are callback props: `onSave`, `onRemove`, `onRestore`, `onCancel`, `onChangeState`, and `onChange` for
   Vue's `update:modelValue`. A form is driven by `value` (its owner's item): a new `value` hands it another item.
 - `view.controller` is the core controller; `useRouteOverview({ ...view.controller, handler: () => view.searchHandler() })`
-  binds its boxes to the URL.
+  binds its boxes to the URL. A view with `append` (a list that loads more as it scrolls) passes
+  `handler: () => view.searchHandler(true)`: without `true`, each change of the URL fetches every batch on screen again.
 
 ## Filters
 
@@ -202,7 +203,9 @@ import it eagerly, or keep the names (`build: { rolldownOptions: { output: { kee
 confirmSelection? }, { onChange, onIdChange, onSelect, onQInput })` is the Vue `Autocomplete`'s logic without the
 component. Vue's events map explicitly: `update:modelValue` → `onChange`, `update:idValue` → `onIdChange`, `select` →
 `onSelect`, `qInput` → `onQInput`. The owner holds the selection as `value`; after a select the text is the owner's
-`value` once it arrives (an owner that keeps none gets an empty input). Render it yourself:
+`value` once it arrives (an owner that keeps none gets an empty input). Without `confirmSelection` the arrow keys select
+as they move, so each press fires `onChange` and `onSelect`; a picker whose selection acts at once (adds a row, runs a
+search) sets `confirmSelection: true`. Render it yourself:
 
 - the input: `ref={ac.inputRef}`, `role="combobox"`, `aria-autocomplete="list"`, `aria-expanded={ac.isOpen}`,
   `aria-controls={ac.listboxId}`, `aria-activedescendant` = `ac.optionId(ac.selectedIndex)` while open with

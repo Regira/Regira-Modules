@@ -68,7 +68,8 @@ Arrays serialize as repeated query keys, and keys starting with `$` are stripped
 which copies it into the **route query of the generated dashboard/navbar link**. Nothing reads it on the request
 path, so it applies only when the user arrives by clicking that link — it is lost on refresh, on a deep link,
 on back-navigation and on any `router.push`. Anything that must hold for every request (a default `sortBy`,
-`includes`, a mandatory filter) belongs in `baseQueryParams`, or in the server-side default.
+`includes`, a default filter) belongs in `baseQueryParams`, or in the server-side default. The search object wins
+per key, so a filter the client must not lift belongs on the API.
 
 ## `EntityDescriptor` (alternative API)
 

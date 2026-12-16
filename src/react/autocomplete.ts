@@ -18,8 +18,8 @@ export type AutocompleteIn<T = any, TKey = IDefaultKey | T> = {
     /** a click outside with no exact match selects the first result */
     autoSelect?: boolean
     /**
-     * the arrow keys only highlight a result, and Enter or a click selects it — for a selection that acts on every
-     * change. Once the results are in, a result's exact text, typed, is selected by Enter or by a click outside the
+     * the arrow keys only highlight a result, and Enter or a click selects it — for a selection that acts at once (adds a
+     * row, runs a search): without it each arrow key selects and fires `onSelect`. Once the results are in, a result's exact text, typed, is selected by Enter or by a click outside the
      * control. Enter with nothing to select leaves the panel open.
      */
     confirmSelection?: boolean

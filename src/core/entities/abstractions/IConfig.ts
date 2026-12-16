@@ -18,7 +18,11 @@ export interface IConfig extends Record<string, any> {
 
     /** the slice's URL path, without the leading "/": one segment ("products") or several ("admin/products") */
     routePrefix: string
-    /** sent on list/search/searchUnion only; details() needs none: the API's Details loads every registered include */
+    /**
+     * sent on list/search/searchUnion only, under the search object, which wins per key (`{ ...baseQueryParams, ...so }`):
+     * a filter the client must not lift belongs on the API; details() needs none: the API's Details loads every
+     * registered include
+     */
     baseQueryParams?: Record<string, unknown>
     initialQuery?: Record<string, unknown>
 

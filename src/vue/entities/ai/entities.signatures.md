@@ -231,7 +231,7 @@ export interface IConfig extends Record<string, any> {
     //                          Overview hides "New" and shows read-only rows, Details a read-only form (entities.patterns →
     //                          Permission-gated UI). Hides buttons only — the API still authorizes every write
     routePrefix: string // the slice's URL path, without the leading "/": one segment ("products") or several ("admin/products")
-    baseQueryParams?: Record<string, unknown> // merged into every list/search request
+    baseQueryParams?: Record<string, unknown> // merged under every list/search request: the search object wins per key
     initialQuery?: Record<string, unknown> // seeds the generated nav link's route query — nothing else reads it
     overviewTitle?: string
     detailsTitle?: string
@@ -253,7 +253,8 @@ export enum NavTypes {
 
 ⚠️ **`initialQuery` has exactly one consumer:** `createNavItem` copies it into the generated dashboard/navbar
 link's route query. It is therefore **lost on refresh and on a deep link** — anything that must hold for every
-request (`sortBy`, `includes`, a mandatory filter) belongs in `baseQueryParams`.
+request (`sortBy`, `includes`, a default filter) belongs in `baseQueryParams`. The search object wins per key, so a
+filter the client must not lift belongs on the API.
 
 ```ts
 import { EntityDescriptor } from "@regira/modules/vue/entities"

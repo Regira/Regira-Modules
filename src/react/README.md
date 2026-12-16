@@ -165,6 +165,9 @@ function ProductOverview() {
 }
 ```
 
+A view with `append`, which loads more rows as the list scrolls, passes `handler: () => view.searchHandler(true)`:
+without `true`, each change of the URL fetches every batch on screen again instead of starting over at one page.
+
 `searchObject` is required, `{}` for a view without a filter. `useSearchView` and `useListView` fetch nothing on mount:
 `useRouteOverview` does, or the view's own `useOnAuthenticated(() => view.searchHandler())`. Under StrictMode a view
 that fetches in its own `useEffect` fetches twice in development; the newest search wins, so the rows are right.
@@ -422,7 +425,8 @@ search. Only the newest search shows: one that answers after a newer one has sta
 `isLoading`, and closing the panel (Escape, a selection, a click outside) drops the search in flight the same way.
 Unmounting closes the panel and drops it too, and so does an `<Activity>` that hides the control: it shows again
 closed, its text the owner's `value`, so what was typed and not selected is gone. `confirmSelection` makes the arrow
-keys only highlight, for a selection that acts on every change; `autoSelect` makes a click outside with no exact match
+keys only highlight, for a selection that acts at once (adds a row, runs a search): without it each arrow key selects
+and fires `onSelect`; `autoSelect` makes a click outside with no exact match
 take the first result.
 
 The app renders the input and the panel. It binds `inputRef` and `resultRef`, styles the panel with `resultStyle`, and

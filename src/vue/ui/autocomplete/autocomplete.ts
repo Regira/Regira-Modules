@@ -35,8 +35,8 @@ export interface AutocompleteProps<T = any, TKey = IDefaultKey | T> {
     autoSelect?: boolean
     allowFreeInput?: boolean
     /**
-     * the arrow keys only highlight a result, and Enter or a click selects it — for a selection that acts on every
-     * change. Once the results are in, a result's exact text, typed, is selected by Enter or by a click outside the
+     * the arrow keys only highlight a result, and Enter or a click selects it — for a selection that acts at once (adds a
+     * row, runs a search): without it each arrow key selects and fires `select`. Once the results are in, a result's exact text, typed, is selected by Enter or by a click outside the
      * control, not by Tab. Enter with nothing to select leaves the panel open.
      */
     confirmSelection?: boolean

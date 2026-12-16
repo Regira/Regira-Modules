@@ -142,6 +142,7 @@ heading, consolidated into upgrade notes, new, fixes and guides ([AGENTS.md](AGE
   - The declaration comments cover `defaultPageSize`, `list`'s page size clamp, `SaveResult`, `FeedbackView.error` and `getFile`.
   - `toFeedbackError` starts each segment of the server's field keys lower-case, under *Errors of a failed request*.
   - `IConfig.defaultPageSize` is required, with `DEFAULT_PAGESIZE` (10) as the usual value, in its declaration comment and the entities and React guides.
+  - `IConfig.baseQueryParams` goes under the search object, which wins per key, so a filter the client must not lift belongs on the API: in its declaration comment, the entities signatures and the config doc.
 - **react:**
   - The examples pass `clientApp`, which is optional, to `createRegira`.
   - A new example edits owned rows with `useListItemInput`.
@@ -157,6 +158,9 @@ heading, consolidated into upgrade notes, new, fixes and guides ([AGENTS.md](AGE
   - The overview hooks' signatures show the core inputs they take: `searchObject` is required, `{}` for none.
   - *Pool* keys stores and services on `Product.name`, which the pool's own keys match, and keeps the names unique in a production build: entity classes in the entry chunk, or `keepNames`.
   - *What does not exist in React* names the `entity-attachments` slice and points to the framework-free *Files in the creating request* recipe.
+  - The overview hooks' `applySave` and `applyRemove` change the server only, and `handleSave` and `handleRemove` show the result.
+  - Without `confirmSelection`, each arrow key in `useAutocomplete` selects and fires `onSelect`, so a picker whose selection acts at once sets it.
+  - A search view with `append` and its filters in the URL passes `handler: () => view.searchHandler(true)` to `useRouteOverview`, and `loadMore` and `searchHandler` say what each fetches.
 
 ## 6.6.3 — 2026-11-18
 
