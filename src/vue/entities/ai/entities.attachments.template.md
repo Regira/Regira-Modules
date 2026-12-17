@@ -523,4 +523,4 @@ An extra field on the link goes in the `extra` slot, beside each row:
 > save). Expose the download **anonymously** if
 > `<img src>` tags render thumbnails (a guarded download 401s — the tag sends no `Authorization` header).
 > See `Regira.Entities` → _Public (anonymous) attachment downloads_. A file that must stay private loads through
-> `getFile` instead (entities.patterns → _Attachments (files)_).
+> `getFile` instead (entities.patterns → _Show a stored file behind the guard_).

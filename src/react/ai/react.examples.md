@@ -26,6 +26,8 @@ const regira = createRegira({
     router,
     lang: { defaultLang: "en", messages },
     // clientApp = the token audience, one of the API's configured audiences; optional: defaults to the API's audience
+    // no token manager hides the token from an injected script (XSS): regira_modules.vue.auth → auth.instructions →
+    // Token storage; the trade-offs hold for React too
     auth: { axios, tokenManager: new LocalStorageTokenManager("token"), clientApp: "MyApp" },
 })
 await regira.start()
@@ -222,7 +224,8 @@ function ProductList({ rows, reload }: { rows: Array<Product>; reload(): void })
     return h(
         "div",
         null,
-        // the row goes to `open` itself: a `value` set in this same handler would only arrive on the next render
+        // the row goes to `open` itself, which fetches it again: a `value` set in this same handler would only arrive on
+        // the next render
         rows.map((row) => h("button", { key: row.id, onClick: () => void modal.open(row) }, row.$title)),
         h("button", { onClick: () => void modal.open() }, "New"),
         // theme.css styles a dialog by the modal contract: rg-modal > modal d-block > modal-dialog > modal-content,

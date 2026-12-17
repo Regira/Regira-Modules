@@ -110,6 +110,7 @@ type UploadOptions = Record<string, unknown> & {
     method?: string
     headers?: Record<string, string>
     data?: Record<string, unknown>
+    /** the form field the files are sent in; default "file" (toFormData's own default is "files") */
     filesParameterName?: string
 }
 // upload blob

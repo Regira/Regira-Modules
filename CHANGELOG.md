@@ -5,6 +5,14 @@ bullet under **Unreleased** in the same change, and leaves `version` in `package
 the last published release. On release, the Unreleased block becomes a `## x.y.z — YYYY-MM-DD`
 heading, consolidated into upgrade notes, new, fixes and guides ([AGENTS.md](AGENTS.md) §8).
 
+## Unreleased
+
+- `core`: `upload`'s `filesParameterName` says it defaults to `"file"`, where `toFormData`'s own default is `"files"`.
+- `react`: `useModalForm().open` says a saved item is fetched again (archived included), so a list row is enough, and that none starts a new item with the defaults.
+- `_template`: the relation-filter comments say the scaffold's `as number` cast hides a widened filter type from vue-tsc, and how to bind a field that code fills with several ids; the route hint after scaffolding names the controller that serves the entity instead of `<Entity>Controller`.
+- Guides — **vue/entities:** the scaffold leaves two TODOs in `selecting/` besides the eight `(c)` files (`InputSelector.vue`'s `createDefaults`, `Autocomplete.vue`'s detail line); showing a stored file behind the guard in `<img>` or `<iframe>` has a recipe heading of its own, which the troubleshooting table points to.
+- Guides — **react:** the card and the setup example say no token manager hides the token from XSS, and point to the trade-offs in the Vue auth guide.
+
 ## 6.7.0 — 2026-12-16
 
 ### ⚠️ Upgrade notes

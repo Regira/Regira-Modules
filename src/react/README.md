@@ -42,6 +42,8 @@ const router = createBrowserRouter([
 const regira = createRegira({
     router,
     lang: { defaultLang: "en", messages: () => import("./messages.json").then((m) => m.default) },
+    // no token manager hides the token from an injected script (XSS): src/vue/auth → auth.instructions →
+    // Token storage; the trade-offs hold for React too
     auth: { axios, tokenManager: new LocalStorageTokenManager("token"), clientApp: "MyApp" },
 })
 await regira.start()

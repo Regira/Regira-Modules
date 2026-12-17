@@ -584,7 +584,8 @@ const relationBlocks = {
         )
         .join("\n"),
     // filter/SearchObject.ts — a filter per relation. SCALAR by design: an InputSelector speaks one id
-    // (`idValue?: number | string`), so widening this to an array is 9 TS2322s in FilterAdv.vue. The API's
+    // (`idValue?: number | string | null`), and the `as number` cast below hides a widened type from vue-tsc: a field that
+    // code also fills with several ids binds the selector through a computed over `[so.xId].flat()[0]`. The API's
     // ICollection<TKey> binds one value or many, so widening later — with `multiple` and `idsValue` — is UI-only.
     searchFields: filteredRelations.map((r) => `    ${r.field}Id?: number // filter on ${r.name}`).join("\n"),
     // filter/FilterAdv.vue — the control, its entity ref, and the reset that clears it
@@ -969,7 +970,7 @@ if (sliceGenerated) {
         console.log(`  Modal slice: isComplex is false (create/edit in FormModalButton), and filter/Filter.vue keeps the FilterAdv toggle on.`)
     }
     console.log(
-        `  Confirm api "${api}" equals the server route — [Route("${api.slice(1)}")] on ${name}Controller, or with mapped entity endpoints (MapEntityEndpoints) the route of ${name}'s registration. A mismatch 404s every call; re-run with --api <path> to change it.`
+        `  Confirm api "${api}" equals the server route — [Route("${api.slice(1)}")] on the controller that serves ${name}, or with mapped entity endpoints (MapEntityEndpoints) the route of ${name}'s registration. A mismatch 404s every call; re-run with --api <path> to change it.`
     )
     if (!dataOnly) missingChromeKeys()
     if (attachmentsOwner) {

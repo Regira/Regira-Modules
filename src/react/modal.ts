@@ -65,7 +65,9 @@ export type ModalFormOut<T extends IEntity> = {
      */
     update(change: (item: T) => void): void
     /**
-     * opens `item`, or `value` when none is given. Call it from a handler (`() => modal.open(row)`), not as one:
+     * opens `item`, or `value` when none is given; a saved item (one with an id) is fetched again, archived included,
+     * so a list row is enough, and none starts a new item with the defaults. Call it from a handler
+     * (`() => modal.open(row)`), not as one:
      * `onClick={modal.open}` would open the click event.
      */
     open: (item?: T) => Promise<void>

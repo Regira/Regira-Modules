@@ -1190,42 +1190,44 @@ few megabytes and the per-file upload for larger ones (the API's request size li
 file sent with an owner that is still being created is stored under the owner's id as it was then, `0`; downloads,
 replacing and deleting work the same.
 
-> **`<img src>` on a guarded download 401s** — the tag sends no `Authorization` header. Preview a file not yet
-> uploaded from its in-memory `uri` (object URL). Show a stored file that must stay private (a draft's image) from
-> an object URL of a download through the shared axios, which sends the bearer; expose the download **anonymously**
-> on the back-end only for public files (`Regira.Entities` → _Public (anonymous) attachment downloads_):
->
-> ```ts
-> import { onBeforeUnmount, ref, watch } from "vue"
-> import { useAxios } from "@regira/modules/vue/http"
->
-> const props = defineProps<{ uri?: string }>() // the link DTO's uri
-> const src = ref<string>()
-> const release = () => {
->     if (src.value) URL.revokeObjectURL(src.value) // an object URL holds its blob until revoked
-> }
-> let latest = 0
-> watch(
->     () => props.uri,
->     async (uri) => {
->         const load = ++latest
->         release()
->         src.value = undefined
->         if (!uri) return
->         const url = URL.createObjectURL(await useAxios().getFile(uri))
->         if (load !== latest) return URL.revokeObjectURL(url) // a newer uri, or the unmount, took over
->         src.value = url
->     },
->     { immediate: true }
-> )
-> onBeforeUnmount(() => {
->     latest++
->     release()
-> })
-> // <img v-if="src" :src="src" alt="" />
-> ```
->
-> The list DTO nests file metadata under `attachment.*` (`item.attachment?.fileName`), not on the row root — read it there.
+### Show a stored file behind the guard (`<img>`, `<iframe>`, PDF preview)
+
+**`<img src>` on a guarded download 401s** — the tag sends no `Authorization` header. Preview a file not yet
+uploaded from its in-memory `uri` (object URL). Show a stored file that must stay private (a draft's image) from
+an object URL of a download through the shared axios, which sends the bearer; expose the download **anonymously**
+on the back-end only for public files (`Regira.Entities` → _Public (anonymous) attachment downloads_):
+
+```ts
+import { onBeforeUnmount, ref, watch } from "vue"
+import { useAxios } from "@regira/modules/vue/http"
+
+const props = defineProps<{ uri?: string }>() // the link DTO's uri
+const src = ref<string>()
+const release = () => {
+    if (src.value) URL.revokeObjectURL(src.value) // an object URL holds its blob until revoked
+}
+let latest = 0
+watch(
+    () => props.uri,
+    async (uri) => {
+        const load = ++latest
+        release()
+        src.value = undefined
+        if (!uri) return
+        const url = URL.createObjectURL(await useAxios().getFile(uri))
+        if (load !== latest) return URL.revokeObjectURL(url) // a newer uri, or the unmount, took over
+        src.value = url
+    },
+    { immediate: true }
+)
+onBeforeUnmount(() => {
+    latest++
+    release()
+})
+// <img v-if="src" :src="src" alt="" />
+```
+
+The list DTO nests file metadata under `attachment.*` (`item.attachment?.fileName`), not on the row root — read it there.
 
 ## Form validation & error handling
 

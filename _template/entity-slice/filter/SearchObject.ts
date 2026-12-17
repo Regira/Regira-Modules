@@ -4,8 +4,10 @@ export class EntitySearchObject extends SearchObjectBase {
     // `q` (free-text) is inherited from SearchObjectBase. Add your filters:
     title?: string // TODO: your filter fields — placeholder; rename/remove it here AND in FilterAdv.vue
     // barId?: number                     // an FK filter bound to an <InputSelector> must be a SCALAR — the
-    //                                    // control speaks one id (`idValue?: number | string | null`), so widening it
-    //                                    // to an array is 9 TS2322s in FilterAdv.vue
+    //                                    // control speaks one id (`idValue?: number | string | null`): widened to an
+    //                                    // array, the binding in FilterAdv.vue is a TS2322, and the `as number` cast
+    //                                    // `--rel` writes hides it from vue-tsc — a field that code also fills with
+    //                                    // several ids binds the selector through a computed over `[so.barId].flat()[0]`
     // tagId?: number | Array<number>     // arrays serialize as repeated query keys — for filters you populate
     //                                    // from code or bind to an <InputSelector multiple> (`idsValue`). The API
     //                                    // accepts both (its ICollection<TKey> binds one value or many), so
