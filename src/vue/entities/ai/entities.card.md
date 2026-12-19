@@ -32,7 +32,7 @@
 ## Build tier & scaffold
 
 - **Default = the full reference scaffold, whatever the app type.** `scaffold.mjs --shell` once
-  (`--no-auth` variant exists), `scaffold.mjs <Entity>` per entity; you edit only the eight `(c)` files.
+  (`--no-auth` variant exists), `scaffold.mjs <Entity>` per entity; you edit the eight `(c)` files, and close the two TODOs in `selecting/`.
   Pick a lighter tier only on an explicit user ask.
 - **The scaffolded views are default implementations — replace them with your own design freely, but keep
   the functionality.** Custom shell/slice components are expected, not a deviation; what may not be lost is

@@ -25,6 +25,10 @@
   API's configured audiences. It is optional: without it the API issues the token for its configured audience, and
   answers `400` when a token for that audience would not validate (only an `Audiences` list, or an `Audience` the
   list leaves out).
+- **Token storage** is core's `ITokenManager` (`LocalStorageTokenManager`, `CookieTokenManager`,
+  `MemoryTokenManager`); none hides the token from XSS. The trade-offs are in
+  [auth.instructions → Token storage](../../vue/auth/ai/auth.instructions.md#token-storage)
+  (`get_package(id: "regira_modules.vue.auth", section: "auth.instructions", heading: "Token storage")`).
 - **Hooks hand back snapshots:** plain values for this render plus stable actions. Overviews: `useSearchView` /
   `useListView` take a required `searchObject` (`{}` for none) and fetch nothing on mount; start the first fetch
   with `useRouteOverview` (search in the URL) **or** `useOnAuthenticated(() => view.searchHandler())`, not both and
