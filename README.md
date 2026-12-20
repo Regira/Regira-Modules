@@ -12,9 +12,9 @@ UI kit. Use them from **Vue 3**, from **React 19** (experimental), or from plain
   page, a create/edit form and a filter, backed by a shared HTTP client and a pooled entity cache.
 - **One core, two frameworks** — the behaviour lives in a framework-free core; the Vue composables and the React
   hooks are thin wrappers over the same controllers, so both get the same rules from one implementation.
-- **App scaffolding** — one command writes a type-checked app shell, one more per entity writes a complete CRUD
+- **App scaffolding (Vue)** — one command writes a type-checked app shell, one more per entity writes a complete CRUD
   slice.
-- **Typed and tree-shakeable** — every module is its own ESM entry with full type declarations.
+- **Typed, per-module entries** — every module is its own ESM entry with full type declarations.
 - **Agent-ready** — the hosted Regira MCP server serves the same guides to coding agents.
 
 📖 **Documentation: [regira.github.io/Regira-Modules](https://regira.github.io/Regira-Modules/)**
@@ -24,6 +24,9 @@ UI kit. Use them from **Vue 3**, from **React 19** (experimental), or from plain
 ```bash
 npm install @regira/modules
 ```
+
+This writes a caret range of the latest published version to `package.json`; don't pin a specific version by
+hand.
 
 `axios` and `date-fns` are required peers. The framework peers are optional — install those of the layer you use:
 
@@ -82,6 +85,9 @@ import "@regira/modules/style.css" // the styles the components rely on
 import "@regira/modules/theme.css" // optional: the library's finished look over Bootstrap 5
 ```
 
+The Vue UI kit and the scaffolded views use Bootstrap 5 markup; Bootstrap is not a peer dependency, so the app
+installs `bootstrap@^5.3` itself.
+
 ## Modules
 
 ### Vue
@@ -121,7 +127,7 @@ import "@regira/modules/theme.css" // optional: the library's finished look over
 <details>
 <summary>Dormant modules — kept for existing apps, not for new code</summary>
 
-| Module                                                                               | Import                     | Status                                                             |
+| Module                                                                               | Import                     | Notes                                                              |
 | ------------------------------------------------------------------------------------ | -------------------------- | ------------------------------------------------------------------ |
 | [Entities (legacy)](https://github.com/Regira/Regira-Modules/tree/main/src/entities) | `@regira/modules/entities` | Exports nothing; use `@regira/modules/vue/entities`                |
 | [Firebase](https://github.com/Regira/Regira-Modules/tree/main/src/firebase)          | `@regira/modules/firebase` | Realtime Database REST `EntityService` and `AuthenticationService` |

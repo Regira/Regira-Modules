@@ -7,6 +7,7 @@ heading, consolidated into upgrade notes, new, fixes and guides ([AGENTS.md](AGE
 
 ## Unreleased
 
+- Guides — **README:** the npm landing page covers installation per framework (Vue, React, core), getting started, styling and the full module index; the docs site's getting-started guide and module stack cover React and Core, and present the `@/regira` alias as legacy.
 - Guides — **auth:** with a public home page, the scaffolded reset-password view's "Sign in" (and a confirm-email page's) binds `requestLogin`, since sending the visitor home no longer opens the login modal; `_template`: the view's comment says so.
 - Guides — **react:** the route guard runs after the navigation has settled, so a refused page can have mounted and sent its first request by then; a layout renders its outlet through `routeAllows` to keep it from mounting.
 
