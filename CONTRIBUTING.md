@@ -1,6 +1,7 @@
 # Contributing
 
-Procedures for specific contributor tasks. The rules that hold for every change are in [AGENTS.md](AGENTS.md).
+Procedures for specific contributor tasks. The rules that hold for every change are in [AGENTS.md](AGENTS.md),
+and the commands (build, test, type-check, docs site) in its §3.
 
 ## Adding, renaming or removing a module
 
@@ -28,3 +29,41 @@ from `src/` into `docs/reference/<id>/`, rewriting relative links to the site's 
   reconciling it by hand, and never edit a file under `reference/` — the next build overwrites it.
 - The site sets `ignoreDeadLinks`, because module docs legitimately link to source files that have no
   published page. A broken link therefore **will not** fail the build; check links in `src/**` yourself.
+
+## Updating dependencies
+
+```bash
+npx npm-check-updates
+npx npm-check-updates -u
+
+npm install
+
+npm audit fix
+```
+
+## Publishing
+
+Publishing to the npm registry runs through [`.github/workflows/publish-npm.yml`](.github/workflows/publish-npm.yml):
+
+1. Bump the version, or verify it already exceeds the last published release:
+    ```bash
+    npm version patch --no-git-tag-version
+    ```
+    `patch` covers fixes and doc-only changes, `minor` backward-compatible features, `major` breaking changes.
+    Published npm versions are immutable, so the new version must exceed the last release; if it was already
+    bumped since the last publish, reuse that bump rather than adding another.
+2. In `CHANGELOG.md`, turn the **Unreleased** block into a `## <version> — <date>` heading and consolidate it into
+   sections ([AGENTS.md](AGENTS.md) §8).
+3. Merge the release into `main`, then tag the merge commit there and push the tag:
+    ```bash
+    git checkout main && git pull
+    git tag v<version> && git push origin v<version>   # <version> = the version in package.json
+    ```
+    The workflow verifies that the tag matches `package.json`, the tagged commit is on `main`, the version is not
+    already on npm, and the changelog has the dated release heading; it then type-checks, tests, builds (via
+    `prepack`), and publishes with provenance. It can also be run manually from the Actions tab, started from the
+    version tag under _Use workflow from_.
+
+The workflow needs the `NPM_TOKEN` repository secret. For a package's first publish this must be an all-packages
+(or org-scoped) npm access token, because a granular token cannot be scoped to a package that does not exist on the
+registry yet; afterwards it can be a granular token narrowed to read/write on `@regira/modules`.

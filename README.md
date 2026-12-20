@@ -1,175 +1,154 @@
 # Regira Modules
 
-`@regira/modules` — the Regira front-end library: TypeScript and Vue 3 building blocks (entities/CRUD,
-http, ioc, auth, ui, formatters, …) that pair with the Regira back-end packages.
+[![npm](https://img.shields.io/npm/v/@regira/modules.svg)](https://www.npmjs.com/package/@regira/modules)
+[![license](https://img.shields.io/npm/l/@regira/modules.svg)](https://github.com/Regira/Regira-Modules/blob/main/LICENSE)
+[![docs](https://img.shields.io/badge/docs-regira.github.io-blue.svg)](https://regira.github.io/Regira-Modules/)
 
-## Documentation
+**The Regira front-end library.** TypeScript building blocks for single-page apps that run against a
+Regira.Entities API: an entity/CRUD client, HTTP, dependency injection, JWT authentication, i18n, formatters and a
+UI kit. Use them from **Vue 3**, from **React 19** (experimental), or from plain TypeScript.
 
-**[regira.github.io/Regira-Modules](https://regira.github.io/Regira-Modules/)** publishes all of the
-below as a searchable site — the same markdown, cross-linked, with a module sidebar.
+- **Entities / CRUD** — describe an entity once (model, service, config) and get a searchable overview, a details
+  page, a create/edit form and a filter, backed by a shared HTTP client and a pooled entity cache.
+- **One core, two frameworks** — the behaviour lives in a framework-free core; the Vue composables and the React
+  hooks are thin wrappers over the same controllers, so both get the same rules from one implementation.
+- **App scaffolding** — one command writes a type-checked app shell, one more per entity writes a complete CRUD
+  slice.
+- **Typed and tree-shakeable** — every module is its own ESM entry with full type declarations.
+- **Agent-ready** — the hosted Regira MCP server serves the same guides to coding agents.
 
-Each module ships a developer README (linked below) with deeper guides under its `docs/` folder where
-present. Building a Vue 3 SPA against a Regira.Entities API? Start with the
-[entities client](src/vue/entities/README.md); otherwise pick a module from the tables.
+📖 **Documentation: [regira.github.io/Regira-Modules](https://regira.github.io/Regira-Modules/)**
 
-**Vue modules**
-
-| Module                           | Developer docs                                     |
-| -------------------------------- | -------------------------------------------------- |
-| Entities (Vue CRUD client)       | [src/vue/entities](src/vue/entities/README.md)     |
-| HTTP (shared axios + helpers)    | [src/vue/http](src/vue/http/README.md)             |
-| IoC (service container)          | [src/vue/ioc](src/vue/ioc/README.md)               |
-| Auth (JWT bearer auth)           | [src/vue/auth](src/vue/auth/README.md)             |
-| UI (components & plugins)        | [src/vue/ui](src/vue/ui/README.md)                 |
-| App (lifecycle & culture)        | [src/vue/app](src/vue/app/README.md)               |
-| Lang (i18n)                      | [src/vue/lang](src/vue/lang/README.md)             |
-| Formatters                       | [src/vue/formatters](src/vue/formatters/README.md) |
-| Directives                       | [src/vue/directives](src/vue/directives/README.md) |
-| Online (connectivity)            | [src/vue/online](src/vue/online/README.md)         |
-| Debug                            | [src/vue/debug](src/vue/debug/README.md)           |
-| Vue Helper (composition helpers) | [src/vue/vue-helper](src/vue/vue-helper/README.md) |
-
-**React (experimental)**
-
-| Module                                                                             | Developer docs                   |
-| ---------------------------------------------------------------------------------- | -------------------------------- |
-| React (hooks over the Vue modules' controllers, app-wide state, React Router glue) | [src/react](src/react/README.md) |
-
-**Core (framework-agnostic)**
-
-| Module                                                                                                                    | Developer docs                             |
-| ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| Core (the framework-free half of the Vue modules, for an app without Vue)                                                 | [src/core](src/core/README.md)             |
-| Utilities                                                                                                                 | [src/utilities](src/utilities/README.md)   |
-| Extensions                                                                                                                | [src/extensions](src/extensions/README.md) |
-| TreeList                                                                                                                  | [src/treelist](src/treelist/README.md)     |
-| Events                                                                                                                    | [src/events](src/events/README.md)         |
-| IO (file/image helpers)                                                                                                   | [src/io](src/io/README.md)                 |
-| Entities (dormant — legacy entity client; the `@regira/modules/entities` subpath exists, but its barrel currently exports nothing) | [src/entities](src/entities)               |
-| Firebase (dormant — Realtime Database REST `EntityService` + `AuthenticationService`)                                     | [src/firebase](src/firebase)               |
-| Identity (dormant — `IdentityManager`: login/refresh state with auto-refresh, broadcasting via Events)                    | [src/identity](src/identity)               |
-
-> Consuming the library is covered under **Install** below.
-
-## Updating
-
-```bash
-npx npm-check-updates
-npx npm-check-updates -u
-
-npm install
-
-npm audit fix
-```
-
-## Publish
-
-Publishing to the npm registry runs through [`.github/workflows/publish-npm.yml`](.github/workflows/publish-npm.yml). Release flow:
-
-1. Bump the version (or verify it already exceeds the last published release):
-    ```bash
-    npm version patch --no-git-tag-version
-    ```
-    (`patch` covers fixes and doc-only changes, `minor` backward-compatible features, `major` breaking
-    changes. Published npm versions are immutable, so the new version must exceed the last release —
-    if it was already bumped since the last publish, reuse that bump rather than adding another.)
-2. In `CHANGELOG.md`, turn the **Unreleased** block into a `## <version> — <date>` heading and consolidate
-    it into sections ([AGENTS.md](AGENTS.md) §8).
-3. Merge the release into `main`, then tag the merge commit there and push the tag:
-    ```bash
-    git checkout main && git pull
-    git tag v<version> && git push origin v<version>   # <version> = the version in package.json
-    ```
-    The workflow verifies the tag matches `package.json`, the tagged commit is on `main`, the version is
-    not already on npm, and the changelog has the dated release heading; it then type-checks, tests,
-    builds (via `prepack`), and publishes with provenance. It can also be run manually from the Actions
-    tab, started from the version tag under *Use workflow from*.
-
-The workflow needs the `NPM_TOKEN` repository secret. For the first publish this must be an
-all-packages (or org-scoped) npm access token — a granular token cannot be scoped to a package that
-does not exist on the registry yet. After the first publish it can be swapped for a granular token
-narrowed to read/write on the `@regira/modules` package.
-
-## Install
-
-Published to the npm registry as [`@regira/modules`](https://www.npmjs.com/package/@regira/modules)
-(source: https://github.com/Regira/Regira-Modules):
+## Installation
 
 ```bash
 npm install @regira/modules
 ```
 
-`npm install` resolves the **latest published version** and writes the caret range to `package.json` —
-don't pin a specific version by hand.
+`axios` and `date-fns` are required peers. The framework peers are optional — install those of the layer you use:
 
-`package.json` defines full `exports` subpaths, so consumers import the published specifiers directly — no
-Vite alias or tsconfig path required:
+| Your app                     | Install alongside                                                      |
+| ---------------------------- | ---------------------------------------------------------------------- |
+| Vue 3                        | `vue@^3.5` `vue-router@^5` `pinia@^3` `axios@^1` `date-fns@^4`         |
+| React 19 (experimental)      | `react@^19` `react-dom@^19` `react-router@^8` `axios@^1` `date-fns@^4` |
+| Plain TypeScript (core only) | `axios@^1` `date-fns@^4`                                               |
+
+Each module is imported through its own subpath; no alias or path mapping is needed:
 
 ```ts
-import { EntityBase } from "@regira/modules/vue/entities"
+import { EntityServiceBase } from "@regira/modules/vue/entities"
 import { useAxios } from "@regira/modules/vue/http"
 ```
 
-<details><summary>Legacy <code>@/regira</code> alias (opt-in)</summary>
+## Getting started
 
-Redundant with the `exports` subpaths above — use it only for an app already written against the
-`@/regira/*` specifier.
+### Vue
 
-_vite.config.ts_
+The package ships its reference app as a template. Scaffold the app shell once, then one slice per entity:
+
+```bash
+node node_modules/@regira/modules/_template/scaffold.mjs --shell     # app shell (--no-auth for apps without login)
+node node_modules/@regira/modules/_template/scaffold.mjs Product     # a complete CRUD slice for Product
+```
+
+The scaffolded views define behaviour, not appearance — restyle them freely. The UI kit and formatters also work
+à la carte in any Vue 3 app. Start with the [Getting started guide](https://regira.github.io/Regira-Modules/guide/getting-started)
+and the [Entities reference](https://regira.github.io/Regira-Modules/reference/vue-entities/); the public sample app
+[Regira-PIM-Admin](https://github.com/Regira/Regira-PIM-Admin) shows a complete app.
+
+### React (experimental)
+
+`@regira/modules/react` provides hooks over the same controllers, an app-wide `createRegira` / `RegiraProvider`,
+and React Router glue. It requires React Router 8 with a data router and has no UI kit: the hooks return state and
+actions, and the app renders them. The API may change in a minor release.
 
 ```ts
-resolve: {
-    alias: [
-        // order is important!
-        { find: "@/regira", replacement: fileURLToPath(new URL("./node_modules/@regira/modules/dist", import.meta.url)) },
-        { find: "@", replacement: fileURLToPath(new URL("./src", import.meta.url)) },
-    ]
-}
+import { createRegira, RegiraProvider, entityRoutes } from "@regira/modules/react"
+import { initAxios } from "@regira/modules/core"
 ```
 
-_tsconfig.app.json_
+See the [React reference](https://regira.github.io/Regira-Modules/reference/react/).
 
-```json
-  "compilerOptions": {
-    "paths": {
-      "@/regira/*": ["./node_modules/@regira/modules/dist/*"],
-      "@/*": ["./src/*"]
-    },
-  }
+### Without a framework
+
+`@regira/modules/core` holds the framework-free half: the entity model and services, the shared axios instance, the
+service container, formatters, the auth service and token stores, translations, and the mapping of a failed request
+to form errors. See the [Core reference](https://regira.github.io/Regira-Modules/reference/core/).
+
+### Styling
+
+```ts
+import "@regira/modules/style.css" // the styles the components rely on
+import "@regira/modules/theme.css" // optional: the library's finished look over Bootstrap 5
 ```
+
+## Modules
+
+### Vue
+
+| Module                                                                          | Import                           | Purpose                                                                             |
+| ------------------------------------------------------------------------------- | -------------------------------- | ----------------------------------------------------------------------------------- |
+| [Entities](https://regira.github.io/Regira-Modules/reference/vue-entities/)     | `@regira/modules/vue/entities`   | CRUD client: services, Pinia stores, overview / details / form / filter composables |
+| [HTTP](https://regira.github.io/Regira-Modules/reference/vue-http/)             | `@regira/modules/vue/http`       | Shared axios instance and request helpers                                           |
+| [IoC](https://regira.github.io/Regira-Modules/reference/vue-ioc/)               | `@regira/modules/vue/ioc`        | Service container                                                                   |
+| [Auth](https://regira.github.io/Regira-Modules/reference/vue-auth/)             | `@regira/modules/vue/auth`       | JWT bearer authentication, login and account forms                                  |
+| [UI](https://regira.github.io/Regira-Modules/reference/vue-ui/)                 | `@regira/modules/vue/ui`         | Components and plugins: modal, feedback, paging, loading, autocomplete, tabs, icons |
+| [App](https://regira.github.io/Regira-Modules/reference/vue-app/)               | `@regira/modules/vue/app`        | App lifecycle and culture                                                           |
+| [Lang](https://regira.github.io/Regira-Modules/reference/vue-lang/)             | `@regira/modules/vue/lang`       | Translations (i18n)                                                                 |
+| [Formatters](https://regira.github.io/Regira-Modules/reference/vue-formatters/) | `@regira/modules/vue/formatters` | Date, number, currency and percentage formatting                                    |
+| [Directives](https://regira.github.io/Regira-Modules/reference/vue-directives/) | `@regira/modules/vue/directives` | Custom directives                                                                   |
+| [Online](https://regira.github.io/Regira-Modules/reference/vue-online/)         | `@regira/modules/vue/online`     | Connectivity state                                                                  |
+| [Debug](https://regira.github.io/Regira-Modules/reference/vue-debug/)           | `@regira/modules/vue/debug`      | Debug helpers                                                                       |
+| [Vue Helper](https://regira.github.io/Regira-Modules/reference/vue-helper/)     | `@regira/modules/vue/vue-helper` | Composition helpers                                                                 |
+
+### React (experimental)
+
+| Module                                                            | Import                  | Purpose                                                            |
+| ----------------------------------------------------------------- | ----------------------- | ------------------------------------------------------------------ |
+| [React](https://regira.github.io/Regira-Modules/reference/react/) | `@regira/modules/react` | Hooks over the core controllers, app-wide state, React Router glue |
+
+### Core (framework-free)
+
+| Module                                                                      | Import                       | Purpose                                                                      |
+| --------------------------------------------------------------------------- | ---------------------------- | ---------------------------------------------------------------------------- |
+| [Core](https://regira.github.io/Regira-Modules/reference/core/)             | `@regira/modules/core`       | Entity model and services, HTTP, IoC, formatters, auth service, translations |
+| [Utilities](https://regira.github.io/Regira-Modules/reference/utilities/)   | `@regira/modules/utilities`  | Array, string, file and promise helpers                                      |
+| [Extensions](https://regira.github.io/Regira-Modules/reference/extensions/) | `@regira/modules/extensions` | Prototype extensions (e.g. dates)                                            |
+| [TreeList](https://regira.github.io/Regira-Modules/reference/treelist/)     | `@regira/modules/treelist`   | Tree data structure and traversal                                            |
+| [Events](https://regira.github.io/Regira-Modules/reference/events/)         | `@regira/modules/events`     | Lightweight event mixin                                                      |
+| [IO](https://regira.github.io/Regira-Modules/reference/io/)                 | `@regira/modules/io`         | File and image helpers                                                       |
+
+<details>
+<summary>Dormant modules — kept for existing apps, not for new code</summary>
+
+| Module                                                                               | Import                     | Status                                                             |
+| ------------------------------------------------------------------------------------ | -------------------------- | ------------------------------------------------------------------ |
+| [Entities (legacy)](https://github.com/Regira/Regira-Modules/tree/main/src/entities) | `@regira/modules/entities` | Exports nothing; use `@regira/modules/vue/entities`                |
+| [Firebase](https://github.com/Regira/Regira-Modules/tree/main/src/firebase)          | `@regira/modules/firebase` | Realtime Database REST `EntityService` and `AuthenticationService` |
+| [Identity](https://github.com/Regira/Regira-Modules/tree/main/src/identity)          | `@regira/modules/identity` | `IdentityManager`: login/refresh state with auto-refresh           |
 
 </details>
 
-## Symlinks (legacy)
+## AI agents (MCP)
 
-```bash
-mkdir "node_modules\@regira"
-mklink /J "node_modules\@regira\modules" "C:\Projects\Regira\Regira-Modules\src"
+The hosted Regira MCP server serves these modules' guides, alongside the Regira back-end packages, so a coding agent
+can look them up on demand:
+
+```json
+{ "mcpServers": { "regira": { "type": "http", "url": "https://mcp.regira.com/mcp" } } }
 ```
 
-> The junction has to sit at the scoped path — a directory name cannot contain `/`, so the `@regira`
-> folder must exist before the link is created.
+## Changelog
 
-_vite.config.ts_
+Release notes for every version are in [CHANGELOG.md](https://github.com/Regira/Regira-Modules/blob/main/CHANGELOG.md).
 
-```ts
-  // ...
-  resolve: {
-    alias: {
-      "@": fileURLToPath(new URL("./src", import.meta.url)),
-    },
-    preserveSymlinks: true
-  },
-  // ...
-  server: {
-    fs: {
-      allow: [
-        "C:/Projects/Regira" // add to enable symlink...
-      ]
-    }
-  }
-```
+## Contributing
+
+Development setup, the release flow and repository conventions are in
+[CONTRIBUTING.md](https://github.com/Regira/Regira-Modules/blob/main/CONTRIBUTING.md).
 
 ## License
 
-Apache License 2.0 — see [LICENSE](LICENSE). This library contains no license validation. The Regira back-end packages have their own licensing — see [Regira-Packages licensing](https://github.com/Regira/Regira-Packages/blob/main/licensing.md).
+Apache License 2.0 — see [LICENSE](https://github.com/Regira/Regira-Modules/blob/main/LICENSE). This library
+contains no license validation. The Regira back-end packages are licensed separately — see
+[Regira-Packages licensing](https://github.com/Regira/Regira-Packages/blob/main/licensing.md).
