@@ -1081,7 +1081,7 @@ const username = computed<string | undefined>(() => {
         <div class="row">
             <div class="col-md-8 col-lg-6">
                 <FormSection v-if="token" :title="$t('chooseNewPassword')">
-                    <!-- @login fires from the success message's "Sign in" button: home is protected, so the login modal pops there -->
+                    <!-- @login fires from the success message's "Sign in" button: home is protected, so the login modal pops there; with a public home bind requestLogin instead (auth.instructions → Show the login form on time) -->
                     <ResetPasswordForm
                         :token="token"
                         :username="username"

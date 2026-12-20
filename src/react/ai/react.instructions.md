@@ -89,8 +89,12 @@ overview passes no `Form` (and so no `Details` or `Fiche`): `entityRoutes(config
 alone. Navigate by name with
 `useNavigateByName()({ name, params, search, hash })`; build a URL with `regira.pathByName(…)`. The guard sends a
 signed-in user the route refuses to the route named `forbidden` (`auth.forbiddenRoute`), so the app needs one, marked
-`allowAnonymous`. A name is read from the route's own `handle`, never from what `lazy` returns: a code-split page
-keeps `handle` on the route and lazy-loads its `Component`.
+`allowAnonymous`. The guard runs once the navigation has settled, so the refused page can already have mounted and
+sent its first request (a 403) by then: render the outlet through the same check in the layout, with
+`auth = useAuth()` and `matches = useMatches()`:
+`!auth.isAuthenticated || routeAllows(matches, auth) ? h(Outlet) : h(Forbidden)`. A signed-out visitor keeps the
+outlet, as the guard only asks for a sign-in. A name is read from the route's own `handle`, never from what `lazy`
+returns: a code-split page keeps `handle` on the route and lazy-loads its `Component`.
 
 ## Hooks hand back snapshots
 

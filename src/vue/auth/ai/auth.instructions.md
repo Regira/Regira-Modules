@@ -409,6 +409,10 @@ components and composables exist for all of it — use them instead of hand-roll
     <button v-if="!authStore.isAuthenticated" type="button" class="btn btn-outline-primary" @click="requestLogin">{{ $t("signIn") }}</button>
     ```
 
+    The scaffolded `views/ResetPasswordView.vue` sends its success message's "Sign in" to `home`
+    (`@login="router.push({ name: 'home' })"`), which opens the modal only while home is protected: once home is
+    `allowAnonymous`, bind `@login="requestLogin"` there, and do the same on a confirm-email page's "Sign in".
+
     `showClose` hides the header's X while sign-in is required, where closing would leave a page that needs it.
     Esc emits the same `close`, since the modal takes focus when it opens; while sign-in is required both leave the
     modal open, since clearing the request does not lift `isRequired`. On demand the X stays, and its `@close` (X or

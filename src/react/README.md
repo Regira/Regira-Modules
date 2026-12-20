@@ -96,7 +96,8 @@ The guard runs after each navigation, as React Router has no guard that runs bef
 page's `policy` or `permissions` refuse is sent to the `forbidden` route (`forbiddenRoute` to name another) with
 `?url=` the page. With the guard on, `start()` rejects when the router has no route of that name. It checks the page
 on screen again when a new token arrives. `routeAllows(matches, auth)` is the same check, for hiding a link the guard
-would refuse.
+would refuse, and for a layout that keeps a refused page from mounting before the guard sends the user on, with
+`matches = useMatches()`: `!auth.isAuthenticated || routeAllows(matches, auth) ? <Outlet /> : <Forbidden />`.
 
 ## Hooks
 

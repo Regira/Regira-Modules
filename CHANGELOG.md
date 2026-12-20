@@ -5,6 +5,11 @@ bullet under **Unreleased** in the same change, and leaves `version` in `package
 the last published release. On release, the Unreleased block becomes a `## x.y.z — YYYY-MM-DD`
 heading, consolidated into upgrade notes, new, fixes and guides ([AGENTS.md](AGENTS.md) §8).
 
+## Unreleased
+
+- Guides — **auth:** with a public home page, the scaffolded reset-password view's "Sign in" (and a confirm-email page's) binds `requestLogin`, since sending the visitor home no longer opens the login modal; `_template`: the view's comment says so.
+- Guides — **react:** the route guard runs after the navigation has settled, so a refused page can have mounted and sent its first request by then; a layout renders its outlet through `routeAllows` to keep it from mounting.
+
 ## 6.7.1 — 2026-12-19
 
 ### Fixes
