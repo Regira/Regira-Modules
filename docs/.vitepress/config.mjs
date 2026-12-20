@@ -16,7 +16,7 @@ try {
 // https://vitepress.dev/reference/site-config
 export default defineConfig({
   title: "Regira Modules",
-  description: "The Regira front-end library — TypeScript & Vue 3 building blocks.",
+  description: "The Regira front-end library — TypeScript building blocks for Vue 3, React and plain TypeScript.",
   // Project page is served from https://regira.github.io/Regira-Modules/
   base: "/Regira-Modules/",
   cleanUrls: true,

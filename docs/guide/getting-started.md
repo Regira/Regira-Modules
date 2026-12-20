@@ -1,7 +1,8 @@
 # Getting started
 
-`@regira/modules` is the Regira front-end library: TypeScript and Vue 3 building blocks
-(entities/CRUD, http, ioc, auth, ui, formatters, …) that pair with the Regira back-end packages.
+`@regira/modules` is the Regira front-end library: TypeScript building blocks (entities/CRUD, http, ioc,
+auth, ui, formatters, …) that pair with the Regira back-end packages. Use them from Vue 3, from React 19
+(experimental), or from plain TypeScript.
 
 ## Install
 
@@ -41,12 +42,14 @@ npm install
 > peer-resolution errors — install the whole set at once rather than one `ERESOLVE` at a time. The
 > authoritative list is the known-good dependency set in the `entities.setup` guide.
 
-An app without Vue, in React or plain TypeScript, imports from [`@regira/modules/core`](/reference/core/) and needs only
-`axios` and `date-fns`: the three Vue peers are optional.
+The framework peers are all optional. A React app imports from [`@regira/modules/react`](/reference/react/) and
+installs `react@^19`, `react-dom@^19` and `react-router@^8` with `axios` and `date-fns`. A plain TypeScript app
+imports from [`@regira/modules/core`](/reference/core/) and needs only `axios` and `date-fns`.
 
-### Optional dev alias
+### Legacy `@/regira` alias
 
-A short alias keeps imports tidy in a consuming app (order matters):
+The `exports` subpaths above need no alias. An app already written against the `@/regira/*` specifier can keep
+it with this mapping (order matters):
 
 ```ts
 // vite.config.ts
