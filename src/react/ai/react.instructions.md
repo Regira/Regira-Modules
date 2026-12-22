@@ -100,6 +100,10 @@ returns: a code-split page keeps `handle` on the route and lazy-loads its `Compo
 
 - A hook creates its controller on the **first render** and keeps it: change the `service` or `searchObject` given to
   it later and nothing happens. Remount (a `key`) to start over.
+- `get(key)` runs the registered factory on every call: `get<ProductService>(Product.name)!` in a component body is
+  a new service each render. The hooks keep the first one, but an effect of your own that lists it as a dependency
+  re-runs every render (a fetch that sets state loops), and a `useCallback` gets a new identity: take it once, with
+  `const [service] = useState(() => get<ProductService>(Product.name)!)`.
 - Values are plain (`view.items`, `view.isLoading`, `view.hasMore`, `form.feedback.isPending`); writes are setters
   (`view.setSearchObject(so)`, `form.setItem(x)`); actions keep one identity across renders.
 - Events are callback props: `onSave`, `onRemove`, `onRestore`, `onCancel`, `onChangeState`, and `onChange` for

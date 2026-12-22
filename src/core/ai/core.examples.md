@@ -30,7 +30,7 @@ export class Product extends EntityBase {
     }
 }
 
-export const productConfig: IConfig = { key: "product", routePrefix: "products", api: "product", defaultPageSize: 20 }
+export const productConfig: IConfig = { key: "product", routePrefix: "products", api: "/products", defaultPageSize: 20 }
 
 export class ProductService extends EntityServiceBase<Product> {
     toEntity(item: object): Product {

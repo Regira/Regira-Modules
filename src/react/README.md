@@ -105,6 +105,8 @@ Each hook creates its controller on the first render, keeps it for the component
 plain values for this render, setters for what a view writes, and the controller's actions, which keep one identity.
 What a hook is given on the first render is what its controller keeps, as a Vue composable's setup does; the
 callbacks and the props a hook reads later (`value`, `readonly`) are read from the latest render.
+`get(key)` builds a new service on every call, so a component takes its service once
+(`const [service] = useState(() => get<ProductService>(Product.name)!)`) before listing it in an effect's dependencies.
 
 | Hook                                                                                        | Vue counterpart                                        |
 | ------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
