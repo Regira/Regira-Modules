@@ -7,8 +7,8 @@ Ready-to-use pieces beyond the basic CRUD slice.
 `createStore(service, Entity.name)` wraps a service in a `PoolService`, backed by a shared `PoolCache`,
 so all views see one reactive, de-duplicated set of entities (`Ref<T>` keyed by id). Views use the
 **store's** pooled `service`, never the raw IoC service. A save through the pooled `service` updates the
-shared `Ref<T>` in place, so an edit anywhere (e.g. a `FormModalButton`) re-renders every view that pooled
-that entity — live, with no refetch. No cache registration is required — `usePooling` (and thus
+shared `Ref<T>` in place, so an edit anywhere (e.g. a `FormModalButton`) re-renders every view that shows
+that entity through `fromPool` — live, with no refetch. No cache registration is required — `usePooling` (and thus
 `createStore`) defaults to the module-level `defaultPoolCache` singleton; the app shell registers that
 same singleton in IoC by convention, so other code can resolve it:
 

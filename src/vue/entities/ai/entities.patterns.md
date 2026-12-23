@@ -45,7 +45,7 @@ other fields, owned collections included, stay as they are. Nothing on the servi
 has to be on the API's input DTO:
 
 ```ts
-const { service } = useEntityStore() // the pooled service: the saved row is written into the pool, so every view of it updates
+const { service } = useEntityStore() // the pooled service: the saved row is written into the pool, so every row rendered through `fromPool` updates; a bare `useSearchView` row is a copy
 await service.patch(item.id, { isActive: !item.isActive })
 ```
 

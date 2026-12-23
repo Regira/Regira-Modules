@@ -113,8 +113,8 @@ Vue view  ──uses──▶  composable (useSearchView / useForm / useDetails 
   interceptor on it, so every entity request is authenticated automatically.
 - Each service is registered in the **IoC** container keyed by `Entity.name` and resolved with `get()`.
 - The store wraps the resolved service in a **pool** (`createStore`) so views share a reactive cache: a save
-  through the pooled service updates the one shared instance, so an edit anywhere propagates to every view
-  automatically.
+  through the pooled service updates the one shared instance, so an edit anywhere propagates automatically
+  to every row rendered through `fromPool`.
 
 ### Generic type system
 

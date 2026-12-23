@@ -218,7 +218,7 @@ page?)` (from `@regira/modules/vue/entities`) is positional, and is for the over
   A form with 2+ related collections splits into `TabContainer` tabs; overview rows use flexible
   `col text-truncate` + breakpoint-hidden columns, so the row fits without scrolling sideways.
 - **Pooling is the point of the store.** Views use the store's pooled `service` (saves propagate to every
-  view). A nested DTO from `?includes=` is a plain object — no `$id`/`$title` — so a relation **you render
+  row rendered through `fromPool`). A nested DTO from `?includes=` is a plain object — no `$id`/`$title` — so a relation **you render
   yourself** (a list cell, a chip, a custom label) goes through the owning slice's `fromPool(item.relation)`,
   which both rehydrates it and returns the one shared instance, so editing that entity anywhere relabels it
   here. The generated `InputSelector`, `Autocomplete`, `Selector` and `SelectorList` already pool

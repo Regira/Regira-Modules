@@ -74,6 +74,12 @@ The finished look (below) also needs `bootstrap` (`^5.3`): `theme.css` builds on
 3. Render `h(RegiraProvider, { regira })`: it renders the router. Every hook needs it above; `useRegira()` hands a
    component the regira.
 
+The account forms besides `useLoginForm` are hooks too:
+``useForgotPasswordForm({ options: { siteUrl: `${location.origin}/reset-password` } })`` (a page the API's
+`AccountEmailOptions` allows), `useResetPasswordForm({ token })` and `useChangePasswordForm()`; see
+`react.signatures` → _Auth forms_. The routes and bodies they call, for an API that maps its own account endpoints, are
+in `regira_modules.vue.auth` → `auth.instructions` → _Endpoints (`AuthService`)_.
+
 Leave `auth` out in an app without sign-in. `regira.onAuthenticated(handler)` is the app-lifetime registration (Vue's
 `onAuthenticated` in `main.ts`); in a component use `useOnAuthenticated(handler, { immediate })` — its immediate run
 happens once per mount, under StrictMode too, and a component an `<Activity>` hid runs it on showing for a token

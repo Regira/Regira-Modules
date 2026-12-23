@@ -11,6 +11,8 @@ heading, consolidated into upgrade notes, new, fixes and guides ([AGENTS.md](AGE
 - Guides — **auth:** with a public home page, the scaffolded reset-password view's "Sign in" (and a confirm-email page's) binds `requestLogin`, since sending the visitor home no longer opens the login modal; `_template`: the view's comment says so.
 - Guides — **react:** the route guard runs after the navigation has settled, so a refused page can have mounted and sent its first request by then; a layout renders its outlet through `routeAllows`, once `auth.ready`, to keep it from mounting.
 - Guides — **react:** `get(key)` builds a new service on every call, so a component takes its service once before listing it in an effect's dependencies.
+- Guides — **react:** the password forms are named with the `siteUrl` the forgotten-password form needs, and the guide points to the routes `AuthService` calls.
+- Guides — **entities:** after a pooled `patch`, only rows rendered through `fromPool` update.
 - Guides — **core:** *One package, one instance* says `get(key)` runs the factory on every call; the entity-config example spells `api` as the URL contract does (`"/products"`).
 
 ## 6.7.1 — 2026-12-19
