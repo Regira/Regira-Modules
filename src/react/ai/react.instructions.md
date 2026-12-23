@@ -92,8 +92,11 @@ signed-in user the route refuses to the route named `forbidden` (`auth.forbidden
 `allowAnonymous`. The guard runs once the navigation has settled, so the refused page can already have mounted and
 sent its first request (a 403) by then: render the outlet through the same check in the layout, with
 `auth = useAuth()` and `matches = useMatches()`:
-`!auth.isAuthenticated || routeAllows(matches, auth) ? h(Outlet) : h(Forbidden)`. A signed-out visitor keeps the
-outlet, as the guard only asks for a sign-in. A name is read from the route's own `handle`, never from what `lazy`
+`!auth.ready ? null : !auth.isAuthenticated || routeAllows(matches, auth) ? h(Outlet) : h(Forbidden)`. Until
+`auth.ready`, the stored token is not checked yet and everyone counts as signed out, so an app that renders before
+`start()` has finished would mount the refused page. `start()` rejects before `auth.ready` when the `forbidden` route is
+missing, and the layout then stays empty: show that error. A signed-out visitor keeps the outlet, as the guard only asks for
+a sign-in. A name is read from the route's own `handle`, never from what `lazy`
 returns: a code-split page keeps `handle` on the route and lazy-loads its `Component`.
 
 ## Hooks hand back snapshots

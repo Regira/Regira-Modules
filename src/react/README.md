@@ -97,7 +97,11 @@ page's `policy` or `permissions` refuse is sent to the `forbidden` route (`forbi
 `?url=` the page. With the guard on, `start()` rejects when the router has no route of that name. It checks the page
 on screen again when a new token arrives. `routeAllows(matches, auth)` is the same check, for hiding a link the guard
 would refuse, and for a layout that keeps a refused page from mounting before the guard sends the user on, with
-`matches = useMatches()`: `!auth.isAuthenticated || routeAllows(matches, auth) ? <Outlet /> : <Forbidden />`.
+`auth = useAuth()` and `matches = useMatches()`:
+`!auth.ready ? null : !auth.isAuthenticated || routeAllows(matches, auth) ? <Outlet /> : <Forbidden />`. Until
+`auth.ready`, the stored token is not checked yet and everyone counts as signed out, so an app that renders before
+`start()` has finished would mount the refused page. `start()` rejects before `auth.ready` when the `forbidden` route is
+missing, and the layout then stays empty: show that error.
 
 ## Hooks
 
