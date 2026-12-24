@@ -770,9 +770,24 @@ A collection the form only shows is kept the same way (`saved.events ??= item.ev
 default, which would hide that it is missing. One the form edits belongs in the includes the API names.
 
 A value that only a `DetailsQuery` handler of the API adds (a stock, a count) is missing from every save's answer, with
-or without `SetReadBehavior`: absent, or `0` for a number the DTO always sends. So copy it without looking at the
-answer, `if (saved) saved.stock = item.stock`. When the save itself can change it, load the item again instead: `load()`
-of `useDetails` after an update.
+or without `SetReadBehavior`: absent, or `0` for a number the DTO always sends. An update copies it whatever the answer
+holds; an insert has nothing to copy yet, so it reads the row again, as does an update that can change the value:
+
+```ts
+override async insert(item: Entity): Promise<Entity | undefined> {
+    const saved = await super.insert(item)
+    // a failed read keeps the save's answer: the row is stored, so the save must not look refused
+    return saved && ((await this.details(saved.$id).catch(() => undefined)) ?? saved)
+}
+override async update(item: Entity): Promise<Entity | undefined> {
+    const saved = await super.update(item)
+    if (saved) saved.stock = item.stock
+    return saved
+}
+```
+
+Do it here, not with `load()` of `useDetails` in `@save`: after an insert the route is still `new` there, so `load()`
+starts an empty item under the saved row's URL.
 
 A `patch` is answered the same way and has no sent item to copy from, so a pooled `patch` leaves the row in the pool
 without those relations and values. Where they are on screen, call the store's `details(id)` after it: the API's

@@ -173,8 +173,8 @@ and can be restored; not fetched yet is `!isLoaded`, not found `isLoaded && !ite
 flight). A details answer already carries what the API's Details loads (every registered include), and so does a save's
 unless the API narrows it (`SetReadBehavior`): no `includes` needed. A value only a `DetailsQuery` handler of the API
 adds is in no save's answer. What a save's answer leaves out still exists on the server, but with
-`onChange: details.setItem` it leaves the screen: keep it in the service's `insert` and `update`, and after a `patch`
-load the row again with `details(id)`. Both work as in the
+`onChange: details.setItem` it leaves the screen: keep a relation in the service's `insert` and `update`, copy such a
+value in `update` and read the row again in `insert`, and read it again after a `patch`. All as in the
 [Vue guide](../../vue/entities/ai/entities.signatures.md) → §6, _A save whose answer leaves relations out_
 (`get_package` with section `entities.signatures` of `regira_modules.vue.entities` and that heading). Under StrictMode a
 hand-written `useEffect` fetch runs twice in development; "newest wins" keeps the result right. A hook whose component

@@ -418,7 +418,7 @@ describe("scaffold.mjs stdout", () => {
         expect(hint).toContain("q.Include(x => x.AssignedTo)")
         expect(hint).not.toContain("x.Clerk)")
         // the one to-one the API gates instead
-        expect(hint).toContain("unless a save's answer must leave it out")
+        expect(hint).toContain("unless, on a complex entity, a save's answer must leave it out")
     })
 
     test("still warns that an includes member the API's NAMED [Flags] enum does not declare 400s", () => {
