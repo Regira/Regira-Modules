@@ -39,9 +39,13 @@ import { ImageHelper } from "@regira/modules/io"
 
 const ih = new ImageHelper()
 const [picked] = await ih.browse({ accept: "image/*", multiple: false })
-const resized = await ih.resize(picked, 800, { quality: 0.8 })
-const blob = await ih.getBlob(resized, "thumbnail.jpg", "image/jpeg")
+const resized = await ih.resize(picked, 800, { type: picked.type, quality: 0.8 })
+const blob = await ih.getBlob(resized, picked.name)
+const upload = blob.type === picked.type ? blob : picked
 ```
+
+Without `type`, `resize` writes a JPEG, which has no transparency. For a type the browser cannot encode (GIF, SVG,
+AVIF) it writes a PNG, a still one for an animated GIF: the last line keeps the picked file then.
 
 ## See also
 
