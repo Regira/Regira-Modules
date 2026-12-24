@@ -341,7 +341,7 @@ export interface ISearchViewOut<T, SO> extends OverviewCoreOut<T, SO> {
 }
 export interface IListViewOut<T, SO> extends OverviewCoreOut<T, SO> {
     // Sends the current searchObject + pagingInfo to service.list(); same concurrency guarantee as
-    // searchHandler, and the same ⚠️ — no fetch on mount, the first one is yours
+    // searchHandler, and the same ⚠️: nothing here fetches on mount; useRouteOverview or the view starts the first one
     listHandler(): Promise<void>
     debouncedListHandler(): Promise<void>
 }
@@ -518,7 +518,7 @@ event, no navigation.
 `props.readonly` and `props.isPopup` are read each time a handler runs, so a form whose access resolves after mount
 (a permission-gated `:readonly`) follows it.
 
-The item becomes what the server answered: a relation the API leaves out of it is gone from the form
+The item becomes what the server answered: a relation or value the API leaves out of it is gone from the form
 ([below](#a-save-whose-answer-leaves-relations-out)).
 
 > **`handleRemove` arity differs by composable.** The **form**'s `handleRemove()` takes **no arguments**
@@ -769,9 +769,29 @@ private keepRelations(saved: Entity | undefined, item: Entity): Entity | undefin
 A collection the form only shows is kept the same way (`saved.events ??= item.events`), if the model gives it no `[]`
 default, which would hide that it is missing. One the form edits belongs in the includes the API names.
 
+A value that only a `DetailsQuery` handler of the API adds (a stock, a count) is missing from every save's answer, with
+or without `SetReadBehavior`: absent, or `0` for a number the DTO always sends. An update copies it whatever the answer
+holds; an insert has nothing to copy yet, so it reads the row again, as does an update that can change the value:
+
+```ts
+override async insert(item: Entity): Promise<Entity | undefined> {
+    const saved = await super.insert(item)
+    // a failed read keeps the save's answer: the row is stored, so the save must not look refused
+    return saved && ((await this.details(saved.$id).catch(() => undefined)) ?? saved)
+}
+override async update(item: Entity): Promise<Entity | undefined> {
+    const saved = await super.update(item)
+    if (saved) saved.stock = item.stock
+    return saved
+}
+```
+
+Do it here, not with `load()` of `useDetails` in `@save`: after an insert the route is still `new` there, so `load()`
+starts an empty item under the saved row's URL.
+
 A `patch` is answered the same way and has no sent item to copy from, so a pooled `patch` leaves the row in the pool
-without those relations. Where they are on screen, call the store's `details(id)` after it: the API's Details loads
-every registered include, and the row it answers replaces the one in the pool.
+without those relations and values. Where they are on screen, call the store's `details(id)` after it: the API's
+Details answers with every registered include and what its handler adds, and that row replaces the one in the pool.
 
 ---
 
