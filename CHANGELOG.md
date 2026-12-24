@@ -5,20 +5,22 @@ bullet under **Unreleased** in the same change, and leaves `version` in `package
 the last published release. On release, the Unreleased block becomes a `## x.y.z — YYYY-MM-DD`
 heading, consolidated into upgrade notes, new, fixes and guides ([AGENTS.md](AGENTS.md) §8).
 
-## Unreleased
+## 6.7.2 — 2026-12-24
 
-- Guides — **README:** the npm landing page covers installation per framework (Vue, React, core), getting started, styling and the full module index; the docs site's getting-started guide and module stack cover React and Core, and present the `@/regira` alias as legacy. The npm description names the React hooks too.
-- Guides — **auth:** with a public home page, the scaffolded reset-password view's "Sign in" (and a confirm-email page's) binds `requestLogin`, since sending the visitor home no longer opens the login modal; `_template`: the view's comment says so.
-- Guides — **react:** the route guard runs after the navigation has settled, so a refused page can have mounted and sent its first request by then; a layout renders its outlet through `routeAllows`, once `auth.ready`, to keep it from mounting.
-- Guides — **react:** `get(key)` builds a new service on every call, so a component takes its service once before listing it in an effect's dependencies.
-- Guides — **react:** the password forms are named with the `siteUrl` the forgotten-password form needs, and the guide points to the routes `AuthService` calls.
-- Guides — **entities:** after a pooled `patch`, only rows rendered through `fromPool` update.
-- Guides — **core:** *One package, one instance* says `get(key)` runs the factory on every call; the entity-config example spells `api` as the URL contract does (`"/products"`).
+### Fixes
+
 - `core`, `react`: the types say that a success hides itself after 1500 ms unless `autoHideDelay` says otherwise (`0` keeps it up), and that `handleSort` only passes its argument to `onSort` and reorders nothing.
-- Guides — **react:** a save's answer lacks what the API leaves out with `SetReadBehavior` or adds in a `DetailsQuery` handler, and where to keep it; the examples take their service once; the reference declares `FeedbackIn`.
-- Guides — **entities:** how a form keeps the relations a save's answer leaves out, and a value only the API's `DetailsQuery` handler adds, and what to do after a pooled `patch`; `useRouteOverview` runs the first search in a hand-written view too, so a view that uses it starts none of its own (the comments on `searchHandler`, `onAuthenticated` and the React overview hooks say so as well); the inline table for owned rows points to the variant whose rows pick another entity; `baseQueryParams.includes` is also for a to-one the API gates to leave it out of a save's answer (`_template`: the config comment, the scaffolder's `--rel` hints and the model comment it writes say so too).
-- Guides — **auth:** a sign-in endpoint of the app's own has a heading of its own.
-- Guides — **io:** the resize example keeps the picked file's type and name, where it wrote every picture as `thumbnail.jpg`, and says what `resize` writes without a `type` and for one the browser cannot encode.
+- `vue/entities`, `vue/auth`, `react`: the comments on `searchHandler`, `onAuthenticated` and the React overview hooks say that `useRouteOverview` runs the first search, in a hand-written view too, so a view that uses it starts none of its own.
+- `_template`: the config comment, the scaffolder's `--rel` hints and the model comment it writes say that `baseQueryParams.includes` is also for a to-one the API gates to leave it out of a save's answer; the reset-password view's comment says to bind `requestLogin` when the home page is public.
+
+### Guides
+
+- **README:** the npm landing page covers installation per framework (Vue, React, core), getting started, styling and the full module index; the docs site's getting-started guide and module stack cover React and Core, and present the `@/regira` alias as legacy. The npm description names the React hooks too.
+- **vue/entities:** how a form keeps the relations a save's answer leaves out, and a value only the API's `DetailsQuery` handler adds; after a pooled `patch`, only rows rendered through `fromPool` update, and what to do about what its answer leaves out; who runs the first search; when `baseQueryParams.includes` names a to-one; the inline table for owned rows points to the variant whose rows pick another entity.
+- **react:** the route guard runs after the navigation has settled, so a refused page can have mounted and sent its first request by then, and a layout that renders its outlet through `routeAllows`, once `auth.ready`, keeps it from mounting; `get(key)` builds a new service on every call, so a component takes its service once before listing it in an effect's dependencies, as the examples do; the password forms are named with the `siteUrl` the forgotten-password form needs, and the guide points to the routes `AuthService` calls; what a save's answer lacks when the API uses `SetReadBehavior` or a `DetailsQuery` handler, and where to keep it; the reference declares `FeedbackIn`.
+- **vue/auth:** with a public home page, the "Sign in" of the scaffolded reset-password view and of a confirm-email page binds `requestLogin`, since sending the visitor home no longer opens the login modal; a sign-in endpoint of the app's own has a heading of its own.
+- **core:** *One package, one instance* says `get(key)` runs the factory on every call; the entity-config example spells `api` as the URL contract does (`"/products"`).
+- **io:** the resize example keeps the picked file's type and name, where it wrote every picture as `thumbnail.jpg`, and says what `resize` writes without a `type` and for one the browser cannot encode.
 
 ## 6.7.1 — 2026-12-19
 
