@@ -114,8 +114,9 @@ request. Restoring a token dispatches `validateToken`, not `login`, which is why
 ⚠️ Pass `{ immediate: false }` when the view already fetches on mount (`useRouteOverview`, `useDetails`),
 or the immediate run races their `onMounted` fetch during `setup` — that is the only reason the scaffolded
 views pass it. `useSearchView`/`useListView` fetch nothing themselves, so a hand-written view built on either
-keeps the default `immediate` and adds **no** `onMounted` fetch beside it: one there sends a second request, with
-the stored token (the bearer header is attached before validation); it 401s only when that token has expired.
+without `useRouteOverview` keeps the default `immediate` and adds **no** `onMounted` fetch beside it: one there
+sends a second request, with the stored token (the bearer header is attached before validation); it 401s only when
+that token has expired.
 Those two composables discard a superseded fetch's feedback; a view driving its own `useFeedback` does not, so
 there a failed fetch's banner stays on screen over the data the hook then loads.
 
@@ -194,8 +195,10 @@ URLs are **relative** to the axios `baseURL` (no leading slash):
 `authenticate({ token, isAuthenticated })` stores the token and returns an `AuthData`; a falsy
 `isAuthenticated` clears the token.
 
-**A sign-in endpoint of your own** (a PIN, a one-time code) that answers `{ token, isAuthenticated }`: post to it
-with the shared axios and hand the answer to the store as `login()` does.
+### A sign-in endpoint of your own (a PIN, a one-time code)
+
+For one that answers `{ token, isAuthenticated }`, post to it with the shared axios and hand the answer to the store as
+`login()` does.
 
 ```ts
 const authStore = useAuthStore()

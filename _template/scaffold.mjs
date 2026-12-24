@@ -999,7 +999,7 @@ if (sliceGenerated) {
     }
     if (relations.length) {
         console.log(
-            `  baseQueryParams is left {} — a relation column blank at runtime means the API is not eager-loading it. Only add includes for a gated COLLECTION, and only member names of the API's NAMED [Flags] enum (an unnamed EntityIncludes accepts just Default/All, and a name it doesn't declare 400s: "The value '<Rel>' is not valid").`
+            `  baseQueryParams is left {} — a relation column blank at runtime means the API is not eager-loading it. Only add includes for a relation the API gates (as a rule a COLLECTION), and only member names of the API's NAMED [Flags] enum (an unnamed EntityIncludes accepts just Default/All, and a name it doesn't declare 400s: "The value '<Rel>' is not valid").`
         )
     }
 } else {

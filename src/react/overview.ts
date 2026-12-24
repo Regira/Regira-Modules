@@ -112,7 +112,10 @@ export function useOverviewCore<T extends IEntity, SO extends ISearchObject = IS
     return useMemo(() => overviewOut(controller, input.feedback), [controller, version, input.feedback])
 }
 
-/** a paged search over the service; it fetches nothing on mount, so the view starts the first search */
+/**
+ * a paged search over the service; it fetches nothing on mount: the view starts the first search, or
+ * {@link useRouteOverview} does
+ */
 export function useSearchView<T extends IEntity, SO extends ISearchObject = ISearchObject, F extends FeedbackSink = FeedbackView>(
     input: SearchViewIn<T, SO, F>
 ): SearchViewOut<T, SO, F> {
@@ -133,8 +136,8 @@ export function useSearchView<T extends IEntity, SO extends ISearchObject = ISea
 
 /**
  * one page of the list over the service (page 1, `defaultPageSize` or 10 rows, and every row with `defaultPageSize: 0`;
- * a `pageSize` in the search object is overwritten by the paging). It fetches nothing on mount, so the view starts the
- * first fetch
+ * a `pageSize` in the search object is overwritten by the paging). It fetches nothing on mount: the view starts the
+ * first fetch, or {@link useRouteOverview} does
  */
 export function useListView<T extends IEntity, SO extends ISearchObject = ISearchObject, F extends FeedbackSink = FeedbackView>(
     input: ListViewIn<T, SO, F>

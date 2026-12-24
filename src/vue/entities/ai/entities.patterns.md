@@ -49,6 +49,9 @@ const { service } = useEntityStore() // the pooled service: the saved row is wri
 await service.patch(item.id, { isActive: !item.isActive })
 ```
 
+An API that narrows a save's answer (`SetReadBehavior`) narrows this one too, and the pooled row loses what it leaves
+out: see [signatures](entities.signatures.md#a-save-whose-answer-leaves-relations-out).
+
 The keys are the input DTO's JSON names, and `null` clears a field. A value the DTO cannot hold — a string for a
 number, an enum name the API does not know — answers the same 400 as a save, so `toFeedbackError` maps it onto the
 field. Wrap the call in feedback (`pending` → `success`/`fail`) like any call outside `useForm` — see
@@ -783,7 +786,9 @@ same pieces — `InputSelectorInline` and the `_deleted` mark, which the service
 
 When the rows carry **their own scalar fields** and pick no other entity (order/invoice lines, request
 items, contact rows), there is nothing for `InputSelectorInline` to select — render an **editable table**
-instead. It is still owned via `e.Related(...)`, still removed by a `_deleted` **mark** (never a splice),
+instead. (A row that also picks another entity, an order line's product, follows
+[Owned rows with a relation and scalars](#owned-rows-with-a-relation-and-scalars), which wires Enter and clears the
+picker.) The table is still owned via `e.Related(...)`, still removed by a `_deleted` **mark** (never a splice),
 and the service still leaves a marked row out of the payload on save. `useOwnedCollection` supplies the array +
 add-row over the parent's collection — bind the child editor to the **array**, not the parent. Scaffold the whole
 editor with `scaffold.mjs <Entity> --owns <Child>` (it emits this component + the child model and prints the

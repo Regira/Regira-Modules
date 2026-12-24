@@ -350,14 +350,17 @@ export type SearchViewOut<T extends IEntity, SO extends ISearchObject = ISearchO
 export declare function useOverviewCore<T extends IEntity, SO extends ISearchObject = ISearchObject, F extends FeedbackSink = FeedbackView>(
     input: OverviewCoreIn<T, SO, F>
 ): OverviewCoreOut<T, SO, F>
-/** a paged search over the service; it fetches nothing on mount, so the view starts the first search */
+/**
+ * a paged search over the service; it fetches nothing on mount: the view starts the first search, or
+ * {@link useRouteOverview} does
+ */
 export declare function useSearchView<T extends IEntity, SO extends ISearchObject = ISearchObject, F extends FeedbackSink = FeedbackView>(
     input: SearchViewIn<T, SO, F>
 ): SearchViewOut<T, SO, F>
 /**
  * one page of the list over the service (page 1, `defaultPageSize` or 10 rows, and every row with `defaultPageSize: 0`;
- * a `pageSize` in the search object is overwritten by the paging). It fetches nothing on mount, so the view starts the
- * first fetch
+ * a `pageSize` in the search object is overwritten by the paging). It fetches nothing on mount: the view starts the
+ * first fetch, or {@link useRouteOverview} does
  */
 export declare function useListView<T extends IEntity, SO extends ISearchObject = ISearchObject, F extends FeedbackSink = FeedbackView>(
     input: ListViewIn<T, SO, F>
@@ -639,12 +642,14 @@ type CollectionIn<T> = {
     value?: Array<T>
     /** hands the owner a new collection: its next `value` */
     onChange?(value: Array<T>): void
+    /** receives what the app passed to `handleSort`, unchanged */
     onSort?(e: any): void
 }
 type CollectionOut<T> = {
     /** never `undefined`: an unset collection reads as an empty one, and stays unset until a row is added */
     items: Array<T>
     setItems(value: Array<T>): void
+    /** only hands `e` to `onSort`, and reorders nothing: the app's drag code writes the new order with `setItems` */
     handleSort(e: any): void
     handleSave(result: SaveResult<T>): void
 }
@@ -873,6 +878,10 @@ export interface FeedbackView extends FeedbackSink {
  * it; the methods keep one identity across renders.
  */
 export declare function useFeedback(input?: FeedbackIn): FeedbackView
+type FeedbackIn = {
+    /** ms before a success hides itself (default 1500; 0 keeps it up); a pending or failed message stays */
+    autoHideDelay?: number
+}
 ```
 
 ## Online

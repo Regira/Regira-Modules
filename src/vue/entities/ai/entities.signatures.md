@@ -322,8 +322,8 @@ export interface ISearchViewIn<T, SO> extends IListViewIn<T, SO> {
     append?: boolean // default false
 }
 export interface ISearchViewOut<T, SO> extends OverviewCoreOut<T, SO> {
-    // ⚠️ NOTHING FETCHES ON MOUNT. The scaffolded Overview.vue gets its first search from useRouteOverview,
-    // a separate composable — a hand-written view owns it: onAuthenticated(() => searchHandler(true)).
+    // ⚠️ NOTHING HERE FETCHES ON MOUNT. useRouteOverview, a separate composable, runs the first search, in a
+    // hand-written view too; a view without it runs its own: onAuthenticated(() => searchHandler(true)). Never both.
     // Concurrent calls are safe: only the newest writes items/count/feedback/isLoading, so a slower earlier
     // search cannot overwrite a newer result (useRouteOverview's mount fetch racing the `onAuthenticated`
     // re-search on a hard reload, a filter change, fast paging). The same gate covers applySave/applyRemove,
@@ -517,6 +517,9 @@ A write that answers after the form unmounted reports to `feedback` (success, or
 event, no navigation.
 `props.readonly` and `props.isPopup` are read each time a handler runs, so a form whose access resolves after mount
 (a permission-gated `:readonly`) follows it.
+
+The item becomes what the server answered: a relation the API leaves out of it is gone from the form
+([below](#a-save-whose-answer-leaves-relations-out)).
 
 > **`handleRemove` arity differs by composable.** The **form**'s `handleRemove()` takes **no arguments**
 > (it removes the bound `item.value`); the **overview**'s `handleRemove(item: T)` takes the row. Don't
@@ -741,6 +744,34 @@ import { InputSelector } from "../../<slice>"
 //         @select handler must accept undefined: @select="(e?: Entity) => …", not (e: Entity).
 //         With `multiple` it fires on every change: with the added row, or undefined when a chip is removed.
 ```
+
+### A save whose answer leaves relations out
+
+When the API narrows a save's answer (`SetReadBehavior`), the form takes that answer as its whole item, so the relations
+it leaves out are gone from the form, and from the pool, until the next load. Keep them in the slice's `EntityService`,
+so that after a save the item, the copy Cancel goes back to and the pool all have them:
+
+```ts
+// data/EntityService.ts
+override async insert(item: Entity): Promise<Entity | undefined> {
+    return this.keepRelations(await super.insert(item), item)
+}
+override async update(item: Entity): Promise<Entity | undefined> {
+    return this.keepRelations(await super.update(item), item)
+}
+private keepRelations(saved: Entity | undefined, item: Entity): Entity | undefined {
+    // only while the saved foreign key still names the customer the item holds: a changed or cleared key drops it
+    if (saved && item.customer?.id === saved.customerId) saved.customer ??= item.customer
+    return saved
+}
+```
+
+A collection the form only shows is kept the same way (`saved.events ??= item.events`), if the model gives it no `[]`
+default, which would hide that it is missing. One the form edits belongs in the includes the API names.
+
+A `patch` is answered the same way and has no sent item to copy from, so a pooled `patch` leaves the row in the pool
+without those relations. Where they are on screen, call the store's `details(id)` after it: the API's Details loads
+every registered include, and the row it answers replaces the one in the pool.
 
 ---
 
