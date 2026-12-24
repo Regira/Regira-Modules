@@ -201,8 +201,8 @@ page?)` (from `@regira/modules/vue/entities`) is positional, and is for the over
 
 - **Counted paging comes from `/search`:** `useSearchView` + `useRouteOverview` → `{ items, count }` —
   on simple and complex entities alike; `list()` has no count. ⚠️ **`useSearchView`/`useListView` do not fetch
-  on mount** — the scaffolded overview's first search comes from `useRouteOverview`; a hand-written view owns
-  it (`onAuthenticated(() => searchHandler(true))`, and nothing on mount beside it). `useRouteOverview` re-parses the
+  on mount** — `useRouteOverview` runs the first search, in a hand-written view too; a view without it runs its own
+  (`onAuthenticated(() => searchHandler(true))`, and nothing on mount beside it). Never both. `useRouteOverview` re-parses the
   search object from the URL on every search, typed after the values the search object holds: a key holding an
   array comes back as an array (one value: `["12"]`), a number or boolean as one; a key it holds no value for comes
   back as the query's string(s) (`entities.signatures` §5). A filter the
@@ -252,12 +252,13 @@ page?)` (from `@regira/modules/vue/entities`) is positional, and is for the over
 - **The URL contract has four owners** — `config.json → api` (axios base), `IConfig.api` (relative
   resource), the Vite dev proxy, the server route prefix. Align them once or every call 404s; and
   `config.json → clientApp` must equal the API's JWT audience or sign-in answers `400`.
-- **`baseQueryParams.includes` is for flag-gated _collections_ on a complex API entity** — complex meaning
+- **`baseQueryParams.includes` is for flag-gated relations, as a rule _collections_, on a complex API entity** — complex meaning
   `For<…, TSortBy, TIncludes>` on the server, not the front-end `isComplex` page/modal flag. A **simple**
   entity ignores `?includes=` entirely, and a detail form's children come from the back-end's Details
   eager-load, never from `includes`. **Which side owns which:** a to-one relation shown on every list row
-  belongs in the API's unconditional `e.Includes((q, _) => q.Include(…))` — set `baseQueryParams` only for a
-  collection the API keeps behind a flag. `--rel` therefore scaffolds `baseQueryParams: {}`; adding
+  belongs in the API's unconditional `e.Includes((q, _) => q.Include(…))` — set `baseQueryParams` only for what
+  the API keeps behind a flag: a collection, or the rare to-one a save's answer must leave out
+  (`Regira.Entities` → _What a save answers with_). `--rel` therefore scaffolds `baseQueryParams: {}`; adding
   `includes: ["All"]` to a slice whose relations are already eager-loaded server-side just pulls every
   collection onto every row. The search object overrides these per request, and `includes: []` suppresses them.
 - **Never spread a model** — `{ ...item }` drops the `$id` prototype getter and `PUT`s to `/undefined`;

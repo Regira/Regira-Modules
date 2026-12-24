@@ -80,8 +80,8 @@ export interface ISearchViewIn<T extends IEntity, SO extends ISearchObject = ISe
 
 export interface ISearchViewOut<T extends IEntity, SO extends ISearchObject = ISearchObject> extends OverviewCoreOut<T, SO> {
     /**
-     * ⚠️ **Nothing fetches on mount.** The scaffolded overview's first search comes from `useRouteOverview`,
-     * a separate composable; a hand-written view owns its own — `onAuthenticated(() => searchHandler(true))`,
+     * ⚠️ **Nothing here fetches on mount.** `useRouteOverview`, a separate composable, runs the first search, in a
+     * hand-written view too; a view without it runs its own, never both — `onAuthenticated(() => searchHandler(true))`,
      * which also handles views mounting before a stored token is validated. Without the auth plugin (a `--no-auth`
      * app) it is `onMounted(() => searchHandler(true))`.
      */

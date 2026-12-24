@@ -57,9 +57,9 @@ destructure `{ items }` from it). Both send the current search object merged wit
 `useListView` derives `itemsCount` from the rows it got back rather than from a server total. `handleSave` (for a new
 row) and `handleRemove` move `itemsCount` with the row, so the result count and the paging stay right without a fetch.
 
-> **Neither fetches on mount.** The scaffolded overview's first search comes from `useRouteOverview`, a
-> separate composable; take either of these on its own and the initial fetch is the view's to make —
-> `onAuthenticated(() => searchHandler(true))` in an authenticated app, which is also the right token timing.
+> **Neither fetches on mount.** `useRouteOverview`, a separate composable, runs the first search, in a hand-written
+> view too; take either of these without it and the initial fetch is the view's to make —
+> `onAuthenticated(() => searchHandler(true))` in an authenticated app, which is also the right token timing. Never both.
 
 > **Guard the lazy refs.** `items` / `itemsCount` are `undefined` until the first fetch, so bind
 > `v-for="x in items ?? []"` and `:count="itemsCount ?? 0"`.
@@ -101,7 +101,9 @@ After an insert, `handleSubmit` replaces the current route with one carrying the
 `isPopup` is set). To go elsewhere, pass `afterInsertRoute`, which gets the saved item and returns the route that
 replaces `/new`: a navigation in a `@save` handler is cancelled by the form's own replace. A form that unmounts while
 a write is in flight stops when the answer comes: it still reports the outcome to its `feedback`, but emits nothing and
-does not navigate, so a user who left the form stays where they went. A failed save lands in
+does not navigate, so a user who left the form stays where they went. The form takes the server's answer as its item, so
+a relation the API leaves out of a save's answer is gone from the form: copy it from the sent item in the slice
+service's `insert` and `update`, while the saved foreign key still names it. A failed save lands in
 `feedback`: a 400's field errors on `feedback.error` (the ProblemDetails `errors`, read with `toFeedbackError` from
 `vue/ui`, which shows a validation error in the user's language when its message is a key in the app's translation
 messages), otherwise the server's text on `feedback.message`. The form's `Feedback` lists those field errors under

@@ -499,7 +499,7 @@ pages, picked by no form (a cart behind a storefront) — takes `--data-only`: `
    field as a union of its names, and a `[Flags]` field as a `string` to split on `", "`.
 2. **Config** — `config/config.ts` (c): a `const config: IConfig` — `key`, `routePrefix`, `api`, the `*Url`
    fields, `defaultPageSize`, `icon`, titles, and `baseQueryParams` — usually `{}`; add
-   `{ includes: ["Lines"] }` only for a collection the API gates behind its named `[Flags]` enum.
+   `{ includes: ["Lines"] }` only for a relation the API gates behind its named `[Flags]` enum, as a rule a collection.
 3. **Service** — `data/EntityService.ts`: `extends EntityServiceBase<Entity>`; ctor `super(axios, config)`;
    implement **only** `toEntity(item)` (override `prepareItem` / add bespoke endpoints if needed).
 4. **Store** — `data/store.ts`: a Pinia store around `createStore<Entity>(get(Entity.name)!, Entity.name)`.

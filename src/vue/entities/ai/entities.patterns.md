@@ -783,7 +783,9 @@ same pieces — `InputSelectorInline` and the `_deleted` mark, which the service
 
 When the rows carry **their own scalar fields** and pick no other entity (order/invoice lines, request
 items, contact rows), there is nothing for `InputSelectorInline` to select — render an **editable table**
-instead. It is still owned via `e.Related(...)`, still removed by a `_deleted` **mark** (never a splice),
+instead. (A row that also picks another entity, an order line's product, follows
+[Owned rows with a relation and scalars](#owned-rows-with-a-relation-and-scalars), which wires Enter and clears the
+picker.) The table is still owned via `e.Related(...)`, still removed by a `_deleted` **mark** (never a splice),
 and the service still leaves a marked row out of the payload on save. `useOwnedCollection` supplies the array +
 add-row over the parent's collection — bind the child editor to the **array**, not the parent. Scaffold the whole
 editor with `scaffold.mjs <Entity> --owns <Child>` (it emits this component + the child model and prints the

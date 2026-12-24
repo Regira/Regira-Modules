@@ -194,8 +194,10 @@ URLs are **relative** to the axios `baseURL` (no leading slash):
 `authenticate({ token, isAuthenticated })` stores the token and returns an `AuthData`; a falsy
 `isAuthenticated` clears the token.
 
-**A sign-in endpoint of your own** (a PIN, a one-time code) that answers `{ token, isAuthenticated }`: post to it
-with the shared axios and hand the answer to the store as `login()` does.
+### A sign-in endpoint of your own (a PIN, a one-time code)
+
+For one that answers `{ token, isAuthenticated }`, post to it with the shared axios and hand the answer to the store as
+`login()` does.
 
 ```ts
 const authStore = useAuthStore()

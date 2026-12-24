@@ -170,9 +170,12 @@ drops the class (`$id`, `$title`, getters stop answering; `requireId` throws) an
 `useEffect` beside them.
 `useDetails` loads on mount and when `:id` moves on the same page, archived rows included, so an archived item opens
 and can be restored; not fetched yet is `!isLoaded`, not found `isLoaded && !item` (`isLoading` is a request in
-flight). A details answer, and a save's, already carry what the API's
-Details loads (every registered include): no `includes` needed. Under StrictMode a hand-written `useEffect` fetch runs
-twice in development; "newest wins" keeps the result right. A hook whose component has unmounted drops an answer that
+flight). A details answer already carries what the API's Details loads (every registered include), and so does a save's
+unless the API narrows it (`SetReadBehavior`): no `includes` needed. What a narrowed answer leaves out is absent, not
+empty, and with `onChange: details.setItem` it leaves the screen: keep it in the service's `insert` and `update`, which
+work as in the [Vue guide](../../vue/entities/ai/entities.signatures.md) → §6, _A save whose answer leaves relations out_
+(`get_package(id: "regira_modules.vue.entities", section: "entities.signatures", heading: "A save whose answer leaves relations out")`).
+Under StrictMode a hand-written `useEffect` fetch runs twice in development; "newest wins" keeps the result right. A hook whose component has unmounted drops an answer that
 arrives later: a view reports nothing to a `feedback` it was given, and a form reports the outcome to its `feedback` but
 calls no callback and does not navigate.
 

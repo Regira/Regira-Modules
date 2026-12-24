@@ -211,7 +211,7 @@ const config: IConfig = {
     // canWrite: () => useAccess().canWrite("Foo"), // false hides New/Edit/Delete for the signed-in user — entities.patterns → Permission-gated UI
 
     routePrefix: "foos", // TODO: the slice's URL path, without the leading "/": one segment ("products") or several ("admin/products")
-    baseQueryParams: {}, // add includes ONLY for a COLLECTION the API gates behind its named [Flags] enum, e.g. { includes: ["Lines"] }; list/search only — details() never sends it (the Details GET eager-loads every registered include); a to-one shown on every row belongs in the API's unconditional e.Includes instead
+    baseQueryParams: {}, // add includes ONLY for a relation the API gates behind its named [Flags] enum (as a rule a COLLECTION), e.g. { includes: ["Lines"] }; list/search only — details() never sends it (the Details GET eager-loads every registered include); a to-one shown on every row belongs in the API's unconditional e.Includes instead, unless a save's answer must leave it out
     initialQuery: {}, // route query for the GENERATED nav link ONLY — lost on refresh/deep-link. A default sortBy or includes belongs in baseQueryParams
 
     overviewTitle: "foos", // camelCase i18n keys (multi-word → e.g. shoppingLists / shoppingList) — add matching entries to public/data/translations.json, or the nav renders the raw key

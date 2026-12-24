@@ -60,7 +60,7 @@ const config: IConfig = {
 
     routePrefix: "vehicles",
     // Empty even though the list renders `brand` and `vehicleType` (§10): a to-one shown on every row belongs
-    // in the API's unconditional `e.Includes(...)`. Name a flag here only for a gated COLLECTION the list needs
+    // in the API's unconditional `e.Includes(...)`. Name a flag here only for a GATED relation the list needs
     // — `labels` lives on the form, whose data comes from the Details eager-load.
     baseQueryParams: {},
 

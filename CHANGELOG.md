@@ -14,6 +14,10 @@ heading, consolidated into upgrade notes, new, fixes and guides ([AGENTS.md](AGE
 - Guides — **react:** the password forms are named with the `siteUrl` the forgotten-password form needs, and the guide points to the routes `AuthService` calls.
 - Guides — **entities:** after a pooled `patch`, only rows rendered through `fromPool` update.
 - Guides — **core:** *One package, one instance* says `get(key)` runs the factory on every call; the entity-config example spells `api` as the URL contract does (`"/products"`).
+- `core`, `react`: the types say that a success hides itself after 1500 ms unless `autoHideDelay` says otherwise (`0` keeps it up), and that `handleSort` only passes its argument to `onSort` and reorders nothing.
+- Guides — **react:** a save's answer lacks what the API leaves out with `SetReadBehavior`, and where to keep it; the examples take their service once; the reference declares `FeedbackIn`.
+- Guides — **entities:** how a form keeps the relations a save's answer leaves out; `useRouteOverview` runs the first search in a hand-written view too, so a view that uses it starts none of its own (the comment on `searchHandler` says so as well); the inline table for owned rows points to the variant whose rows pick another entity; `baseQueryParams.includes` is also for a to-one the API gates to leave it out of a save's answer (`_template`: the config comment and the scaffolder's hint say so too).
+- Guides — **auth:** a sign-in endpoint of the app's own has a heading of its own.
 
 ## 6.7.1 — 2026-12-19
 
