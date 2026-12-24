@@ -18,6 +18,7 @@ heading, consolidated into upgrade notes, new, fixes and guides ([AGENTS.md](AGE
 - Guides — **react:** a save's answer lacks what the API leaves out with `SetReadBehavior` or adds in a `DetailsQuery` handler, and where to keep it; the examples take their service once; the reference declares `FeedbackIn`.
 - Guides — **entities:** how a form keeps the relations a save's answer leaves out, and a value only the API's `DetailsQuery` handler adds, and what to do after a pooled `patch`; `useRouteOverview` runs the first search in a hand-written view too, so a view that uses it starts none of its own (the comments on `searchHandler`, `onAuthenticated` and the React overview hooks say so as well); the inline table for owned rows points to the variant whose rows pick another entity; `baseQueryParams.includes` is also for a to-one the API gates to leave it out of a save's answer (`_template`: the config comment, the scaffolder's `--rel` hints and the model comment it writes say so too).
 - Guides — **auth:** a sign-in endpoint of the app's own has a heading of its own.
+- Guides — **io:** the resize example keeps the picked file's type and name, where it wrote every picture as `thumbnail.jpg`, and says what `resize` writes without a `type` and for one the browser cannot encode.
 
 ## 6.7.1 — 2026-12-19
 
