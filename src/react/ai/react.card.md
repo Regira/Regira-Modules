@@ -37,7 +37,8 @@
 - **Details and forms:** `useDetails` loads on mount; its answer already carries every include the API's Details
   registers, so it needs no `includes`. A save's does too, unless the API narrows it (`SetReadBehavior`): what is left
   out is absent, not empty ([react.instructions](react.instructions.md) → _Fetching_).
-  `useForm` saves; its `onSave` gets a `SaveResult` (exported from `@regira/modules/react`). `useModalForm` / `useOwnedModal` hold a modal's logic; the app renders the dialog.
+  `useForm` saves; its `onSave` gets a `SaveResult` (exported from `@regira/modules/react`). `useModalForm` /
+  `useOwnedModal` hold a modal's logic; the app renders the dialog.
 - **Owned rows:** a removed row is marked `_deleted: true`, never spliced out (`useListItemInput` toggles it). The
   service leaves those rows out of what `insert` and `update` send, at every depth, so a service needs no
   `prepareItem` filter of its own.

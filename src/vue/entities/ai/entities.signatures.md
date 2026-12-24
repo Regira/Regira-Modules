@@ -745,12 +745,11 @@ import { InputSelector } from "../../<slice>"
 //         With `multiple` it fires on every change: with the added row, or undefined when a chip is removed.
 ```
 
----
-
 ### A save whose answer leaves relations out
 
 When the API narrows a save's answer (`SetReadBehavior`), the form takes that answer as its whole item, so the relations
-it leaves out are gone from the form, and from the pool, until the next load. Keep them in the slice's `EntityService`, so the item, the copy Cancel goes back to and the pool all have them:
+it leaves out are gone from the form, and from the pool, until the next load. Keep them in the slice's `EntityService`,
+so that after a save the item, the copy Cancel goes back to and the pool all have them:
 
 ```ts
 // data/EntityService.ts
@@ -769,6 +768,12 @@ private keepRelations(saved: Entity | undefined, item: Entity): Entity | undefin
 
 A collection the form only shows is kept the same way (`saved.events ??= item.events`), if the model gives it no `[]`
 default, which would hide that it is missing. One the form edits belongs in the includes the API names.
+
+A `patch` is answered the same way and has no sent item to copy from, so a pooled `patch` leaves the row in the pool
+without those relations. Where they are on screen, call the store's `details(id)` after it: the API's Details loads
+every registered include, and the row it answers replaces the one in the pool.
+
+---
 
 ## 7. Pooling (entity cache)
 

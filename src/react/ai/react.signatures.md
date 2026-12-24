@@ -350,14 +350,17 @@ export type SearchViewOut<T extends IEntity, SO extends ISearchObject = ISearchO
 export declare function useOverviewCore<T extends IEntity, SO extends ISearchObject = ISearchObject, F extends FeedbackSink = FeedbackView>(
     input: OverviewCoreIn<T, SO, F>
 ): OverviewCoreOut<T, SO, F>
-/** a paged search over the service; it fetches nothing on mount, so the view starts the first search */
+/**
+ * a paged search over the service; it fetches nothing on mount: the view starts the first search, or
+ * {@link useRouteOverview} does
+ */
 export declare function useSearchView<T extends IEntity, SO extends ISearchObject = ISearchObject, F extends FeedbackSink = FeedbackView>(
     input: SearchViewIn<T, SO, F>
 ): SearchViewOut<T, SO, F>
 /**
  * one page of the list over the service (page 1, `defaultPageSize` or 10 rows, and every row with `defaultPageSize: 0`;
- * a `pageSize` in the search object is overwritten by the paging). It fetches nothing on mount, so the view starts the
- * first fetch
+ * a `pageSize` in the search object is overwritten by the paging). It fetches nothing on mount: the view starts the
+ * first fetch, or {@link useRouteOverview} does
  */
 export declare function useListView<T extends IEntity, SO extends ISearchObject = ISearchObject, F extends FeedbackSink = FeedbackView>(
     input: ListViewIn<T, SO, F>

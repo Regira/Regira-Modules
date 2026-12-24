@@ -49,6 +49,9 @@ const { service } = useEntityStore() // the pooled service: the saved row is wri
 await service.patch(item.id, { isActive: !item.isActive })
 ```
 
+An API that narrows a save's answer (`SetReadBehavior`) narrows this one too, and the pooled row loses what it leaves
+out: see [signatures](entities.signatures.md#a-save-whose-answer-leaves-relations-out).
+
 The keys are the input DTO's JSON names, and `null` clears a field. A value the DTO cannot hold — a string for a
 number, an enum name the API does not know — answers the same 400 as a save, so `toFeedbackError` maps it onto the
 field. Wrap the call in feedback (`pending` → `success`/`fail`) like any call outside `useForm` — see
