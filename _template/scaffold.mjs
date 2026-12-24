@@ -580,7 +580,7 @@ const relationBlocks = {
     fields: relations
         .map(
             (r) =>
-                `    ${r.field}Id?: number\n    ${r.field}?: ${r.name} // populated only when the API eager-loads it — e.Includes(...), not a client includes flag`
+                `    ${r.field}Id?: number\n    ${r.field}?: ${r.name} // populated only when the API eager-loads it — e.Includes(...); a client includes flag only when the API gates it`
         )
         .join("\n"),
     // filter/SearchObject.ts — a filter per relation. SCALAR by design: an InputSelector speaks one id
@@ -615,8 +615,8 @@ function applyRelations(relPath, text) {
     if (!relations.length) return text
     // config/config.ts is deliberately NOT rewritten: `baseQueryParams` ships empty from the template, which
     // is right for a --rel run too. A to-one relation shown on every list row belongs in the API's
-    // unconditional e.Includes(...) (the back-end guidance), a SIMPLE registration binds no ?includes= at all
-    // so anything written here would be inert, and ["All"] on a complex entity drags every gated collection
+    // unconditional e.Includes(...) unless a save's answer must leave it out (the back-end guidance), a SIMPLE
+    // registration binds no ?includes= at all so anything written here would be inert, and ["All"] on a complex entity drags every gated collection
     // onto every row. Blank fails visibly — an empty label, and the console hint names the fix — rather than
     // silently over-fetching. Keeping one shape for both paths is what stops the tool contradicting itself.
     switch (relPath.replace(/\\/g, "/")) {
@@ -993,7 +993,7 @@ if (sliceGenerated) {
         const relDir = join(baseDir, r.folder)
         console.log(
             existsSync(resolve(process.cwd(), relDir))
-                ? `  Relation column for ${r.name}: reads item.${r.field} — the API must eager-load it, unconditionally via e.Includes((q, _) => q.Include(x => x.${upperFirst(r.field)})) for a to-one shown on every row; add the "${r.key}" translation key.`
+                ? `  Relation column for ${r.name}: reads item.${r.field} — the API must eager-load it, unconditionally via e.Includes((q, _) => q.Include(x => x.${upperFirst(r.field)})) for a to-one shown on every row, unless a save's answer must leave it out (then the API gates it, and baseQueryParams.includes names its flag); add the "${r.key}" translation key.`
                 : `  ! Relation column for ${r.name} imports from ${relDir}, which does not exist yet — scaffold that slice or vue-tsc will fail.`
         )
     }

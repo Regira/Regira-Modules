@@ -103,7 +103,8 @@ replaces `/new`: a navigation in a `@save` handler is cancelled by the form's ow
 a write is in flight stops when the answer comes: it still reports the outcome to its `feedback`, but emits nothing and
 does not navigate, so a user who left the form stays where they went. The form takes the server's answer as its item, so
 a relation the API leaves out of a save's answer is gone from the form: copy it from the sent item in the slice
-service's `insert` and `update`, while the saved foreign key still names it. A failed save lands in
+service's `insert` and `update`, while the saved foreign key still names it. So is a value that only the API's details
+endpoint adds: copy it too, or `load()` the item again when the save can change it. A failed save lands in
 `feedback`: a 400's field errors on `feedback.error` (the ProblemDetails `errors`, read with `toFeedbackError` from
 `vue/ui`, which shows a validation error in the user's language when its message is a key in the app's translation
 messages), otherwise the server's text on `feedback.message`. The form's `Feedback` lists those field errors under
