@@ -252,7 +252,8 @@ function ProductDetails() {
 item after the fetch. A failed fetch reports to `feedback` — the app's when left out — and the modal stays shut. The
 form inside hands its answers to `handleSave`, `handleRemove` and `handleCancel`, which pass them on as callbacks and
 close the modal as `closeOnSave`, `closeOnDelete` and `closeOnCancel` say; a cancel without `closeOnCancel` is not
-passed on. The app renders the dialog itself, and hosts a form with `isPopup`, so that saving a new item does not move
+passed on. `modal.item` is `undefined` until the first `open()`, which its type does not say: render the form only
+while `modal.isOpen`. The app renders the dialog itself, and hosts a form with `isPopup`, so that saving a new item does not move
 the route to it.
 
 `open()` reads `value` from the latest committed render: a handler that picks an item and opens it in one go passes it

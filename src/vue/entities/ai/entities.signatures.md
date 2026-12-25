@@ -767,7 +767,11 @@ private keepRelations(saved: Entity | undefined, item: Entity): Entity | undefin
 ```
 
 A collection the form only shows is kept the same way (`saved.events ??= item.events`), if the model gives it no `[]`
-default, which would hide that it is missing. One the form edits belongs in the includes the API names.
+default, which would hide that it is missing. One the form edits belongs in the includes the API names. When a save's
+answer has to leave it out all the same, read the row again in both overrides, with `ArchivedFilter` from
+`@regira/modules/vue/entities`: `return saved && ((await this.details(saved.$id, { archived: ArchivedFilter.included })) ?? saved)`.
+Never copy the sent rows back (`saved.lines ??= item.lines`): a new row among them has no stored id yet, so the next
+save inserts it a second time.
 
 A value that only a `DetailsQuery` handler of the API adds (a stock, a count) is missing from every save's answer, with
 or without `SetReadBehavior`: absent, or `0` for a number the DTO always sends. An update copies it whatever the answer
