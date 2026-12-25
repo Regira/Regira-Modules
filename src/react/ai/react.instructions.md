@@ -174,7 +174,8 @@ flight). A details answer already carries what the API's Details loads (every re
 unless the API narrows it (`SetReadBehavior`): no `includes` needed. A value only a `DetailsQuery` handler of the API
 adds is in no save's answer. What a save's answer leaves out still exists on the server, but with
 `onChange: details.setItem` it leaves the screen: keep a relation in the service's `insert` and `update`, copy such a
-value in `update` and read the row again in `insert`, and read it again after a `patch`. All as in the
+value in `update` and read the row again in `insert`, and read it again after a `patch`; for a collection the form
+edits, read the row again in both, since the sent rows lack their stored ids. All as in the
 [Vue guide](../../vue/entities/ai/entities.signatures.md) → §6, _A save whose answer leaves relations out_
 (`get_package` with section `entities.signatures` of `regira_modules.vue.entities` and that heading). Under StrictMode a
 hand-written `useEffect` fetch runs twice in development; "newest wins" keeps the result right. A hook whose component

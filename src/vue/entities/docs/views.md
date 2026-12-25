@@ -105,7 +105,8 @@ does not navigate, so a user who left the form stays where they went. The form t
 a relation the API leaves out of a save's answer is gone from the form: copy it from the sent item in the slice
 service's `insert` and `update`, while the saved foreign key still names it. So is a value that only the API's details
 endpoint adds: copy it in `update`, and read the row again with `details(id)` in `insert`, which has nothing to copy
-yet. Leave `load()` out of a `@save` handler on an insert: the route is still `new` there, so it starts an empty item.
+yet. A collection the form edits is never copied from the sent item, whose new rows have no stored id: name it in the
+includes the API answers with, or read the row again in both. Leave `load()` out of a `@save` handler on an insert: the route is still `new` there, so it starts an empty item.
 A failed save lands in `feedback`: a 400's field errors on `feedback.error` (the ProblemDetails `errors`, read with `toFeedbackError` from
 `vue/ui`, which shows a validation error in the user's language when its message is a key in the app's translation
 messages), otherwise the server's text on `feedback.message`. The form's `Feedback` lists those field errors under

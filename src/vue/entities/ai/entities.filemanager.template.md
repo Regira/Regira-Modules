@@ -75,7 +75,7 @@ folder does not depend on the browser sending a `/` in a multipart file name unt
 inline (_Files in the creating request_, `entities.patterns`) needs nothing either: `newFileName` already carries the
 path.
 
-**Binding.** `update:modelValue` always emits the view's own array, mutated in place: an upload after a move pushes into the array emitted before. A host that derives state from it watches it deeply (`{ deep: true }`; a shallow `watch` sees only the first emit) and compares arrays with `toRaw`, since the emitted array is a reactive proxy.
+**Binding.** `update:modelValue` always emits the view's own array, mutated in place: an upload after a move pushes into the array emitted before. The view keeps a copy of the array it is given and watches for another one, so a host that adds rows itself assigns a new array (`rows.value = [...rows.value, ...added]`); a `push` can go unseen. The view orders a new array by `sortOrder`, so give each added row the next one (`const next = Math.max(-1, ...rows.value.map((x) => x.sortOrder ?? 0)) + 1`, then `x.sortOrder = next + i`) and a negative `id` no other row has, as the view does for a picked file. A host that derives state from it watches it deeply (`{ deep: true }`; a shallow `watch` sees only the first emit) and compares arrays with `toRaw`, since the emitted array is a reactive proxy.
 
 **Styling.** The view renders the library's class contract (`vue/ui` → `ui.customize`): the pane is an `rg-surface`
 holding an `entity-list` with one `entity-list__row` per folder or file (`entity-list__title`, `entity-list__detail`),

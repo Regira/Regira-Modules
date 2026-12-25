@@ -577,7 +577,10 @@ export type ModalFormIn<T extends IEntity> = {
     onCancel?(arg: { canceled: T; original?: T }): void
 }
 export type ModalFormOut<T extends IEntity> = {
-    /** the item the modal shows: `undefined` until it first opens */
+    /**
+     * the item the modal shows. `undefined` until it first opens, which its type does not say: read it only while
+     * `isOpen`, and render the form then
+     */
     item: T
     isOpen: boolean
     setItem(newItem: T): void
