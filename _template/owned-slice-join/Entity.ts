@@ -10,7 +10,8 @@ import type { Entity as __Target__ } from "__targetAlias__"
 //
 // If this row grows scalar fields the user edits (a quantity, a status, a note), it is no longer a pure join:
 // re-scaffold it without --picker to get the editable-table slice instead. A read-only field the API stamps
-// (a sent date) may be added here.
+// may be added here, as optional (`sentOn?: string`), so `add(...)` still type-checks; the API keeps it across
+// saves with `[ServerOwned]` on the join row.
 export interface __Child__ {
     id?: number
     __target__Id: number
