@@ -17,10 +17,15 @@ them in order on the window's `online` event, parking 4xx refusals for the user.
 long offline spell waits for the next sign-in (`onAuthenticated` from `@regira/modules/vue/auth`), since this
 library keeps one token.
 
-⚠️ **Replay a request only while the user who made it is signed in.** The replay carries the token of whoever is signed
-in at that moment, so on a shared device a queue without a `userId` saves one person's changes under the next person's
-account. Store the signed-in user's id with each request, compare it before every replay, on `online` and after a
-sign-in alike, and keep the other users' requests queued until they return.
+⚠️ **Replay a request only while the user who made it is signed in.** A replay carries the token stored at that moment, so on
+a shared device a queue without an owner saves one person's changes under the next person's account.
+
+- Take `userId` from the token the request will carry (the `sub` claim of `tokenManager.token`), not from the auth
+  state: another tab can store another user's token, and after a reload offline the token is there while the auth state
+  is empty.
+- Read it when queuing and again right before each request, on `online` and after a sign-in alike. Another user's
+  requests stay queued until that user returns.
+- Never replay a request without a `userId`, such as one queued before the app stored it: park it for the user.
 
 ## Import
 

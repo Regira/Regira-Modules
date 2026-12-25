@@ -9,7 +9,7 @@ heading, consolidated into upgrade notes, new, fixes and guides ([AGENTS.md](AGE
 
 ### ⚠️ Upgrade notes
 
-- `vue/online` (security): the guide's recipe for writes made while offline stores the user with each queued request and replays it only while that user is signed in. An app that built its queue from the earlier recipe can save one person's changes under the next person's account on a shared device: add the user's id to each entry and compare it before a replay.
+- `vue/online` (security): the guide's recipe for writes made while offline stores the user with each queued request and replays it only while that user is signed in. An app that built its queue from the earlier recipe can save one person's changes under the next person's account on a shared device: store with each entry the user id of the token it will carry, compare it right before each replay, and park the entries already queued without one, since nobody can tell whose they are.
 
 ### Fixes
 

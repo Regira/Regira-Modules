@@ -96,6 +96,11 @@ an upload after a move pushes into the array emitted before. A host that derives
 (`{ deep: true }`; a shallow `watch` sees only the first emit) and compares arrays with `toRaw`, since the emitted
 array is a reactive proxy.
 
+A view keeps a copy of the array it is given and watches for another one, so a host that adds rows itself assigns a new
+array (`rows.value = [...rows.value, ...added]`); a `push` can go unseen. The view orders a new array by `sortOrder`, so
+give each added row the next one (`added.forEach((x, i) => (x.sortOrder = rows.value.length + i))`) and a negative `id`
+no other row has.
+
 Replacing a file keeps the row's place in the list. The new file is staged like an added one and goes out on the
 host's save: a stored row `PUT`s it to `{api}/{id}/files/{linkId}`, then the host's own `PUT` applies the row's
 name, which follows the new file until the user edits it. The file goes out before the host's `PUT`, so when the API

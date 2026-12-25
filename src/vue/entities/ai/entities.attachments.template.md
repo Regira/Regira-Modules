@@ -123,7 +123,7 @@ export default EntityAttachment
 
 ## `data/functions.ts`
 
-`update:modelValue` always emits the view's own array, mutated in place: an upload after a move pushes into the array emitted before. The view keeps a copy of the array it is given and watches for another one, so a host that adds rows itself assigns a new array (`rows.value = [...rows.value, ...added]`); a `push` can go unseen. A host that derives state from it watches it deeply (`{ deep: true }`; a shallow `watch` sees only the first emit) and compares arrays with `toRaw`, since the emitted array is a reactive proxy. The file manager shares this contract.
+`update:modelValue` always emits the view's own array, mutated in place: an upload after a move pushes into the array emitted before. The view keeps a copy of the array it is given and watches for another one, so a host that adds rows itself assigns a new array (`rows.value = [...rows.value, ...added]`); a `push` can go unseen. The view orders a new array by `sortOrder`, so give each added row the next one (`added.forEach((x, i) => (x.sortOrder = rows.value.length + i))`) and a negative `id` no other row has, as the view does for a picked file. A host that derives state from it watches it deeply (`{ deep: true }`; a shallow `watch` sees only the first emit) and compares arrays with `toRaw`, since the emitted array is a reactive proxy. The file manager shares this contract.
 
 ```ts
 import { ref, watch } from "vue"
