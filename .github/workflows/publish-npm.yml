@@ -51,14 +51,14 @@ jobs:
             exit 1
           fi
 
-      # A tag on a wip-only commit is stranded when the release PR is squashed, and the provenance attestation points
-      # at that commit: publish only what main holds.
+      # A tag on a commit only the release branch holds is stranded when the release PR is squashed, and the provenance
+      # attestation points at that commit: publish only what main holds.
       - name: Guard — the tagged commit is on main
         run: |
           set -euo pipefail
           git fetch --no-tags --prune origin +refs/heads/main:refs/remotes/origin/main
           if ! git merge-base --is-ancestor HEAD origin/main; then
-            echo "::error::$(git rev-parse --short HEAD) is not on main — merge the release PR, then tag the merge commit" >&2
+            echo "::error::$(git rev-parse --short HEAD) is not on main — merge the release PR, then tag its commit on main" >&2
             exit 1
           fi
 
@@ -70,8 +70,8 @@ jobs:
             exit 1
           fi
 
-      # The heading must be this exact version, and dated: the Unreleased block is dated on wip before the merge, so
-      # an undated one means the release PR carried a stale changelog onto main.
+      # The heading must be this exact version, and dated: the Unreleased block is dated on the release branch before the
+      # merge, so an undated one means the release PR carried a stale changelog onto main.
       - name: Guard — CHANGELOG.md has a dated heading for this version
         run: |
           set -euo pipefail
