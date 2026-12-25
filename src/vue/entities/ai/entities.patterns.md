@@ -638,9 +638,9 @@ below are what it emits — read them when hand-writing the recipe or adapting t
     for nothing else, and `Related()` inserts rows that arrive without an id — so a row minted by `add(...)`
     needs no `id`, no `$id` and no `$title`. Reaching for the model class instead is what makes the `add({…})`
     in step 2 fail with _"missing the following properties: id, $id, $title"_. A join row that also carries a
-    scalar of its own is not a pure join — edit it as a table (previous section) instead, and there the row
+    scalar the user edits is not a pure join — edit it as a table (previous section) instead, and there the row
     **is** an `EntityBase` subclass: `useOwnedCollection` constrains `T` to `IEntity & { id: number }` (TS2344
-    on an interface).
+    on an interface). A read-only field the API stamps stays on the interface, as optional.
 
 2. **Render** — `InputSelectorInline` (`@regira/modules/vue/entities`) renders each row as a chip with a
    delete button (persisted rows toggle the `_deleted` mark — tinted, click again to restore; rows added
@@ -1245,12 +1245,12 @@ directly — branch on `feedback` when you need the outcome. (On a **readonly** 
 fixed, for a save and for a delete alike; a restore reports any status as `"Restoring failed"`, with what
 `toFeedbackError(ex)` reads (the field map, else the server's text):
 
-| HTTP status        | `feedback.message`                                                                                | `feedback.error`                                                        |
-| ------------------ | ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `400`              | `"Saving failed"` / `"Deleting failed"` (`: …` with the server's `detail` when no field is named) | the field map `toFeedbackError(ex)` reads — `{ field: ["message", …] }` |
-| `404`              | `"Item not found: …"`                                                                             | —                                                                       |
-| other `4xx`        | `"Saving failed: …"` / `"Deleting failed: …"` (409: the ProblemDetails `detail`)                  | —                                                                       |
-| `5xx` or no answer | `"Server error: …"` / `"Deleting failed: …"`                                                      | —                                                                       |
+| HTTP status        | `feedback.message`                                                                                                              | `feedback.error`                                                        |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `400`              | `"Saving failed"` / `"Deleting failed"` (`: …` with the server's `detail` when no field is named)                               | the field map `toFeedbackError(ex)` reads — `{ field: ["message", …] }` |
+| `404`              | `"Item not found: …"` (the row is gone, not archived: show your own "no longer exists" text on `failure.value?.status === 404`) | —                                                                       |
+| other `4xx`        | `"Saving failed: …"` / `"Deleting failed: …"` (409: the ProblemDetails `detail`)                                                | —                                                                       |
+| `5xx` or no answer | `"Server error: …"` / `"Deleting failed: …"`                                                                                    | —                                                                       |
 
 ### Translating the views' own feedback texts
 

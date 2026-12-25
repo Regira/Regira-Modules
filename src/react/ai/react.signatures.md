@@ -7,7 +7,8 @@ guess — look up here first. The core types they name (`IEntity`, `IEntityServi
 The entry also exports these symbols of the core unchanged: `FeedbackStatus`, `FormStates`, and the types `Box`,
 `FormFailure`, `SaveResult`, `ModalItemDefaults`, `IPoolHandler`, `IPoolCache`, `PoolCacheOptions`, `ForgotPasswordOptions` and
 `RouteAccess`. Import them from `@regira/modules/react`: `@regira/modules/core` itself exports only `SaveResult` of
-them.
+them. The members of `IPoolHandler` (`fromCache`, `fromPool`, `set`, …) are in
+[entities.signatures.md §7](../../vue/entities/ai/entities.signatures.md), with a `Ref` where React has a `Box`.
 
 ## The app: `createRegira`, the state it holds, and `AuthView`
 
@@ -869,8 +870,9 @@ export interface FeedbackView extends FeedbackSink {
     status: FeedbackStatus
     message: string
     /**
-     * a refused save or remove: a message, or the server's field map (toFeedbackError) with entity-level messages under
-     * "" — render it beside message. FeedbackError = string | Record<string, string | Array<string>>
+     * the server's field map (toFeedbackError) of a refused save or remove, with entity-level messages under "" — render
+     * it beside message. Undefined for a refusal without one (a 403, 404 or 409, no answer): its text is in `message`, so
+     * show `message` whenever `status` is FeedbackStatus.failed. FeedbackError = string | Record<string, string | Array<string>>
      */
     error: FeedbackError | undefined
     /** busy flag — `status === FeedbackStatus.pending`, so a view can disable its buttons without re-deriving it */

@@ -75,7 +75,11 @@ the same markup renders as plain Bootstrap. Its tokens, on `:root`:
 | `--rg-control-height` | `2.375rem`; `2.75rem` under `(pointer: coarse)` | fields and buttons                                        |
 | `--rg-modal-padding`  | `1.25rem`                                       | the modal's padding                                       |
 
-Re-accent the whole look with `--rg-accent` alone — the tints are derived from it with `color-mix()`.
+Re-accent the look with `--rg-accent` alone — the tints are derived from it with `color-mix()`. What `theme.css` does not
+style keeps Bootstrap's colours: links (`--bs-link-color-rgb`, and `--bs-link-hover-color-rgb` on hover), `.btn-info` /
+`.btn-outline-info`, the active `.dropdown-item` (`--bs-dropdown-link-active-bg` on `.dropdown-menu`), and the
+`.text-primary` / `.text-info` utilities (`--bs-primary-rgb`, `--bs-info-rgb`). Set the links and the info buttons as in
+the swap below.
 
 Library tokens (shipped in `@regira/modules/style.css`, all overridable):
 
@@ -96,11 +100,13 @@ component styles read **component-level** vars baked at compile time (`.btn-prim
 Overriding `:root { --bs-primary: … }` alone recolors almost nothing. Re-theme at the component-var level:
 
 ```scss
-// src/assets/theme.scss — worked accent swap
+// src/assets/theme.scss — worked accent swap without theme.css; with it, keep only --rg-accent, the link colours and
+// the .btn-info / .btn-outline-info rules
 :root {
     --rg-accent: #7c3aed;
     --rg-accent-bg: rgba(124, 58, 237, 0.12);
     --bs-link-color-rgb: 124, 58, 237;
+    --bs-link-hover-color-rgb: 109, 40, 217;
     --bs-border-radius: 0.75rem;
 }
 .btn-primary {

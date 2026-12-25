@@ -449,7 +449,7 @@ function ProductTitle({ id }: { id: number }) {
 ## Preloading lookups
 
 ```ts
-import { createRegira, preload, whenPreloaded } from "@regira/modules/react"
+import { createRegira, defineEntityStore, preload, whenPreloaded, type Box } from "@regira/modules/react"
 
 const regira = createRegira({ router, lang, auth })
 // each sign-in lists the lookups again; the stores of these types read them from the pool
@@ -458,7 +458,14 @@ regira.onAuthenticated(() => preload([Country, Currency]))
 // in a route loader that needs them
 const results = await whenPreloaded()
 if (results.some((x) => x.status === "rejected")) console.warn("a lookup failed to preload")
+
+// read the pooled rows back, after whenPreloaded(): one Box per row, its entity in `value`
+const useCountryStore = defineEntityStore<Country>(Country.name)
+const countries = (useCountryStore().fromCache() as Array<Box<Country>>).map((x) => x.value)
 ```
+
+`fromCache()` never fetches, where the store's `list()` fetches again, and it does not re-render a component when the
+pool changes.
 
 ## Sign-in prompt
 

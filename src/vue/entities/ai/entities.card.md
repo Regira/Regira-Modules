@@ -209,7 +209,8 @@ page?)` (from `@regira/modules/vue/entities`) is positional, and is for the over
   view sets in code (a "mine" view's `userId`) is replaced by the URL's copy as well: set it in a handler of your own,
   pass it as `useRouteOverview({ handler })` and call that same handler from the scaffold's `onAuthenticated` hook (it
   calls `searchHandler(false)` directly), or use `useSearchView` without `useRouteOverview`.
-  `pageSize: 0` returns all rows capped by the server's `MaxPageSize`. A list that grows on scroll ("Show more", infinite
+  `pageSize: 0` returns all rows capped by the server's `MaxPageSize` (100 under `UseDefaults()`; the API raises it per
+  entity with `e.SetPageSize(…)`). A list that grows on scroll ("Show more", infinite
   scroll) is `useSearchView({ append: true })` + `loadMore()`/`hasMore`, with `<LoadMore :has-more="hasMore" :load="loadMore" />`
   (`vue/ui`) under the rows. In `IConfig`, `searchUrl` defaults to `api + "/search"` and every other
   `*Url` to `api` — `saveUrl` must stay the resource base or updates 404 while inserts pass.

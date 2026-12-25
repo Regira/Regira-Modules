@@ -47,10 +47,10 @@
 //                       It renames the key only: an --owns sub-slice folder stays the kebab-cased class plural
 //                       (OrderLine → order-lines/).
 //   --picker <Target>   the --owns before it is a PURE JOIN onto <Target> — only the two FKs, no scalar fields
-//                       of its own: emit InputSelectorInline chips selecting <Target> instead of an editable
+//                       the user edits: emit InputSelectorInline chips selecting <Target> instead of an editable
 //                       table, over a plain join-row interface. Chains after --as; the picked slice must
-//                       already be scaffolded. A join row that also carries a scalar (a quantity, a status)
-//                       is not pure — leave --picker off and edit it as a table.
+//                       already be scaffolded. A join row that also carries a scalar the user edits (a
+//                       quantity, a status) is not pure — leave --picker off and edit it as a table.
 //   --fk <fkName>       the owned child's FK property to the parent, when the C# property is not named after
 //                       the parent class (default camelCase parent + "Id": QCreditRequest → qCreditRequestId;
 //                       a C# property `RequestId` needs --fk requestId). Chains after its --owns, with --as.
@@ -1567,10 +1567,10 @@ Owned collections (a back-end e.Related(...) child):
                       orderLines). After --rel: the to-one nav property (default camelCase class, Employee → employee).
                       It renames the key only: an --owns sub-slice folder stays the kebab-cased class plural
                       (OrderLine → order-lines/)
-  --picker <Entity>   the --owns before it is a PURE JOIN onto <Entity> (only the two FKs, no scalar fields of
-                      its own): emit chips selecting <Entity> instead of an editable table. Chains after --as.
+  --picker <Entity>   the --owns before it is a PURE JOIN onto <Entity> (only the two FKs, no scalar fields
+                      the user edits): emit chips selecting <Entity> instead of an editable table. Chains after --as.
                       The picked slice must already be scaffolded. A join row that also carries a scalar
-                      (a quantity, a status) is not pure — leave --picker off and edit it as a table
+                      the user edits (a quantity, a status) is not pure — leave --picker off and edit it as a table
   --fk <fkName>       the child's FK property to the parent, when the C# property is not the parent class name
                       (default: camelCase parent + "Id", QCreditRequest → qCreditRequestId; a property named
                       RequestId needs --fk requestId). Chains after the --owns it applies to, with --as.
