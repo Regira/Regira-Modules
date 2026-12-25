@@ -22,9 +22,10 @@ optional peers, so npm does not install them for an app that does not ask.
 
 ## One package, one instance
 
-`core` and the `vue/*` entries share their modules. A service added to `defaultServiceProvider` is the one
-`get(key)` returns from either entry, the axios instance `initAxios` creates is the one `useAxios()` returns, and
-a translator set with `setErrorTranslator` applies to every caller of `toFeedbackError`.
+`core` and the `vue/*` entries share their modules. A factory added to `defaultServiceProvider` is the one
+`get(key)` runs from either entry (on every call: each `get` of a `new …()` factory is a new instance), the axios
+instance `initAxios` creates is the one `useAxios()` returns, and a translator set with `setErrorTranslator` applies
+to every caller of `toFeedbackError`.
 
 ## What each area is
 

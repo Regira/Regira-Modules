@@ -96,7 +96,12 @@ The guard runs after each navigation, as React Router has no guard that runs bef
 page's `policy` or `permissions` refuse is sent to the `forbidden` route (`forbiddenRoute` to name another) with
 `?url=` the page. With the guard on, `start()` rejects when the router has no route of that name. It checks the page
 on screen again when a new token arrives. `routeAllows(matches, auth)` is the same check, for hiding a link the guard
-would refuse.
+would refuse, and for a layout that keeps a refused page from mounting before the guard sends the user on, with
+`auth = useAuth()` and `matches = useMatches()`:
+`!auth.ready ? null : !auth.isAuthenticated || routeAllows(matches, auth) ? <Outlet /> : <Forbidden />`. Until
+`auth.ready`, the stored token is not checked yet and everyone counts as signed out, so an app that renders before
+`start()` has finished would mount the refused page. `start()` rejects before `auth.ready` when the `forbidden` route is
+missing, and the layout then stays empty: show that error.
 
 ## Hooks
 
@@ -104,6 +109,8 @@ Each hook creates its controller on the first render, keeps it for the component
 plain values for this render, setters for what a view writes, and the controller's actions, which keep one identity.
 What a hook is given on the first render is what its controller keeps, as a Vue composable's setup does; the
 callbacks and the props a hook reads later (`value`, `readonly`) are read from the latest render.
+`get(key)` builds a new service on every call, so a component takes its service once
+(`const [service] = useState(() => get<ProductService>(Product.name)!)`) before listing it in an effect's dependencies.
 
 | Hook                                                                                        | Vue counterpart                                        |
 | ------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
@@ -245,7 +252,8 @@ function ProductDetails() {
 item after the fetch. A failed fetch reports to `feedback` — the app's when left out — and the modal stays shut. The
 form inside hands its answers to `handleSave`, `handleRemove` and `handleCancel`, which pass them on as callbacks and
 close the modal as `closeOnSave`, `closeOnDelete` and `closeOnCancel` say; a cancel without `closeOnCancel` is not
-passed on. The app renders the dialog itself, and hosts a form with `isPopup`, so that saving a new item does not move
+passed on. `modal.item` is `undefined` until the first `open()`, which its type does not say: render the form only
+while `modal.isOpen`. The app renders the dialog itself, and hosts a form with `isPopup`, so that saving a new item does not move
 the route to it.
 
 `open()` reads `value` from the latest committed render: a handler that picks an item and opens it in one go passes it
@@ -378,6 +386,9 @@ once every list of the current batch has, or at once with no results before the 
 registered fails its own entry, with a message that names it; the other types still preload. Both are plain
 functions: call them from `regira.onAuthenticated`, an effect or a route loader, not in a render. `createRegira` does
 not preload, and `regira.ready` does not wait for it: what to preload, and when, depends on who signed in.
+
+After `whenPreloaded()`, the store's `fromCache()` returns the pooled rows, one `Box` per row with the entity in `value`.
+It never fetches, where `list()` fetches again, and it does not re-render a component when the pool changes.
 
 ### The screen and paging
 

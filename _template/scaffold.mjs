@@ -47,10 +47,10 @@
 //                       It renames the key only: an --owns sub-slice folder stays the kebab-cased class plural
 //                       (OrderLine → order-lines/).
 //   --picker <Target>   the --owns before it is a PURE JOIN onto <Target> — only the two FKs, no scalar fields
-//                       of its own: emit InputSelectorInline chips selecting <Target> instead of an editable
+//                       the user edits: emit InputSelectorInline chips selecting <Target> instead of an editable
 //                       table, over a plain join-row interface. Chains after --as; the picked slice must
-//                       already be scaffolded. A join row that also carries a scalar (a quantity, a status)
-//                       is not pure — leave --picker off and edit it as a table.
+//                       already be scaffolded. A join row that also carries a scalar the user edits (a
+//                       quantity, a status) is not pure — leave --picker off and edit it as a table.
 //   --fk <fkName>       the owned child's FK property to the parent, when the C# property is not named after
 //                       the parent class (default camelCase parent + "Id": QCreditRequest → qCreditRequestId;
 //                       a C# property `RequestId` needs --fk requestId). Chains after its --owns, with --as.
@@ -580,7 +580,7 @@ const relationBlocks = {
     fields: relations
         .map(
             (r) =>
-                `    ${r.field}Id?: number\n    ${r.field}?: ${r.name} // populated only when the API eager-loads it — e.Includes(...), not a client includes flag`
+                `    ${r.field}Id?: number\n    ${r.field}?: ${r.name} // populated only when the API eager-loads it — e.Includes(...); a client includes flag only when a complex entity's API gates it`
         )
         .join("\n"),
     // filter/SearchObject.ts — a filter per relation. SCALAR by design: an InputSelector speaks one id
@@ -615,10 +615,11 @@ function applyRelations(relPath, text) {
     if (!relations.length) return text
     // config/config.ts is deliberately NOT rewritten: `baseQueryParams` ships empty from the template, which
     // is right for a --rel run too. A to-one relation shown on every list row belongs in the API's
-    // unconditional e.Includes(...) (the back-end guidance), a SIMPLE registration binds no ?includes= at all
-    // so anything written here would be inert, and ["All"] on a complex entity drags every gated collection
-    // onto every row. Blank fails visibly — an empty label, and the console hint names the fix — rather than
-    // silently over-fetching. Keeping one shape for both paths is what stops the tool contradicting itself.
+    // unconditional e.Includes(...), unless, on a complex entity, a save's answer must leave it out (the back-end
+    // guidance). A SIMPLE registration binds no ?includes= at all, so anything written here would be inert, and
+    // ["All"] on a complex entity drags every gated collection onto every row. Blank fails visibly — an empty
+    // label, and the console hint names the fix — rather than silently over-fetching. Keeping one shape for both
+    // paths is what stops the tool contradicting itself.
     switch (relPath.replace(/\\/g, "/")) {
         case "overview/ListItem.vue":
             text = insertAfter(text, `<div class="col text-truncate entity-list__title">{{ item.$title }}</div>`, relationBlocks.cells)
@@ -993,13 +994,13 @@ if (sliceGenerated) {
         const relDir = join(baseDir, r.folder)
         console.log(
             existsSync(resolve(process.cwd(), relDir))
-                ? `  Relation column for ${r.name}: reads item.${r.field} — the API must eager-load it, unconditionally via e.Includes((q, _) => q.Include(x => x.${upperFirst(r.field)})) for a to-one shown on every row; add the "${r.key}" translation key.`
+                ? `  Relation column for ${r.name}: reads item.${r.field} — the API must eager-load it, unconditionally via e.Includes((q, _) => q.Include(x => x.${upperFirst(r.field)})) for a to-one shown on every row, unless, on a complex entity, a save's answer must leave it out (then the API gates it, and baseQueryParams.includes names its flag); add the "${r.key}" translation key.`
                 : `  ! Relation column for ${r.name} imports from ${relDir}, which does not exist yet — scaffold that slice or vue-tsc will fail.`
         )
     }
     if (relations.length) {
         console.log(
-            `  baseQueryParams is left {} — a relation column blank at runtime means the API is not eager-loading it. Only add includes for a gated COLLECTION, and only member names of the API's NAMED [Flags] enum (an unnamed EntityIncludes accepts just Default/All, and a name it doesn't declare 400s: "The value '<Rel>' is not valid").`
+            `  baseQueryParams is left {} — a relation column blank at runtime means the API is not eager-loading it. Only add includes for a relation the API gates (as a rule a COLLECTION), and only member names of the API's NAMED [Flags] enum (an unnamed EntityIncludes accepts just Default/All, and a name it doesn't declare 400s: "The value '<Rel>' is not valid").`
         )
     }
 } else {
@@ -1566,10 +1567,10 @@ Owned collections (a back-end e.Related(...) child):
                       orderLines). After --rel: the to-one nav property (default camelCase class, Employee → employee).
                       It renames the key only: an --owns sub-slice folder stays the kebab-cased class plural
                       (OrderLine → order-lines/)
-  --picker <Entity>   the --owns before it is a PURE JOIN onto <Entity> (only the two FKs, no scalar fields of
-                      its own): emit chips selecting <Entity> instead of an editable table. Chains after --as.
+  --picker <Entity>   the --owns before it is a PURE JOIN onto <Entity> (only the two FKs, no scalar fields
+                      the user edits): emit chips selecting <Entity> instead of an editable table. Chains after --as.
                       The picked slice must already be scaffolded. A join row that also carries a scalar
-                      (a quantity, a status) is not pure — leave --picker off and edit it as a table
+                      the user edits (a quantity, a status) is not pure — leave --picker off and edit it as a table
   --fk <fkName>       the child's FK property to the parent, when the C# property is not the parent class name
                       (default: camelCase parent + "Id", QCreditRequest → qCreditRequestId; a property named
                       RequestId needs --fk requestId). Chains after the --owns it applies to, with --as.

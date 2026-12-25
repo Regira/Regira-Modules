@@ -4,7 +4,7 @@ layout: home
 hero:
   name: Regira Modules
   text: The Regira front-end library
-  tagline: TypeScript & Vue 3 building blocks — entities/CRUD, http, ioc, auth, ui and more — that pair with the Regira back-end.
+  tagline: TypeScript building blocks for Vue 3, React (experimental) and plain TypeScript — entities/CRUD, http, ioc, auth, ui and more — that pair with the Regira back-end.
   actions:
     - theme: brand
       text: Get started

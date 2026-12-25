@@ -6,9 +6,9 @@ the translation helpers, and the mapping of a failed request to the errors a for
 React or plain TypeScript app — imports these from here and installs no Vue package.
 
 A Vue app imports them from the `vue/*` entries (`vue/entities`, `vue/http`, …), which re-export the same
-modules. Both entries hand out the same instances — a service registered on
-`defaultServiceProvider` here is the one `$services` resolves, and the axios instance `initAxios` creates here is
-the one `useAxios()` returns from `vue/http`.
+modules. Both entries share one container and one axios instance — a factory registered on
+`defaultServiceProvider` here is the one `$services` runs (on every `get`, so a `new …()` factory gives a new
+instance each time), and the axios instance `initAxios` creates here is the one `useAxios()` returns from `vue/http`.
 
 ## What it provides
 

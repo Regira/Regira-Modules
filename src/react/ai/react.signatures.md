@@ -7,7 +7,8 @@ guess — look up here first. The core types they name (`IEntity`, `IEntityServi
 The entry also exports these symbols of the core unchanged: `FeedbackStatus`, `FormStates`, and the types `Box`,
 `FormFailure`, `SaveResult`, `ModalItemDefaults`, `IPoolHandler`, `IPoolCache`, `PoolCacheOptions`, `ForgotPasswordOptions` and
 `RouteAccess`. Import them from `@regira/modules/react`: `@regira/modules/core` itself exports only `SaveResult` of
-them.
+them. The members of `IPoolHandler` (`fromCache`, `fromPool`, `set`, …) are in
+[entities.signatures.md §7](../../vue/entities/ai/entities.signatures.md), with a `Ref` where React has a `Box`.
 
 ## The app: `createRegira`, the state it holds, and `AuthView`
 
@@ -350,14 +351,17 @@ export type SearchViewOut<T extends IEntity, SO extends ISearchObject = ISearchO
 export declare function useOverviewCore<T extends IEntity, SO extends ISearchObject = ISearchObject, F extends FeedbackSink = FeedbackView>(
     input: OverviewCoreIn<T, SO, F>
 ): OverviewCoreOut<T, SO, F>
-/** a paged search over the service; it fetches nothing on mount, so the view starts the first search */
+/**
+ * a paged search over the service; it fetches nothing on mount: the view starts the first search, or
+ * {@link useRouteOverview} does
+ */
 export declare function useSearchView<T extends IEntity, SO extends ISearchObject = ISearchObject, F extends FeedbackSink = FeedbackView>(
     input: SearchViewIn<T, SO, F>
 ): SearchViewOut<T, SO, F>
 /**
  * one page of the list over the service (page 1, `defaultPageSize` or 10 rows, and every row with `defaultPageSize: 0`;
- * a `pageSize` in the search object is overwritten by the paging). It fetches nothing on mount, so the view starts the
- * first fetch
+ * a `pageSize` in the search object is overwritten by the paging). It fetches nothing on mount: the view starts the
+ * first fetch, or {@link useRouteOverview} does
  */
 export declare function useListView<T extends IEntity, SO extends ISearchObject = ISearchObject, F extends FeedbackSink = FeedbackView>(
     input: ListViewIn<T, SO, F>
@@ -574,7 +578,10 @@ export type ModalFormIn<T extends IEntity> = {
     onCancel?(arg: { canceled: T; original?: T }): void
 }
 export type ModalFormOut<T extends IEntity> = {
-    /** the item the modal shows: `undefined` until it first opens */
+    /**
+     * the item the modal shows. `undefined` until it first opens, which its type does not say: read it only while
+     * `isOpen`, and render the form then
+     */
     item: T
     isOpen: boolean
     setItem(newItem: T): void
@@ -639,12 +646,14 @@ type CollectionIn<T> = {
     value?: Array<T>
     /** hands the owner a new collection: its next `value` */
     onChange?(value: Array<T>): void
+    /** receives what the app passed to `handleSort`, unchanged */
     onSort?(e: any): void
 }
 type CollectionOut<T> = {
     /** never `undefined`: an unset collection reads as an empty one, and stays unset until a row is added */
     items: Array<T>
     setItems(value: Array<T>): void
+    /** only hands `e` to `onSort`, and reorders nothing: the app's drag code writes the new order with `setItems` */
     handleSort(e: any): void
     handleSave(result: SaveResult<T>): void
 }
@@ -861,8 +870,9 @@ export interface FeedbackView extends FeedbackSink {
     status: FeedbackStatus
     message: string
     /**
-     * a refused save or remove: a message, or the server's field map (toFeedbackError) with entity-level messages under
-     * "" — render it beside message. FeedbackError = string | Record<string, string | Array<string>>
+     * the server's field map (toFeedbackError) of a refused save or remove, with entity-level messages under "" — render
+     * it beside message. Undefined for a refusal without one (a 403, 404 or 409, no answer): its text is in `message`, so
+     * show `message` whenever `status` is FeedbackStatus.failed. FeedbackError = string | Record<string, string | Array<string>>
      */
     error: FeedbackError | undefined
     /** busy flag — `status === FeedbackStatus.pending`, so a view can disable its buttons without re-deriving it */
@@ -873,6 +883,10 @@ export interface FeedbackView extends FeedbackSink {
  * it; the methods keep one identity across renders.
  */
 export declare function useFeedback(input?: FeedbackIn): FeedbackView
+type FeedbackIn = {
+    /** ms before a success hides itself (default 1500; 0 keeps it up); a pending or failed message stays */
+    autoHideDelay?: number
+}
 ```
 
 ## Online

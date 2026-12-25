@@ -5,6 +5,29 @@ bullet under **Unreleased** in the same change, and leaves `version` in `package
 the last published release. On release, the Unreleased block becomes a `## x.y.z — YYYY-MM-DD`
 heading, consolidated into upgrade notes, new, fixes and guides ([AGENTS.md](AGENTS.md) §8).
 
+## 6.7.2 — 2026-12-25
+
+### ⚠️ Upgrade notes
+
+- `vue/online` (security): the guide's recipe for writes made while offline stores the user with each queued request and replays it only while that user is signed in. An app that built its queue from the earlier recipe can save one person's changes under the next person's account on a shared device: store with each entry the user id of the token it will carry, compare it right before each replay, and park the entries already queued without one, since nobody can tell whose they are.
+
+### Fixes
+
+- `core`, `react`: the types say that a success hides itself after 1500 ms unless `autoHideDelay` says otherwise (`0` keeps it up), and that `handleSort` only passes its argument to `onSort` and reorders nothing.
+- `vue/entities`, `vue/auth`, `react`: the comments on `searchHandler`, `onAuthenticated` and the React overview hooks say that `useRouteOverview` runs the first search, in a hand-written view too, so a view that uses it starts none of its own.
+- `react`: the comment on `feedback.error` says it holds the server's field map only, and that the text of a refusal without one (a 403, 404 or 409) is in `message`.
+- `_template`: the join row's comment and the scaffolder's `--picker` help say that only a scalar the user edits calls for the editable table: a read-only field the API stamps may be added, as optional; the config comment, the scaffolder's `--rel` hints and the model comment it writes say that `baseQueryParams.includes` is also for a to-one the API gates to leave it out of a save's answer; the reset-password view's comment says to bind `requestLogin` when the home page is public; the search object's comment says which filter types the `as number` cast hides.
+
+### Guides
+
+- **README:** the npm landing page covers installation per framework (Vue, React, core), getting started, styling and the full module index; the docs site's getting-started guide and module stack cover React and Core, and present the `@/regira` alias as legacy. The npm description names the React hooks too.
+- **vue/entities:** how a form keeps the relations a save's answer leaves out, and a value only the API's `DetailsQuery` handler adds; after a pooled `patch`, only rows rendered through `fromPool` update, and what to do about what its answer leaves out; who runs the first search; when `baseQueryParams.includes` names a to-one; the inline table for owned rows points to the variant whose rows pick another entity; a form whose answer must leave out a collection it edits reads the row again; a host of the attachments view or file manager that adds rows itself assigns a new array; what a save answers when someone else deleted or archived the row meanwhile, and how to show a text of your own; the card names the 100-row page cap and the API call that raises it.
+- **react:** the route guard runs after the navigation has settled, so a refused page can have mounted and sent its first request by then, and a layout that renders its outlet through `routeAllows`, once `auth.ready`, keeps it from mounting; `get(key)` builds a new service on every call, so a component takes its service once before listing it in an effect's dependencies, as the examples do; the password forms are named with the `siteUrl` the forgotten-password form needs, and the guide points to the routes `AuthService` calls; what a save's answer lacks when the API uses `SetReadBehavior` or a `DetailsQuery` handler, and where to keep it; the reference declares `FeedbackIn`; `useModalForm().item` is `undefined` until the first open, so a form renders only while `isOpen`; how to read preloaded rows back with `fromCache()`.
+- **vue/auth:** with a public home page, the "Sign in" of the scaffolded reset-password view and of a confirm-email page binds `requestLogin`, since sending the visitor home no longer opens the login modal; a sign-in endpoint of the app's own has a heading of its own.
+- **vue/ui:** the accent swap says it is for an app without `theme.css`, and which of its rules an app with it keeps, and sets the links' hover colour; what `theme.css` leaves in Bootstrap's colours.
+- **core:** *One package, one instance* says `get(key)` runs the factory on every call; the entity-config example spells `api` as the URL contract does (`"/products"`).
+- **io:** the resize example keeps the picked file's type and name, where it wrote every picture as `thumbnail.jpg`, and says what `resize` writes without a `type` and for one the browser cannot encode.
+
 ## 6.7.1 — 2026-12-19
 
 ### Fixes

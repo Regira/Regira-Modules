@@ -45,9 +45,12 @@ other fields, owned collections included, stay as they are. Nothing on the servi
 has to be on the API's input DTO:
 
 ```ts
-const { service } = useEntityStore() // the pooled service: the saved row is written into the pool, so every view of it updates
+const { service } = useEntityStore() // the pooled service: the saved row is written into the pool, so every row rendered through `fromPool` updates; a bare `useSearchView` row is a copy
 await service.patch(item.id, { isActive: !item.isActive })
 ```
+
+An API that narrows a save's answer (`SetReadBehavior`) narrows this one too, and the pooled row loses what it leaves
+out: see [signatures](entities.signatures.md#a-save-whose-answer-leaves-relations-out).
 
 The keys are the input DTO's JSON names, and `null` clears a field. A value the DTO cannot hold — a string for a
 number, an enum name the API does not know — answers the same 400 as a save, so `toFeedbackError` maps it onto the
@@ -635,9 +638,9 @@ below are what it emits — read them when hand-writing the recipe or adapting t
     for nothing else, and `Related()` inserts rows that arrive without an id — so a row minted by `add(...)`
     needs no `id`, no `$id` and no `$title`. Reaching for the model class instead is what makes the `add({…})`
     in step 2 fail with _"missing the following properties: id, $id, $title"_. A join row that also carries a
-    scalar of its own is not a pure join — edit it as a table (previous section) instead, and there the row
+    scalar the user edits is not a pure join — edit it as a table (previous section) instead, and there the row
     **is** an `EntityBase` subclass: `useOwnedCollection` constrains `T` to `IEntity & { id: number }` (TS2344
-    on an interface).
+    on an interface). A read-only field the API stamps stays on the interface, as optional.
 
 2. **Render** — `InputSelectorInline` (`@regira/modules/vue/entities`) renders each row as a chip with a
    delete button (persisted rows toggle the `_deleted` mark — tinted, click again to restore; rows added
@@ -783,7 +786,9 @@ same pieces — `InputSelectorInline` and the `_deleted` mark, which the service
 
 When the rows carry **their own scalar fields** and pick no other entity (order/invoice lines, request
 items, contact rows), there is nothing for `InputSelectorInline` to select — render an **editable table**
-instead. It is still owned via `e.Related(...)`, still removed by a `_deleted` **mark** (never a splice),
+instead. (A row that also picks another entity, an order line's product, follows
+[Owned rows with a relation and scalars](#owned-rows-with-a-relation-and-scalars), which wires Enter and clears the
+picker.) The table is still owned via `e.Related(...)`, still removed by a `_deleted` **mark** (never a splice),
 and the service still leaves a marked row out of the payload on save. `useOwnedCollection` supplies the array +
 add-row over the parent's collection — bind the child editor to the **array**, not the parent. Scaffold the whole
 editor with `scaffold.mjs <Entity> --owns <Child>` (it emits this component + the child model and prints the
@@ -1240,12 +1245,12 @@ directly — branch on `feedback` when you need the outcome. (On a **readonly** 
 fixed, for a save and for a delete alike; a restore reports any status as `"Restoring failed"`, with what
 `toFeedbackError(ex)` reads (the field map, else the server's text):
 
-| HTTP status        | `feedback.message`                                                                                | `feedback.error`                                                        |
-| ------------------ | ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `400`              | `"Saving failed"` / `"Deleting failed"` (`: …` with the server's `detail` when no field is named) | the field map `toFeedbackError(ex)` reads — `{ field: ["message", …] }` |
-| `404`              | `"Item not found: …"`                                                                             | —                                                                       |
-| other `4xx`        | `"Saving failed: …"` / `"Deleting failed: …"` (409: the ProblemDetails `detail`)                  | —                                                                       |
-| `5xx` or no answer | `"Server error: …"` / `"Deleting failed: …"`                                                      | —                                                                       |
+| HTTP status        | `feedback.message`                                                                                                              | `feedback.error`                                                        |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `400`              | `"Saving failed"` / `"Deleting failed"` (`: …` with the server's `detail` when no field is named)                               | the field map `toFeedbackError(ex)` reads — `{ field: ["message", …] }` |
+| `404`              | `"Item not found: …"` (the row is gone, not archived: show your own "no longer exists" text on `failure.value?.status === 404`) | —                                                                       |
+| other `4xx`        | `"Saving failed: …"` / `"Deleting failed: …"` (409: the ProblemDetails `detail`)                                                | —                                                                       |
+| `5xx` or no answer | `"Server error: …"` / `"Deleting failed: …"`                                                                                    | —                                                                       |
 
 ### Translating the views' own feedback texts
 

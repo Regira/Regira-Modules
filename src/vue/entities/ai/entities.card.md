@@ -201,15 +201,16 @@ page?)` (from `@regira/modules/vue/entities`) is positional, and is for the over
 
 - **Counted paging comes from `/search`:** `useSearchView` + `useRouteOverview` → `{ items, count }` —
   on simple and complex entities alike; `list()` has no count. ⚠️ **`useSearchView`/`useListView` do not fetch
-  on mount** — the scaffolded overview's first search comes from `useRouteOverview`; a hand-written view owns
-  it (`onAuthenticated(() => searchHandler(true))`, and nothing on mount beside it). `useRouteOverview` re-parses the
+  on mount** — `useRouteOverview` runs the first search, in a hand-written view too; a view without it runs its own
+  (`onAuthenticated(() => searchHandler(true))`, and nothing on mount beside it). Never both. `useRouteOverview` re-parses the
   search object from the URL on every search, typed after the values the search object holds: a key holding an
   array comes back as an array (one value: `["12"]`), a number or boolean as one; a key it holds no value for comes
   back as the query's string(s) (`entities.signatures` §5). A filter the
   view sets in code (a "mine" view's `userId`) is replaced by the URL's copy as well: set it in a handler of your own,
   pass it as `useRouteOverview({ handler })` and call that same handler from the scaffold's `onAuthenticated` hook (it
   calls `searchHandler(false)` directly), or use `useSearchView` without `useRouteOverview`.
-  `pageSize: 0` returns all rows capped by the server's `MaxPageSize`. A list that grows on scroll ("Show more", infinite
+  `pageSize: 0` returns all rows capped by the server's `MaxPageSize` (100 under `UseDefaults()`; the API raises it per
+  entity with `e.SetPageSize(…)`). A list that grows on scroll ("Show more", infinite
   scroll) is `useSearchView({ append: true })` + `loadMore()`/`hasMore`, with `<LoadMore :has-more="hasMore" :load="loadMore" />`
   (`vue/ui`) under the rows. In `IConfig`, `searchUrl` defaults to `api + "/search"` and every other
   `*Url` to `api` — `saveUrl` must stay the resource base or updates 404 while inserts pass.
@@ -218,7 +219,7 @@ page?)` (from `@regira/modules/vue/entities`) is positional, and is for the over
   A form with 2+ related collections splits into `TabContainer` tabs; overview rows use flexible
   `col text-truncate` + breakpoint-hidden columns, so the row fits without scrolling sideways.
 - **Pooling is the point of the store.** Views use the store's pooled `service` (saves propagate to every
-  view). A nested DTO from `?includes=` is a plain object — no `$id`/`$title` — so a relation **you render
+  row rendered through `fromPool`). A nested DTO from `?includes=` is a plain object — no `$id`/`$title` — so a relation **you render
   yourself** (a list cell, a chip, a custom label) goes through the owning slice's `fromPool(item.relation)`,
   which both rehydrates it and returns the one shared instance, so editing that entity anywhere relabels it
   here. The generated `InputSelector`, `Autocomplete`, `Selector` and `SelectorList` already pool
@@ -252,12 +253,13 @@ page?)` (from `@regira/modules/vue/entities`) is positional, and is for the over
 - **The URL contract has four owners** — `config.json → api` (axios base), `IConfig.api` (relative
   resource), the Vite dev proxy, the server route prefix. Align them once or every call 404s; and
   `config.json → clientApp` must equal the API's JWT audience or sign-in answers `400`.
-- **`baseQueryParams.includes` is for flag-gated _collections_ on a complex API entity** — complex meaning
+- **`baseQueryParams.includes` is for flag-gated relations, as a rule _collections_, on a complex API entity** — complex meaning
   `For<…, TSortBy, TIncludes>` on the server, not the front-end `isComplex` page/modal flag. A **simple**
   entity ignores `?includes=` entirely, and a detail form's children come from the back-end's Details
   eager-load, never from `includes`. **Which side owns which:** a to-one relation shown on every list row
-  belongs in the API's unconditional `e.Includes((q, _) => q.Include(…))` — set `baseQueryParams` only for a
-  collection the API keeps behind a flag. `--rel` therefore scaffolds `baseQueryParams: {}`; adding
+  belongs in the API's unconditional `e.Includes((q, _) => q.Include(…))` — set `baseQueryParams` only for what
+  the API keeps behind a flag: a collection, or the rare to-one a save's answer must leave out
+  (`Regira.Entities` → _What a save answers with_). `--rel` therefore scaffolds `baseQueryParams: {}`; adding
   `includes: ["All"]` to a slice whose relations are already eager-loaded server-side just pulls every
   collection onto every row. The search object overrides these per request, and `includes: []` suppresses them.
 - **Never spread a model** — `{ ...item }` drops the `$id` prototype getter and `PUT`s to `/undefined`;

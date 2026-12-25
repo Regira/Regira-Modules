@@ -74,6 +74,12 @@ The finished look (below) also needs `bootstrap` (`^5.3`): `theme.css` builds on
 3. Render `h(RegiraProvider, { regira })`: it renders the router. Every hook needs it above; `useRegira()` hands a
    component the regira.
 
+The account forms besides `useLoginForm` are hooks too:
+``useForgotPasswordForm({ options: { siteUrl: `${location.origin}/reset-password` } })`` (a page the API's
+`AccountEmailOptions` allows), `useResetPasswordForm({ token })` and `useChangePasswordForm()`; see
+`react.signatures` → _Auth forms_. The routes and bodies they call, for an API that maps its own account endpoints, are
+in `regira_modules.vue.auth` → `auth.instructions` → _Endpoints (`AuthService`)_.
+
 Leave `auth` out in an app without sign-in. `regira.onAuthenticated(handler)` is the app-lifetime registration (Vue's
 `onAuthenticated` in `main.ts`); in a component use `useOnAuthenticated(handler, { immediate })` — its immediate run
 happens once per mount, under StrictMode too, and a component an `<Activity>` hid runs it on showing for a token
@@ -89,13 +95,24 @@ overview passes no `Form` (and so no `Details` or `Fiche`): `entityRoutes(config
 alone. Navigate by name with
 `useNavigateByName()({ name, params, search, hash })`; build a URL with `regira.pathByName(…)`. The guard sends a
 signed-in user the route refuses to the route named `forbidden` (`auth.forbiddenRoute`), so the app needs one, marked
-`allowAnonymous`. A name is read from the route's own `handle`, never from what `lazy` returns: a code-split page
-keeps `handle` on the route and lazy-loads its `Component`.
+`allowAnonymous`. The guard runs once the navigation has settled, so the refused page can already have mounted and
+sent its first request (a 403) by then: render the outlet through the same check in the layout, with
+`auth = useAuth()` and `matches = useMatches()`:
+`!auth.ready ? null : !auth.isAuthenticated || routeAllows(matches, auth) ? h(Outlet) : h(Forbidden)`. Until
+`auth.ready`, the stored token is not checked yet and everyone counts as signed out, so an app that renders before
+`start()` has finished would mount the refused page. `start()` rejects before `auth.ready` when the `forbidden` route is
+missing, and the layout then stays empty: show that error. A signed-out visitor keeps the outlet, as the guard only asks for
+a sign-in. A name is read from the route's own `handle`, never from what `lazy`
+returns: a code-split page keeps `handle` on the route and lazy-loads its `Component`.
 
 ## Hooks hand back snapshots
 
 - A hook creates its controller on the **first render** and keeps it: change the `service` or `searchObject` given to
   it later and nothing happens. Remount (a `key`) to start over.
+- `get(key)` runs the registered factory on every call: `get<ProductService>(Product.name)!` in a component body is
+  a new service each render. The hooks keep the first one, but an effect of your own that lists it as a dependency
+  re-runs every render (a fetch that sets state loops), and a `useCallback` gets a new identity: take it once, with
+  `const [service] = useState(() => get<ProductService>(Product.name)!)`.
 - Values are plain (`view.items`, `view.isLoading`, `view.hasMore`, `form.feedback.isPending`); writes are setters
   (`view.setSearchObject(so)`, `form.setItem(x)`); actions keep one identity across renders.
 - Events are callback props: `onSave`, `onRemove`, `onRestore`, `onCancel`, `onChangeState`, and `onChange` for
@@ -153,11 +170,17 @@ drops the class (`$id`, `$title`, getters stop answering; `requireId` throws) an
 `useEffect` beside them.
 `useDetails` loads on mount and when `:id` moves on the same page, archived rows included, so an archived item opens
 and can be restored; not fetched yet is `!isLoaded`, not found `isLoaded && !item` (`isLoading` is a request in
-flight). A details answer, and a save's, already carry what the API's
-Details loads (every registered include): no `includes` needed. Under StrictMode a hand-written `useEffect` fetch runs
-twice in development; "newest wins" keeps the result right. A hook whose component has unmounted drops an answer that
-arrives later: a view reports nothing to a `feedback` it was given, and a form reports the outcome to its `feedback` but
-calls no callback and does not navigate.
+flight). A details answer already carries what the API's Details loads (every registered include), and so does a save's
+unless the API narrows it (`SetReadBehavior`): no `includes` needed. A value only a `DetailsQuery` handler of the API
+adds is in no save's answer. What a save's answer leaves out still exists on the server, but with
+`onChange: details.setItem` it leaves the screen: keep a relation in the service's `insert` and `update`, copy such a
+value in `update` and read the row again in `insert`, and read it again after a `patch`; for a collection the form
+edits, read the row again in both, since the sent rows lack their stored ids. All as in the
+[Vue guide](../../vue/entities/ai/entities.signatures.md) → §6, _A save whose answer leaves relations out_
+(`get_package` with section `entities.signatures` of `regira_modules.vue.entities` and that heading). Under StrictMode a
+hand-written `useEffect` fetch runs twice in development; "newest wins" keeps the result right. A hook whose component
+has unmounted drops an answer that arrives later: a view reports nothing to a `feedback` it was given, and a form
+reports the outcome to its `feedback` but calls no callback and does not navigate.
 
 ## A details page's route and the online state
 

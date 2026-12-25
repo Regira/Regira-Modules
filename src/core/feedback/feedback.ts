@@ -9,6 +9,7 @@ export enum FeedbackStatus {
 }
 
 export type FeedbackIn = {
+    /** ms before a success hides itself (default 1500; 0 keeps it up); a pending or failed message stays */
     autoHideDelay?: number
 }
 

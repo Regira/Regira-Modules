@@ -277,11 +277,12 @@ const { items, count } = await products.search({ q: "blue", pageSize: 10 })
 ```
 
 `baseQueryParams` ships **empty**. Add `{ includes: ["Lines"] }` — naming the flag, not `"All"` — only when
-the API gates a nested **collection** behind `?includes=`, and only on a **complex API entity**
+the API gates a relation, as a rule a nested **collection**, behind `?includes=`, and only on a **complex API entity**
 (`For<…, TSortBy, TIncludes>`, not the front-end `isComplex` page/modal flag; `Details` eager-loads every
 registered include anyway, `List`/`Search` omit the gated ones by default). Two things it is _not_ for: a
 **simple** entity binds no `?includes=` at all, and a **to-one relation shown on every list row** belongs in
-the API's unconditional `e.Includes(...)` — asking for it per request just pulls every gated collection along.
+the API's unconditional `e.Includes(...)`, unless a save's answer must leave it out — asking for it per request just
+pulls every gated collection along.
 The search object overrides these per call, and `includes: []` suppresses them for one request.
 
 ### UI building blocks without the scaffold

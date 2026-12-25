@@ -37,6 +37,7 @@ createRoot(document.getElementById("app")!).render(h(RegiraProvider, { regira })
 ## An overview with its search in the URL
 
 ```ts
+import { useState } from "react"
 import { useSearchView, useRouteOverview, useNavigateByName } from "@regira/modules/react"
 import { SearchObjectBase } from "@regira/modules/core"
 
@@ -46,7 +47,7 @@ class ProductSearchObject extends SearchObjectBase {
 }
 
 export function ProductOverview() {
-    const service = get<ProductService>(Product.name)!
+    const [service] = useState(() => get<ProductService>(Product.name)!)
     const view = useSearchView<Product, ProductSearchObject>({
         service,
         searchObject: new ProductSearchObject(),
@@ -136,10 +137,11 @@ export function ProductPaging({ view, updateOverviewRoute }: { view: SearchViewO
 ## Details and its form
 
 ```ts
+import { useState } from "react"
 import { useDetails, useForm, useAuth } from "@regira/modules/react"
 
 export function ProductPage() {
-    const service = get<ProductService>(Product.name)!
+    const [service] = useState(() => get<ProductService>(Product.name)!)
     const details = useDetails(service)
     if (!details.item) return h("p", null, details.isLoading ? "Loading…" : details.feedback.message)
     // a new item (a save, a reload) reaches the form as its `value`
@@ -447,7 +449,7 @@ function ProductTitle({ id }: { id: number }) {
 ## Preloading lookups
 
 ```ts
-import { createRegira, preload, whenPreloaded } from "@regira/modules/react"
+import { createRegira, defineEntityStore, preload, whenPreloaded, type Box } from "@regira/modules/react"
 
 const regira = createRegira({ router, lang, auth })
 // each sign-in lists the lookups again; the stores of these types read them from the pool
@@ -456,7 +458,14 @@ regira.onAuthenticated(() => preload([Country, Currency]))
 // in a route loader that needs them
 const results = await whenPreloaded()
 if (results.some((x) => x.status === "rejected")) console.warn("a lookup failed to preload")
+
+// read the pooled rows back, after whenPreloaded(): one Box per row, its entity in `value`
+const useCountryStore = defineEntityStore<Country>(Country.name)
+const countries = (useCountryStore().fromCache() as Array<Box<Country>>).map((x) => x.value)
 ```
+
+`fromCache()` never fetches, where the store's `list()` fetches again, and it does not re-render a component when the
+pool changes.
 
 ## Sign-in prompt
 

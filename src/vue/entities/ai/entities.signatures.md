@@ -322,8 +322,8 @@ export interface ISearchViewIn<T, SO> extends IListViewIn<T, SO> {
     append?: boolean // default false
 }
 export interface ISearchViewOut<T, SO> extends OverviewCoreOut<T, SO> {
-    // ⚠️ NOTHING FETCHES ON MOUNT. The scaffolded Overview.vue gets its first search from useRouteOverview,
-    // a separate composable — a hand-written view owns it: onAuthenticated(() => searchHandler(true)).
+    // ⚠️ NOTHING HERE FETCHES ON MOUNT. useRouteOverview, a separate composable, runs the first search, in a
+    // hand-written view too; a view without it runs its own: onAuthenticated(() => searchHandler(true)). Never both.
     // Concurrent calls are safe: only the newest writes items/count/feedback/isLoading, so a slower earlier
     // search cannot overwrite a newer result (useRouteOverview's mount fetch racing the `onAuthenticated`
     // re-search on a hard reload, a filter change, fast paging). The same gate covers applySave/applyRemove,
@@ -341,7 +341,7 @@ export interface ISearchViewOut<T, SO> extends OverviewCoreOut<T, SO> {
 }
 export interface IListViewOut<T, SO> extends OverviewCoreOut<T, SO> {
     // Sends the current searchObject + pagingInfo to service.list(); same concurrency guarantee as
-    // searchHandler, and the same ⚠️ — no fetch on mount, the first one is yours
+    // searchHandler, and the same ⚠️: nothing here fetches on mount; useRouteOverview or the view starts the first one
     listHandler(): Promise<void>
     debouncedListHandler(): Promise<void>
 }
@@ -517,6 +517,9 @@ A write that answers after the form unmounted reports to `feedback` (success, or
 event, no navigation.
 `props.readonly` and `props.isPopup` are read each time a handler runs, so a form whose access resolves after mount
 (a permission-gated `:readonly`) follows it.
+
+The item becomes what the server answered: a relation or value the API leaves out of it is gone from the form
+([below](#a-save-whose-answer-leaves-relations-out)).
 
 > **`handleRemove` arity differs by composable.** The **form**'s `handleRemove()` takes **no arguments**
 > (it removes the bound `item.value`); the **overview**'s `handleRemove(item: T)` takes the row. Don't
@@ -741,6 +744,66 @@ import { InputSelector } from "../../<slice>"
 //         @select handler must accept undefined: @select="(e?: Entity) => …", not (e: Entity).
 //         With `multiple` it fires on every change: with the added row, or undefined when a chip is removed.
 ```
+
+### A save whose answer leaves relations out
+
+When the API narrows a save's answer (`SetReadBehavior`), the form takes that answer as its whole item, so the relations
+it leaves out are gone from the form, and from the pool, until the next load. Keep them in the slice's `EntityService`,
+so that after a save the item, the copy Cancel goes back to and the pool all have them:
+
+```ts
+// data/EntityService.ts
+override async insert(item: Entity): Promise<Entity | undefined> {
+    return this.keepRelations(await super.insert(item), item)
+}
+override async update(item: Entity): Promise<Entity | undefined> {
+    return this.keepRelations(await super.update(item), item)
+}
+private keepRelations(saved: Entity | undefined, item: Entity): Entity | undefined {
+    // only while the saved foreign key still names the customer the item holds: a changed or cleared key drops it
+    if (saved && item.customer?.id === saved.customerId) saved.customer ??= item.customer
+    return saved
+}
+```
+
+A collection the form only shows is kept the same way (`saved.events ??= item.events`), if the model gives it no `[]`
+default, which would hide that it is missing. One the form edits belongs in the includes the API names. When a save's
+answer has to leave it out all the same, read the row again in both overrides, with `ArchivedFilter` from
+`@regira/modules/vue/entities`:
+
+```ts
+// a failed read keeps the save's answer: the row is stored, so the save must not look refused
+return saved && ((await this.details(saved.$id, { archived: ArchivedFilter.included }).catch(() => undefined)) ?? saved)
+```
+
+After such a failed read the form lacks the collection: reload the item before editing it. The model gives the
+collection no `[]` default here either, since the next `PUT` would send it and delete every row, where a collection left
+out is left alone. Never copy the sent rows back (`saved.lines ??= item.lines`): a new row among them has no stored id
+yet, so the next save inserts it a second time.
+
+A value that only a `DetailsQuery` handler of the API adds (a stock, a count) is missing from every save's answer, with
+or without `SetReadBehavior`: absent, or `0` for a number the DTO always sends. An update copies it whatever the answer
+holds; an insert has nothing to copy yet, so it reads the row again, as does an update that can change the value:
+
+```ts
+override async insert(item: Entity): Promise<Entity | undefined> {
+    const saved = await super.insert(item)
+    // a failed read keeps the save's answer: the row is stored, so the save must not look refused
+    return saved && ((await this.details(saved.$id).catch(() => undefined)) ?? saved)
+}
+override async update(item: Entity): Promise<Entity | undefined> {
+    const saved = await super.update(item)
+    if (saved) saved.stock = item.stock
+    return saved
+}
+```
+
+Do it here, not with `load()` of `useDetails` in `@save`: after an insert the route is still `new` there, so `load()`
+starts an empty item under the saved row's URL.
+
+A `patch` is answered the same way and has no sent item to copy from, so a pooled `patch` leaves the row in the pool
+without those relations and values. Where they are on screen, call the store's `details(id)` after it: the API's
+Details answers with every registered include and what its handler adds, and that row replaces the one in the pool.
 
 ---
 
