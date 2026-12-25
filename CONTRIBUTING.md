@@ -54,14 +54,14 @@ Publishing to the npm registry runs through [`.github/workflows/publish-npm.yml`
     bumped since the last publish, reuse that bump rather than adding another.
 2. In `CHANGELOG.md`, turn the **Unreleased** block into a `## <version> — <date>` heading and consolidate it into
    sections ([AGENTS.md](AGENTS.md) §8).
-3. Merge the release into `main`, then tag the squashed commit there and push the tag:
+3. Commit both to `main`, then tag that commit and push the tag:
     ```bash
     git checkout main && git pull
     git tag v<version> && git push origin v<version>   # <version> = the version in package.json
     ```
     The workflow verifies that the tag matches `package.json`, the tagged commit is on `main`, the version is not
     already on npm, and the changelog has the dated release heading; it then type-checks, tests, builds (via
-    `prepack`), and publishes with provenance. It can also be run manually from the Actions tab, started from the
+    `prepack`), publishes with provenance, and deploys the docs site from the tag. It can also be run manually from the Actions tab, started from the
     version tag under _Use workflow from_.
 
 The workflow needs the `NPM_TOKEN` repository secret. For a package's first publish this must be an all-packages

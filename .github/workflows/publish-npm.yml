@@ -2,7 +2,8 @@ name: Publish to npm
 
 # Publishes the `@regira/modules` package to the npm registry, from a version tag (v6.0.0) on a commit `main` holds.
 # Pushing the tag starts it. A manual run (Actions → Run workflow) has to be started from that tag under
-# "Use workflow from"; started from a branch, it refuses to publish.
+# "Use workflow from"; started from a branch, it refuses to publish. Once the package is on npm, the docs site is
+# deployed from the same tag (deploy-docs.yml).
 # Requires the NPM_TOKEN repository secret. For the first publish this must be an all-packages
 # (or org-scoped) npm access token — a granular token cannot be scoped to a package that does not
 # exist on the registry yet; after the first publish it can be narrowed to read/write on `@regira/modules`.
@@ -51,14 +52,14 @@ jobs:
             exit 1
           fi
 
-      # A tag on a commit only the release branch holds is stranded when the release PR is squashed, and the provenance
-      # attestation points at that commit: publish only what main holds.
+      # A tag on a commit only another branch holds is stranded when that branch is squashed or deleted, and the
+      # provenance attestation points at that commit: publish only what main holds.
       - name: Guard — the tagged commit is on main
         run: |
           set -euo pipefail
           git fetch --no-tags --prune origin +refs/heads/main:refs/remotes/origin/main
           if ! git merge-base --is-ancestor HEAD origin/main; then
-            echo "::error::$(git rev-parse --short HEAD) is not on main — merge the release PR, then tag its commit on main" >&2
+            echo "::error::$(git rev-parse --short HEAD) is not on main — tag a commit on main. A fix released from a branch of its own is merged into main first, with a merge commit." >&2
             exit 1
           fi
 
@@ -70,8 +71,8 @@ jobs:
             exit 1
           fi
 
-      # The heading must be this exact version, and dated: the Unreleased block is dated on the release branch before the
-      # merge, so an undated one means the release PR carried a stale changelog onto main.
+      # The heading must be this exact version, and dated: the Unreleased block is dated on main before the tag, so
+      # an undated one means the tag is on an earlier commit.
       - name: Guard — CHANGELOG.md has a dated heading for this version
         run: |
           set -euo pipefail
@@ -107,3 +108,14 @@ jobs:
         run: npm publish --provenance --access public
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+  # A failed deploy leaves the package published: re-run the failed jobs, which skips the publish.
+  docs:
+    needs: publish
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/deploy-docs.yml
+    with:
+      ref: ${{ github.ref_name }}

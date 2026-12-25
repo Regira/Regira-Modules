@@ -1,25 +1,35 @@
-name: Deploy docs to GitHub Pages
+name: Docs site
+
+# Builds the VitePress site (https://regira.github.io/Regira-Modules/), and deploys it only for a release: `main`
+# holds changes that are not on npm yet.
+#
+#   - publish-npm.yml calls it with the version tag, once the package is on npm.
+#   - Actions → Run workflow deploys the ref you give: a version tag, or a commit on a branch cut from one, for a
+#     docs fix that cannot wait for the next release. Start the run from `main`.
+#   - A push to `main` that touches the docs only builds, so a break shows up on the change that made it.
 
 on:
+  workflow_call:
+    inputs:
+      ref:
+        description: "Tag or commit to deploy"
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Version tag to deploy, e.g. v6.7.2, or a commit on a branch cut from one"
+        required: true
+        type: string
   push:
     branches: [main]
-    # Rebuild when the docs site or any module source/docs change.
     paths:
       - "docs/**"
       - "src/**"
       - ".github/workflows/deploy-docs.yml"
-  workflow_dispatch:
 
-# Permissions required by the official Pages deploy actions.
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-# Allow one concurrent deployment; don't cancel an in-progress one.
-concurrency:
-  group: pages
-  cancel-in-progress: false
 
 jobs:
   build:
@@ -28,7 +38,10 @@ jobs:
       run:
         working-directory: docs
     steps:
+      # Without an input (a push) this is the pushed commit.
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -36,15 +49,25 @@ jobs:
         run: npm install
       - name: Sync module docs + build VitePress
         run: npm run docs:build
-      - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
+        if: ${{ inputs.ref != '' }}
         with:
           # Path is relative to the workspace root, not the job working-directory.
           path: docs/.vitepress/dist
 
+  # The test is on the input, not on the event: a called workflow sees the event of its caller, which is `push` too
+  # for a version tag.
   deploy:
+    if: ${{ inputs.ref != '' }}
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    # Allow one deployment at a time; don't cancel one in progress.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

@@ -110,9 +110,10 @@ degrades what every agent sees — hence §1.
 ## 7. Docs site (developer-facing)
 
 `https://regira.github.io/Regira-Modules/` — the VitePress site in `docs/`, the developer counterpart to
-the MCP's agent guides. `.github/workflows/deploy-docs.yml` deploys it on every push to `main` touching
-`docs/**` or `src/**`, so a module doc edit publishes itself; there is no release step. A broken link
-**does not** fail its build: check links in `src/**` yourself. How the build copies the module docs into the
+the MCP's agent guides. `.github/workflows/deploy-docs.yml` deploys it from the version tag, after the publish to
+npm, so a module doc can describe a change before it ships. A push to `main` touching `docs/**` or `src/**`
+only builds it. A docs fix that cannot wait is deployed by running that workflow with a commit cut from the version
+tag. A broken link **does not** fail its build: check links in `src/**` yourself. How the build copies the module docs into the
 generated `docs/reference/` (§2): [CONTRIBUTING.md § Docs site](CONTRIBUTING.md#docs-site).
 
 ## 8. Versioning & releases
@@ -145,6 +146,10 @@ Published npm versions are **immutable** — never reuse or overwrite one.
   run, and a manual dispatch has to be started from it. It refuses to publish when the run is not on a
   `v*` tag, the tag and `package.json` disagree, the tagged commit is not on `main`, the version already
   exists on npm, or the changelog lacks the dated release heading.
+- **Work collects on `main`**, through one branch and one squashed PR per change, and `main` stays releasable. The code
+  there can be ahead of npm; a release is a tag on it. A fix that cannot wait for what is on `main` is released from a
+  temporary `release/<version>` branch, cut from the last tag and merged into `main` with a merge commit before the
+  version is tagged: a squash would leave the tagged commit off `main`.
 
 Release/deploy mechanics for the wider Regira toolchain live outside this repository.
 
