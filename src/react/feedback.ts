@@ -9,8 +9,9 @@ export interface FeedbackView extends FeedbackSink {
     status: FeedbackStatus
     message: string
     /**
-     * a refused save or remove: a message, or the server's field map (toFeedbackError) with entity-level messages under
-     * "" — render it beside message. FeedbackError = string | Record<string, string | Array<string>>
+     * the server's field map (toFeedbackError) of a refused save or remove, with entity-level messages under "" — render
+     * it beside message. Undefined for a refusal without one (a 403, 404 or 409, no answer): its text is in `message`, so
+     * show `message` whenever `status` is FeedbackStatus.failed. FeedbackError = string | Record<string, string | Array<string>>
      */
     error: FeedbackError | undefined
     /** busy flag — `status === FeedbackStatus.pending`, so a view can disable its buttons without re-deriving it */

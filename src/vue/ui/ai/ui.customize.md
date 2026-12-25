@@ -75,7 +75,8 @@ the same markup renders as plain Bootstrap. Its tokens, on `:root`:
 | `--rg-control-height` | `2.375rem`; `2.75rem` under `(pointer: coarse)` | fields and buttons                                        |
 | `--rg-modal-padding`  | `1.25rem`                                       | the modal's padding                                       |
 
-Re-accent the whole look with `--rg-accent` alone — the tints are derived from it with `color-mix()`.
+Re-accent the whole look with `--rg-accent` alone — the tints are derived from it with `color-mix()`. Two things keep
+Bootstrap's colours: links (`--bs-link-color-rgb`) and `.btn-info` / `.btn-outline-info`. Set those as in the swap below.
 
 Library tokens (shipped in `@regira/modules/style.css`, all overridable):
 
@@ -96,7 +97,8 @@ component styles read **component-level** vars baked at compile time (`.btn-prim
 Overriding `:root { --bs-primary: … }` alone recolors almost nothing. Re-theme at the component-var level:
 
 ```scss
-// src/assets/theme.scss — worked accent swap
+// src/assets/theme.scss — worked accent swap without theme.css; with it, keep only --rg-accent, the link colour and
+// the .btn-info / .btn-outline-info rules
 :root {
     --rg-accent: #7c3aed;
     --rg-accent-bg: rgba(124, 58, 237, 0.12);

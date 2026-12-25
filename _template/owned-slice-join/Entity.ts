@@ -8,8 +8,9 @@ import type { Entity as __Target__ } from "__targetAlias__"
 // arrive without an id — so a row minted by `add(...)` needs no id, no $id and no $title. Giving a pure join
 // the full model class instead is what makes `add({ __target__Id, __target__ })` fail to type-check.
 //
-// If this row grows scalar fields of its own (a quantity, a status, a note), it is no longer a pure join:
-// re-scaffold it without --picker to get the editable-table slice instead.
+// If this row grows scalar fields the user edits (a quantity, a status, a note), it is no longer a pure join:
+// re-scaffold it without --picker to get the editable-table slice instead. A read-only field the API stamps
+// (a sent date) may be added here.
 export interface __Child__ {
     id?: number
     __target__Id: number

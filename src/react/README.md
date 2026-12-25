@@ -387,6 +387,9 @@ registered fails its own entry, with a message that names it; the other types st
 functions: call them from `regira.onAuthenticated`, an effect or a route loader, not in a render. `createRegira` does
 not preload, and `regira.ready` does not wait for it: what to preload, and when, depends on who signed in.
 
+After `whenPreloaded()`, the store's `fromCache()` returns the pooled rows, one `Box` per row with the entity in `value`.
+It never fetches, where `list()` fetches again, and it does not re-render a component when the pool changes.
+
 ### The screen and paging
 
 `useScreen()` hands back the viewport as `size` (`[width, height]`) and its breakpoints as `screen`: `isSmall` …

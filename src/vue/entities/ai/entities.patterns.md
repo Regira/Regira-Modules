@@ -1245,12 +1245,12 @@ directly — branch on `feedback` when you need the outcome. (On a **readonly** 
 fixed, for a save and for a delete alike; a restore reports any status as `"Restoring failed"`, with what
 `toFeedbackError(ex)` reads (the field map, else the server's text):
 
-| HTTP status        | `feedback.message`                                                                                | `feedback.error`                                                        |
-| ------------------ | ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `400`              | `"Saving failed"` / `"Deleting failed"` (`: …` with the server's `detail` when no field is named) | the field map `toFeedbackError(ex)` reads — `{ field: ["message", …] }` |
-| `404`              | `"Item not found: …"`                                                                             | —                                                                       |
-| other `4xx`        | `"Saving failed: …"` / `"Deleting failed: …"` (409: the ProblemDetails `detail`)                  | —                                                                       |
-| `5xx` or no answer | `"Server error: …"` / `"Deleting failed: …"`                                                      | —                                                                       |
+| HTTP status        | `feedback.message`                                                                                                                       | `feedback.error`                                                        |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `400`              | `"Saving failed"` / `"Deleting failed"` (`: …` with the server's `detail` when no field is named)                                        | the field map `toFeedbackError(ex)` reads — `{ field: ["message", …] }` |
+| `404`              | `"Item not found: …"` (someone else deleted the row meanwhile: show your own "no longer exists" text on `failure.value?.status === 404`) | —                                                                       |
+| other `4xx`        | `"Saving failed: …"` / `"Deleting failed: …"` (409: the ProblemDetails `detail`)                                                         | —                                                                       |
+| `5xx` or no answer | `"Server error: …"` / `"Deleting failed: …"`                                                                                             | —                                                                       |
 
 ### Translating the views' own feedback texts
 
