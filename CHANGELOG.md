@@ -5,6 +5,13 @@ bullet under **Unreleased** in the same change, and leaves `version` in `package
 the last published release. On release, the Unreleased block becomes a `## x.y.z — YYYY-MM-DD`
 heading, consolidated into upgrade notes, new, fixes and guides ([AGENTS.md](AGENTS.md) §8).
 
+## Unreleased
+
+- `vue/ui`, `_template`: `<Feedback>` is as high as its message. It took its parent's full height, so in a stretched flex or grid item it ran past the content below it. In the scaffolded overview and selector toolbars the message box gets slightly lower than the buttons beside it.
+- `react`: the comment on `useForm`'s `original` says that it is the item as last loaded or saved, and that `item` starts as the owner's `value` itself and is edited in place.
+- Guides — **react:** a page that signed-out visitors use, without `useRouteOverview`, starts its first fetch in a mount `useEffect`, since `useOnAuthenticated` never runs for them.
+- Guides — **core:** `EntityServiceBase` turns `created` and `lastModified` into `Date`, and `liftDates` does it for any other date field.
+
 ## 6.7.2 — 2026-12-25
 
 ### ⚠️ Upgrade notes
