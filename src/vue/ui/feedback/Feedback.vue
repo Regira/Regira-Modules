@@ -1,5 +1,5 @@
 <template>
-    <div v-if="isPending || isSuccess || isFailed" class="rg-feedback mb-1 position-relative border h-100">
+    <div v-if="isPending || isSuccess || isFailed" class="rg-feedback mb-1 position-relative border">
         <slot name="close-button" v-if="!hideCloseButton">
             <IconButton
                 icon="close"

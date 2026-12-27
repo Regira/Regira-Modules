@@ -32,8 +32,9 @@
 - **Hooks hand back snapshots:** plain values for this render plus stable actions. Overviews: `useSearchView` /
   `useListView` take a required `searchObject` (`{}` for none) and fetch nothing on mount; start the first fetch
   with `useRouteOverview` (search in the URL) **or** `useOnAuthenticated(() => view.searchHandler())`, not both and
-  no extra `useEffect`. `usePaging` gives the page
-  numbers and hrefs; the app renders them.
+  no extra `useEffect` (except beside `useOnAuthenticated` on a page signed-out visitors use:
+  [react.instructions](react.instructions.md) → _Fetching_). `usePaging` gives the page numbers and hrefs; the app
+  renders them.
 - **Details and forms:** `useDetails` loads on mount; its answer already carries every include the API's Details
   registers, so it needs no `includes`. A save's does too, unless the API narrows it (`SetReadBehavior`), but never
   a value only a `DetailsQuery` handler adds: what is left out still exists on the server

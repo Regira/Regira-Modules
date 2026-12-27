@@ -180,6 +180,8 @@ without `true`, each change of the URL fetches every batch on screen again inste
 `searchObject` is required, `{}` for a view without a filter. `useSearchView` and `useListView` fetch nothing on mount:
 `useRouteOverview` does, or the view's own `useOnAuthenticated(() => view.searchHandler())`. Under StrictMode a view
 that fetches in its own `useEffect` fetches twice in development; the newest search wins, so the rows are right.
+A page that signed-out visitors use, without `useRouteOverview`, needs that `useEffect`: `useOnAuthenticated` never runs
+for them, so it gets `{ immediate: false }` there and only fetches again after a sign-in.
 `useRouteOverview`, `useDetails` and `useOnAuthenticated` fetch once. A component an `<Activity>` hides and shows again
 runs its `useOnAuthenticated` handler on showing for a token that arrived while it was hidden.
 

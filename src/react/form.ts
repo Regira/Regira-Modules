@@ -39,6 +39,10 @@ export type FormOut<T extends IEntity, F extends FeedbackSink = FeedbackView> = 
      * item keeps its class, so `$id`, `$title` and its getters still answer: never copy it with a spread.
      */
     update(change: (item: T) => void): void
+    /**
+     * a copy of the item as last loaded or saved (`undefined` on the first render): read stored state here, since
+     * `item` starts as the owner's `value` itself and is edited in place
+     */
     original: T | undefined
     feedback: F
     /**

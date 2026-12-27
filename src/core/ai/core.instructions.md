@@ -33,7 +33,9 @@ Every export behaves exactly as its module's guide describes; read that guide fo
 
 - **Entity model and services** — `EntityBase`, `EntityServiceBase`, `JSONService`, `IConfig`, `PagingInfo`,
   `SearchObjectBase`, navigation and query helpers: [entities guide](../../vue/entities/ai/entities.instructions.md),
-  [entities signatures](../../vue/entities/ai/entities.signatures.md).
+  [entities signatures](../../vue/entities/ai/entities.signatures.md). `EntityServiceBase` turns `created` and
+  `lastModified` into `Date`: type them `Date`. Any other date field stays a string unless `toEntity` lifts it with
+  `liftDates` ([entities patterns → Date hydration](../../vue/entities/ai/entities.patterns.md#date-hydration)).
 - **HTTP** — `initAxios`, `useAxios`, `getFile`, `upload`, `createQueryString`:
   [http guide](../../vue/http/ai/http.instructions.md). `getFile(url)` returns the Blob, named from `filename` or
   Content-Disposition, and saves nothing: `saveAs(blob)` from `@regira/modules/utilities/file-utility` downloads it.

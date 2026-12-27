@@ -167,7 +167,9 @@ drops the class (`$id`, `$title`, getters stop answering; `requireId` throws) an
 `useSearchView` / `useListView` take `{ service, searchObject, defaultPageSize?, … }`, as `useOverviewCore` does:
 `searchObject` is required, `{}` for a view without a filter. They fetch nothing on mount. Start the first fetch with
 `useRouteOverview` (search in the URL) or `useOnAuthenticated(() => view.searchHandler())` — not both, and not an extra
-`useEffect` beside them.
+`useEffect` beside them. One exception: on an `allowAnonymous` page without `useRouteOverview`, `useOnAuthenticated`
+never runs for a signed-out visitor, so fetch in a mount `useEffect` and pass `{ immediate: false }` to
+`useOnAuthenticated` to fetch again after a sign-in.
 `useDetails` loads on mount and when `:id` moves on the same page, archived rows included, so an archived item opens
 and can be restored; not fetched yet is `!isLoaded`, not found `isLoaded && !item` (`isLoading` is a request in
 flight). A details answer already carries what the API's Details loads (every registered include), and so does a save's
