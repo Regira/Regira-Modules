@@ -70,7 +70,7 @@ The finished look (below) also needs `bootstrap` (`^5.3`): `theme.css` builds on
    `handle: { name: "forbidden", allowAnonymous: true }`. An anonymous visitor on a protected page is not redirected:
    the guard only sets `useAuth().authRequired`, and the app renders its sign-in prompt from it (example _Sign-in
    prompt_). The bearer token goes to the axios `baseURL`'s origin only; `auth.tokenOrigins` lists others that check the
-   same tokens. `useAuth().ready` turns true once the stored token was checked: a view that shows who is signed in
+   same tokens, each with its scheme, or `start()` rejects. `useAuth().ready` turns true once the stored token was checked: a view that shows who is signed in
    renders nothing for it before then, and re-renders when it flips.
 3. Render `h(RegiraProvider, { regira })`: it renders the router. Every hook needs it above; `useRegira()` hands a
    component the regira.

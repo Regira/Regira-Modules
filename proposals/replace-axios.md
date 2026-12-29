@@ -267,7 +267,8 @@ The work splits into a non-breaking minor release that can ship any time, and th
 - `EntityServiceBase` takes an `HttpClient`, but its protected `axios` field stays an `AxiosInstance` until 7.0.0: an app's
   service may use axios-only options on `this.axios`, and would no longer compile.
 - The checks of step 4 were not dead: an app's response interceptor that returns the error makes the call resolve with it.
-  They are `instanceof Error` now, which needs no axios import. The client of 7.0.0 needs the same check.
+  They stay: `EntityServiceBase` tests `instanceof Error` now, which needs no axios import, and `getFile`/`upload` keep
+  `isAxiosError` as long as their file imports axios. The client of 7.0.0 needs the same check.
 - `HttpInterceptorManager` types its callbacks with `any`: axios' own config and response types do not fit narrower ones.
 
 1. Add the `HttpClient`, `HttpResponse` and `HttpRequestConfig` interfaces to `src/core/http`. Shape them so an

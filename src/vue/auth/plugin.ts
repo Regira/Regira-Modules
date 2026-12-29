@@ -139,7 +139,7 @@ export default {
     ): Promise<void> {
         // checked before the async part, so that `app.use` throws: a rejected promise nobody awaits would leave the app
         // running with half its auth installed
-        parseTokenOrigins(options.tokenOrigins)
+        if (options.enabled !== false) parseTokenOrigins(options.tokenOrigins)
         return plugin.install(app, options)
     },
 }

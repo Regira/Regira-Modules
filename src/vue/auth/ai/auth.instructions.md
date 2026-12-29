@@ -217,8 +217,10 @@ error log and exempt from the 401 auto-logout; register any other with `register
   to the page's origin when it has none. A request anywhere else is sent without it: an absolute attachment `uri` on blob
   storage or a CDN, or a `baseURL` given with that one request. An origin that checks this API's tokens too is listed
   in the plugin option `tokenOrigins`, with its scheme; an entry without one makes `app.use` throw. List no other host:
-  it could replay the tokens it gets. axios runs the request interceptor added last first, so one of your own that changes
-  a request's `url` or `baseURL` is added **after** the auth plugin: added before, it runs once the token was decided on.
+  it could replay the tokens it gets. Set an API host known only at runtime (a tenant's) as
+  `axios.defaults.baseURL` **before** installing the plugin, not in a request interceptor. The scope is decided on the
+  URL the bearer interceptor sees: an interceptor added before the plugin changes it too late to count, and one added
+  after misses the plugin's first request, `auth/validate`, which restores the session.
 
     ```ts
     app.use(authPlugin, { axios, tokenManager, tokenOrigins: ["https://files.example.com"] })

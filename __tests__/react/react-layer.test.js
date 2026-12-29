@@ -488,7 +488,7 @@ describe("start: auth", () => {
         expect(page.regira.authState.authRequired.value).toBe(true)
     })
 
-    test("scopes the bearer header to the API and its tokenOrigins", async () => {
+    test("scopes the bearer header and the 401 interceptor to the API and its tokenOrigins", async () => {
         const options = auth(jwt(), { tokenOrigins: ["https://files.example.com"] })
         options.axios.defaults = { baseURL: "https://api.example.com" }
         const page = render([], { regira: { auth: options } })
@@ -498,6 +498,13 @@ describe("start: auth", () => {
         expect(sent("things")).toBe(`Bearer ${options.tokenManager.token}`)
         expect(sent("https://files.example.com/1")).toBe(`Bearer ${options.tokenManager.token}`)
         expect(sent("https://cdn.example.com/1")).toBeUndefined()
+
+        vi.spyOn(console, "error").mockImplementation(() => {})
+        const refuse = (url) => options.axios.onFailure({ config: { url, headers: {} }, response: { status: 401 } })
+        await expect(refuse("https://cdn.example.com/1")).rejects.toBeTruthy()
+        expect(page.regira.authState.authRequired.value).toBe(false)
+        await expect(refuse("https://files.example.com/1")).rejects.toBeTruthy()
+        expect(page.regira.authState.authRequired.value).toBe(true)
     })
 
     test("rejects when the route guard has no forbidden route to send a refused page to, and installs nothing", async () => {
