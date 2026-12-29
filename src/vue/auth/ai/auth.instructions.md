@@ -216,15 +216,16 @@ error log and exempt from the 401 auto-logout; register any other with `register
   when a token is present and the request goes to the origin (scheme, host and port) of the instance's `baseURL`, or
   to the page's origin when it has none. A request anywhere else is sent without it: an absolute attachment `uri` on blob
   storage or a CDN, or a `baseURL` given with that one request. An origin that checks this API's tokens too is listed
-  in the plugin option `tokenOrigins`, with its scheme; an entry without one throws. List no other host: it could replay
-  the tokens it gets.
+  in the plugin option `tokenOrigins`, with its scheme; an entry without one makes `app.use` throw. List no other host:
+  it could replay the tokens it gets. axios runs the request interceptor added last first, so one of your own that changes
+  a request's `url` or `baseURL` is added **after** the auth plugin: added before, it runs once the token was decided on.
 
     ```ts
     app.use(authPlugin, { axios, tokenManager, tokenOrigins: ["https://files.example.com"] })
     ```
 
 - **`autoLogoutOnFailedRequest(axios, store)`** — response interceptor; on a **401** for a non-`auth/`
-  URL it sets `authRequired` and re-validates the token (triggering the login popup). 403 is not handled.
+  URL, from an origin that gets the token, it sets `authRequired` and re-validates the token (triggering the login popup). 403 is not handled.
   It `console.error`s every rejected response for diagnostics, masked (below).
 
 Both are installed automatically by the plugin and are **not exported** from `@regira/modules/vue/auth`

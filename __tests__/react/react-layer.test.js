@@ -490,6 +490,7 @@ describe("start: auth", () => {
 
     test("scopes the bearer header to the API and its tokenOrigins", async () => {
         const options = auth(jwt(), { tokenOrigins: ["https://files.example.com"] })
+        options.axios.defaults = { baseURL: "https://api.example.com" }
         const page = render([], { regira: { auth: options } })
         await page.regira.start()
 

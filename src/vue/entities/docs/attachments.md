@@ -135,6 +135,8 @@ file types, `restore` — are registered in both icon sets.
 Downloads go through the file-aware axios from `vue/http`, not a bare `<a href>`: `AxiosWithFilesInstance`
 exposes `getFile(url, method?, filename?, type?)` (returns a `Blob`) and `upload(url, files, options?)`.
 Resolve the instance with `useAxios()` and build the URL from `config.api` (e.g. `{api}/{id}/files`).
+The bearer token goes to the API's own origin only: a `uri` on another one is fetched without it, unless the auth option
+`tokenOrigins` lists that origin ([Auth](../../auth/README.md)).
 
 ## When you need it
 

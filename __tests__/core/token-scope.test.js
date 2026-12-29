@@ -45,6 +45,15 @@ describe("the bearer token goes to the baseURL's origin only", () => {
         expect(await send("/1", { baseURL: "https://evil.example" })).toBeUndefined()
     })
 
+    test("not sent with baseURL: null, which leaves the API's base out", async () => {
+        expect(await send("/1", { baseURL: null })).toBeUndefined()
+    })
+
+    test("allowAbsoluteUrls: false puts the baseURL before every URL, so that one decides", async () => {
+        expect(await send("//products", { allowAbsoluteUrls: false })).toBe("Bearer t")
+        expect(await send(`${api}/1`, { allowAbsoluteUrls: false, baseURL: "https://evil.example" })).toBeUndefined()
+    })
+
     test("a header the caller set for another origin is left alone", async () => {
         expect(await send("https://files.example.com/1", { headers: { Authorization: "Basic x" } })).toBe("Basic x")
     })

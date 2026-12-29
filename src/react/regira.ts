@@ -267,7 +267,7 @@ export function createRegira({ router, lang: langOptions, auth: authOptions }: R
             )
         }
         // sign the user out when the token is refused, so the sign-in prompt can appear
-        const logout = autoLogoutOnFailedRequest(axios, authSession)
+        const logout = autoLogoutOnFailedRequest(axios, authSession, { tokenOrigins })
         stops.push(() => axios.interceptors.response.eject(logout))
     }
     async function startLang() {

@@ -20,3 +20,11 @@ test("the plugin scopes the bearer header to the API and its tokenOrigins", asyn
     expect(await sent("https://files.example.com/1")).toBe("Bearer t")
     expect(await sent("https://cdn.example.com/1")).toBeUndefined()
 })
+
+test("an entry that is no origin makes app.use throw, before any of auth is installed", () => {
+    const axios = initAxios({ api: "https://api.example.com" })
+    app = undefined
+    const broken = createApp({ render: () => h("div") }).use(createPinia())
+    expect(() => broken.use(authPlugin, { axios, tokenManager: { token: "t" }, tokenOrigins: ["files.example.com"] })).toThrow(/tokenOrigins/)
+    expect(broken.config.globalProperties.$auth).toBeUndefined()
+})

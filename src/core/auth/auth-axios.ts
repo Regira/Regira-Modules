@@ -39,8 +39,12 @@ export type AuthSession = {
     requireAuth(): void
 }
 
-/** installs the response interceptor that asks for a sign-in after a 401; returns its id, for `eject` */
-export function autoLogoutOnFailedRequest(axios: HttpClient, session: AuthSession): number {
+/**
+ * installs the response interceptor that asks for a sign-in after a 401 from an origin that gets the token; returns its
+ * id, for `eject`
+ */
+export function autoLogoutOnFailedRequest(axios: HttpClient, session: AuthSession, { tokenOrigins }: BearerOptions = {}): number {
+    const inScope = createTokenScope(axios, tokenOrigins)
     return axios.interceptors.response.use(
         (response) => response,
         async (error) => {
@@ -60,7 +64,10 @@ export function autoLogoutOnFailedRequest(axios: HttpClient, session: AuthSessio
             // the user out, and only the `auth/` calls made with a token (validate, refresh, password) may
             // skip that. A failed login is not exempted — it needs no exemption, since `isAuthenticated` is
             // false while logging in. A request that failed before it was built carries no config at all.
-            if (!startsWith(config?.url || "", "auth/", true) && [401 /*, 403*/].includes(error.response?.status)) {
+            // Nor does a 401 of another origin count: the token was not sent there, so it says nothing about the
+            // session, and signing in again would not help.
+            const isRefused = [401 /*, 403*/].includes(error.response?.status) && inScope(config ?? {})
+            if (isRefused && !startsWith(config?.url || "", "auth/", true)) {
                 session.requireAuth()
                 // will log user out when token expired and prompt login popup
                 if (session.isAuthenticated()) {

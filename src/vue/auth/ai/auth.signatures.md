@@ -182,7 +182,8 @@ export class LocalStorageTokenManager implements ITokenManager {
 export function addBearerHeader<T extends HttpClient>(axios: T, tokenManager: ITokenManager, options?: { tokenOrigins?: Array<string> }): T
 export function autoLogoutOnFailedRequest(
     axios: HttpClient,
-    store: Store & { isAuthenticated: boolean; authData: IAuthData; validateToken(): Promise<boolean> }
+    store: Store & { isAuthenticated: boolean; authData: IAuthData; validateToken(): Promise<boolean> },
+    options?: { tokenOrigins?: Array<string> }
 ): void
 ```
 

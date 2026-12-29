@@ -259,6 +259,38 @@ runOn(["core", "vue", "react"], "the axios interceptors", (driver) => {
         expect(axios.onRequest({ headers: {} }).headers.Authorization).toBe(`Bearer ${tokenA}`)
     })
 
+    // the URL rules themselves are in __tests__/core/token-scope.test.js
+    describe("over an API on another origin than the page", () => {
+        async function signedIn() {
+            const page = await app({ tokenOrigins: ["https://files.example.com"] })
+            page.axios.defaults = { baseURL: "https://api.example.com" }
+            await page.view.call("login", credentials)
+            page.view.write("authRequired", false)
+            return page
+        }
+
+        test("the token goes to the API and the listed origins only", async () => {
+            const { axios } = await signedIn()
+            const sent = (url) => axios.onRequest({ url, headers: {} }).headers.Authorization
+
+            expect(sent("products")).toBe(`Bearer ${tokenA}`)
+            expect(sent("https://files.example.com/1")).toBe(`Bearer ${tokenA}`)
+            expect(sent("https://cdn.example.com/1")).toBeUndefined()
+        })
+
+        test("a 401 of an origin that gets no token asks for no sign-in, and still rejects", async () => {
+            const { view, axios } = await signedIn()
+            const calls = axios.calls.length
+
+            await expect(axios.onFailure(failure("https://cdn.example.com/1", 401))).rejects.toBeDefined()
+            expect(view.read("authRequired")).toBe(false)
+            expect(axios.calls).toHaveLength(calls)
+
+            await expect(axios.onFailure(failure("https://files.example.com/1", 401))).rejects.toBeDefined()
+            expect(view.read("authRequired")).toBe(true)
+        })
+    })
+
     test("a response that succeeds reaches the caller as it arrived", async () => {
         const { axios } = await app()
         const response = { status: 200, data: {} }

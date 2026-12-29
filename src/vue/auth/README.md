@@ -57,7 +57,7 @@ cookie session (no token in the browser) needs none of this module: send its req
 auth plugin off them.
 
 The bearer token goes to the origin of the axios `baseURL` only (the page's origin without one). A request to any other
-origin, such as an absolute attachment `uri` on blob storage, is sent without it. List an origin that checks the same
+origin, such as an absolute attachment `uri` on blob storage, is sent without it, and a `401` from there asks for no sign-in. List an origin that checks the same
 tokens in the plugin's `tokenOrigins`, with its scheme:
 
 ```ts

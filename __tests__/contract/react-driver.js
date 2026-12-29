@@ -247,8 +247,8 @@ react.mount = {
             onAuthenticated: (handler, options) => void regira.onAuthenticated(handler, options),
             /** the interceptors `start` installs over the app's `axios` */
             intercept() {
-                addBearerHeader(input.axios, regira.auth.tokenManager)
-                autoLogoutOnFailedRequest(input.axios, regira.authSession)
+                addBearerHeader(input.axios, regira.auth.tokenManager, input)
+                autoLogoutOnFailedRequest(input.axios, regira.authSession, input)
             },
         }
     },
