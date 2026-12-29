@@ -33,7 +33,7 @@ export type ModalSlots = {
     "footer-submit-button"?(props: {
         /** submits: emits `submit` */
         handleSubmit: () => void
-        /** @deprecated use `handleSubmit` — the same function: it submits, it does not close */
+        /** @deprecated use `handleSubmit` — the same function: it submits, it does not close. Removed in the next major version. */
         handleClose: () => void
     }): any
 }

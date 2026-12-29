@@ -261,7 +261,7 @@ export type ModalSlots = {
     buttons?(): any
     "footer-close-button"?(props: { handleCancel: () => void }): any
     "footer-submit-button"?(props: { handleSubmit: () => void; handleClose: () => void }): any // handleSubmit emits "submit";
-    //   handleClose is a @deprecated alias of handleSubmit (it submits, it does not close) — use handleSubmit
+    //   handleClose is a @deprecated alias of handleSubmit (it submits, it does not close), removed in the next major version — use handleSubmit
 }
 export const modalDefaults: { showHeader: true; showFooter: true; type: ModalType.normal }
 // DefaultModal renders in place (no Teleport): FormModalButton, ConfirmButton and the slice's other dialogs wrap it
@@ -418,7 +418,7 @@ export function useAutocomplete<T = any, TKey = number | string | T>(props, { em
 // move between its actions, ↑ focuses the input, Escape closes the panel, Tab / Shift+Tab close it with the focus
 // on the input; Enter and Space are left to the action. AutocompleteOut.footerIndex: Ref<number> — the footer
 // action that has the focus, -1 while the input has it
-// AutocompleteOut.resultOffset is @deprecated — always { top: 0, left: 0 }; read the placement from resultStyle
+// AutocompleteOut.resultOffset is @deprecated — always { top: 0, left: 0 }; read the placement from resultStyle; removed in the next major version
 ```
 
 ## Buttons & input components
