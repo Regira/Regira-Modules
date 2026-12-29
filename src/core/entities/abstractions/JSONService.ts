@@ -1,4 +1,4 @@
-import type { AxiosInstance } from "axios"
+import type { HttpClient } from "../../http/client"
 import { page, max, query } from "../../../utilities/array-utility"
 import type { IConfig } from "./IConfig"
 import { type IEntity, isNewEntity } from "./IEntity"
@@ -12,7 +12,7 @@ const cache = new Map<string, any>()
 
 export abstract class JSONService<T extends IEntity> extends EntityServiceBase<T> {
     constructor(
-        axios: AxiosInstance,
+        axios: HttpClient,
         config: IConfig,
         protected key: string
     ) {

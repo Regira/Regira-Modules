@@ -1,4 +1,4 @@
-import type { AxiosInstance } from "axios"
+import type { HttpClient } from "../http/client"
 import type { ITokenManager } from "./token-manager"
 import { AuthService, type IAuthOptions, type IAuthService } from "./auth-service"
 import { registerCredentialUrls, registerLoginUrl, resetCredentialUrls } from "./error-logging"
@@ -14,7 +14,7 @@ export interface IAuth {
 export interface AuthInput extends IAuthOptions {
     enabled: boolean
     tokenManager: ITokenManager
-    axios: AxiosInstance
+    axios: HttpClient
 }
 
 /** the app's auth setup; a framework layer keeps the one it created app-wide */

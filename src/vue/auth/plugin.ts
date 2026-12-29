@@ -1,5 +1,5 @@
 import { watch, type App } from "vue"
-import type { AxiosInstance } from "axios"
+import type { HttpClient } from "../../core/http/client"
 import { addBearerHeader, autoLogoutOnFailedRequest } from "./auth-axios"
 import { useAuthStore, type IAuthStore } from "./store"
 import routeGuard from "./route-guard"
@@ -13,7 +13,7 @@ const MAX_TIMER_DELAY = 2 ** 31 - 1
 type Input<TStore extends IAuthStore, TTokenManager extends ITokenManager> = IAuthOptions & {
     tokenManager: TTokenManager
     authStore?: TStore
-    axios: AxiosInstance
+    axios: HttpClient
     enableRouteGuard?: boolean
     enabled?: boolean
     onAuthenticationChange?(auth: IAuthData): void
@@ -28,6 +28,7 @@ export default {
             clientApp,
             loginUrl,
             credentialUrls,
+            tokenOrigins,
             tokenManager,
             authStore,
             axios,
@@ -85,7 +86,7 @@ export default {
         setGlobalAuth(app.config.globalProperties.$auth)
 
         if (enabled) {
-            addBearerHeader(axios, tokenManager)
+            addBearerHeader(axios, tokenManager, { tokenOrigins })
 
             let tokenInterval: ReturnType<typeof setInterval> | undefined
 

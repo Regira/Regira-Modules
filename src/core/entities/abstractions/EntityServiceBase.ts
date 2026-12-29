@@ -1,6 +1,7 @@
-import { type AxiosInstance, type AxiosResponse, AxiosError } from "axios"
+import type { AxiosInstance } from "axios"
 import { type IEntity, isNewEntity } from "./IEntity"
 import type { IConfig } from "./IConfig"
+import type { HttpClient } from "../../http/client"
 import { createQueryString } from "../../http/query"
 import { cleanQueryParams } from "../utilities/query"
 import { DEFAULT_PAGESIZE, type IPagingInfo } from "./PagingInfo"
@@ -48,8 +49,10 @@ function withoutDeletedRows<V extends object>(value: V, seen = new WeakMap<objec
 
 export abstract class EntityServiceBase<T extends IEntity> implements IEntityService<T>, HasDefaultPageSize {
     defaultPageSize = DEFAULT_PAGESIZE
+    /** what the constructor was given, typed as the axios instance `initAxios` returns: a subclass may use all of it */
+    protected axios: AxiosInstance
     constructor(
-        protected axios: AxiosInstance,
+        axios: HttpClient,
         protected config: IConfig
     ) {
         if (axios == null) {
@@ -59,6 +62,7 @@ export abstract class EntityServiceBase<T extends IEntity> implements IEntitySer
                     `app.use(servicesPlugin, { configure: (sp) => sp.add("axios", () => initAxios({ api })) }).`
             )
         }
+        this.axios = axios as AxiosInstance
         // The per-operation URLs left unset resolve off config.api: search to the counted `{api}/search` endpoint every
         // Regira entity controller serves, the others to `api` itself. They are this service's own, so they go on an
         // object that inherits from the config rather than into it: the config a slice shares with its store, views and
@@ -148,7 +152,7 @@ export abstract class EntityServiceBase<T extends IEntity> implements IEntitySer
         const {
             data: result,
             //  status,
-        } = await this.axios.post<SearchResult<T>>(url, searchObjects).then((response: AxiosResponse<SearchResult<T>>) => response)
+        } = await this.axios.post<SearchResult<T>>(url, searchObjects)
         return result
     }
 
@@ -180,7 +184,8 @@ export abstract class EntityServiceBase<T extends IEntity> implements IEntitySer
         const url = `${this.requireUrl(this.config.saveUrl, "saveUrl")}/${this.requireId(item, "update")}`
         const prepared = this.forSave(item)
         const response = (await this.axios.put<SavedResult<T>>(url, prepared)) as any
-        if (response instanceof AxiosError) {
+        // an app's own interceptor may answer a refused request with the error instead of rejecting
+        if (response instanceof Error) {
             throw response
         }
         const { item: saved } = await response.data
@@ -198,7 +203,8 @@ export abstract class EntityServiceBase<T extends IEntity> implements IEntitySer
         const keyed = prepared as T & { id?: number | string }
         const payload = "id" in keyed && isNewEntity(keyed.id) ? (({ id, ...rest }) => rest)(keyed) : prepared
         const response = await this.axios.post<SavedResult<T>>(url, payload)
-        if (response instanceof AxiosError) {
+        // an app's own interceptor may answer a refused request with the error instead of rejecting
+        if (response instanceof Error) {
             throw response
         }
         const { item: saved } = response.data
@@ -231,7 +237,7 @@ export abstract class EntityServiceBase<T extends IEntity> implements IEntitySer
         const {
             data: result,
             //  status,
-        } = await this.axios.get<TResult>(fetchUrl).then((response: AxiosResponse<TResult>) => response)
+        } = await this.axios.get<TResult>(fetchUrl)
 
         return result
     }

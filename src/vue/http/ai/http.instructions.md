@@ -30,6 +30,9 @@ app.use(servicesPlugin, { configure: (sp) => sp.add("axios", () => axios) }) // 
 `useAxios()` returns the singleton from anywhere; it **throws if `initAxios` has not run yet**, so only
 call it after startup.
 
+`HttpClient` is the type the entity services and auth take: the verbs, `interceptors` and `defaults.baseURL` of an axios
+instance. The shared instance is one. Type your own helper with it when it needs no more than that.
+
 ## File download / upload
 
 Both are attached to the instance _and_ exported as functions:
@@ -47,6 +50,10 @@ Both are attached to the instance _and_ exported as functions:
   `options.method` defaults to `"POST"`. `data` is flattened (`a.b`, `a[0]`) and each value goes through
   `FormData.append`, which stringifies it (a `Blob` excepted): leave `undefined` and `null` out, and send a date
   as an ISO string.
+
+⚠️ With auth installed, the bearer token goes to the `baseURL`'s origin only. A `getFile` of an absolute URL elsewhere
+(an attachment's `uri` on blob storage) is sent without it; an origin that checks the API's tokens is listed in the
+auth option `tokenOrigins` ([auth guide](../../auth/ai/auth.instructions.md#interceptors)).
 
 ## Query strings
 

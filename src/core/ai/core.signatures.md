@@ -57,6 +57,10 @@ import {
     upload,
     createQueryString,
     type AxiosWithFilesInstance,
+    type HttpClient,
+    type HttpRequestConfig,
+    type HttpResponse,
+    type HttpInterceptorManager,
     // service container — ioc.signatures.md
     ServiceProvider,
     defaultServiceProvider,

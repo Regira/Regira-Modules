@@ -77,8 +77,8 @@ export function useAxios(): AxiosWithFilesInstance {
 export async function getFile(url: string, method: string = "GET", filename?: string, type?: string): Promise<Blob> {
     const response = await _myAxios({ url, method, responseType: "blob" })
 
-    // error?
-    if (axios.isAxiosError(response)) {
+    // an app's own interceptor may answer a refused request with the error instead of rejecting
+    if (response instanceof Error) {
         throw response
     }
 
@@ -128,8 +128,8 @@ export async function upload(url: string, files: Array<Blob>, options?: UploadOp
         },
     })
 
-    // error?
-    if (axios.isAxiosError(response)) {
+    // an app's own interceptor may answer a refused request with the error instead of rejecting
+    if (response instanceof Error) {
         throw response
     }
 

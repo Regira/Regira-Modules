@@ -1,18 +1,29 @@
-import type { AxiosInstance } from "axios"
 import { startsWith } from "../../utilities/string-utility"
+import type { HttpClient, HttpRequestConfig } from "../http/client"
 import { maskAxiosError } from "./error-logging"
+import { createTokenScope } from "./token-scope"
 import type { IAuthData } from "./AuthData"
 import type { ITokenManager } from "./token-manager"
 
-export function addBearerHeader(axios: AxiosInstance, tokenManager: ITokenManager): AxiosInstance {
-    installBearerHeader(axios, tokenManager)
+export type BearerOptions = {
+    /** the origins besides the `baseURL`'s that get the token; see `IAuthOptions.tokenOrigins` */
+    tokenOrigins?: Array<string>
+}
+
+export function addBearerHeader<T extends HttpClient>(axios: T, tokenManager: ITokenManager, options?: BearerOptions): T {
+    installBearerHeader(axios, tokenManager, options)
     return axios
 }
 
-/** installs the request interceptor that sets `Authorization: Bearer <token>`; returns its id, for `eject` */
-export function installBearerHeader(axios: AxiosInstance, tokenManager: ITokenManager): number {
-    return axios.interceptors.request.use((config) => {
-        if (tokenManager.token) {
+/**
+ * installs the request interceptor that sets `Authorization: Bearer <token>` on a request to the `baseURL`'s origin or
+ * one of `tokenOrigins`; returns its id, for `eject`
+ */
+export function installBearerHeader(axios: HttpClient, tokenManager: ITokenManager, { tokenOrigins }: BearerOptions = {}): number {
+    const inScope = createTokenScope(axios, tokenOrigins)
+    return axios.interceptors.request.use((config: HttpRequestConfig) => {
+        if (tokenManager.token && inScope(config)) {
+            config.headers ??= {}
             config.headers["Authorization"] = `Bearer ${tokenManager.token}`
         }
         return config
@@ -29,7 +40,7 @@ export type AuthSession = {
 }
 
 /** installs the response interceptor that asks for a sign-in after a 401; returns its id, for `eject` */
-export function autoLogoutOnFailedRequest(axios: AxiosInstance, session: AuthSession): number {
+export function autoLogoutOnFailedRequest(axios: HttpClient, session: AuthSession): number {
     return axios.interceptors.response.use(
         (response) => response,
         async (error) => {

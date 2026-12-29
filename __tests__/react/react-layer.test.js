@@ -488,6 +488,17 @@ describe("start: auth", () => {
         expect(page.regira.authState.authRequired.value).toBe(true)
     })
 
+    test("scopes the bearer header to the API and its tokenOrigins", async () => {
+        const options = auth(jwt(), { tokenOrigins: ["https://files.example.com"] })
+        const page = render([], { regira: { auth: options } })
+        await page.regira.start()
+
+        const sent = (url) => options.axios.onRequest({ url, headers: {} }).headers.Authorization
+        expect(sent("things")).toBe(`Bearer ${options.tokenManager.token}`)
+        expect(sent("https://files.example.com/1")).toBe(`Bearer ${options.tokenManager.token}`)
+        expect(sent("https://cdn.example.com/1")).toBeUndefined()
+    })
+
     test("rejects when the route guard has no forbidden route to send a refused page to, and installs nothing", async () => {
         const options = auth(jwt())
         const routes = [{ path: "things", Component: Blank, handle: { name: "ThingOverview" } }]

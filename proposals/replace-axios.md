@@ -6,7 +6,8 @@ As of 2026-12-09. Sources: `Regira-Modules`, branch `wip` at `ad0fb2d` (6.7.0, u
 [file-manager.md](file-manager.md), which builds on `getFile`/`upload`, and [bootstrap-6.md](bootstrap-6.md), which also
 targets 7.0.0.
 
-**Status: proposal, nothing implemented. Planned for 7.0.0; four questions are open (see *Risks and open questions*).**
+**Status: the preparatory minor release is implemented in 6.8.0 (see *Migration plan*); the client itself is planned for
+7.0.0. Four questions are open (see *Risks and open questions*).**
 
 ## Summary
 
@@ -261,7 +262,13 @@ The work splits into a non-breaking minor release that can ship any time, and th
 
 - Narrow the `axios` peer range to the tested minor line, and recommend `npm ci --ignore-scripts` in the consumer docs.
 
-**Minor release before the major (6.x, non-breaking):**
+**Minor release before the major (6.x, non-breaking): implemented in 6.8.0.** Three points differ from the steps below:
+
+- `EntityServiceBase` takes an `HttpClient`, but its protected `axios` field stays an `AxiosInstance` until 7.0.0: an app's
+  service may use axios-only options on `this.axios`, and would no longer compile.
+- The checks of step 4 were not dead: an app's response interceptor that returns the error makes the call resolve with it.
+  They are `instanceof Error` now, which needs no axios import. The client of 7.0.0 needs the same check.
+- `HttpInterceptorManager` types its callbacks with `any`: axios' own config and response types do not fit narrower ones.
 
 1. Add the `HttpClient`, `HttpResponse` and `HttpRequestConfig` interfaces to `src/core/http`. Shape them so an
    `AxiosInstance` fits them structurally.

@@ -26,7 +26,7 @@ An app without Vue imports `AuthService`, the token managers and `registerCreden
 
 ```
 initAxios → shared axios ──┐
-                           ├─ authPlugin: addBearerHeader(axios, tokenManager)   (every request authed)
+                           ├─ authPlugin: addBearerHeader(axios, tokenManager)   (every request to the API authed)
 tokenManager ──────────────┘            + validateToken on load
                                         + routeGuard(router, store)
                                         + autoLogoutOnFailedRequest (401 → re-validate)
@@ -55,6 +55,14 @@ A sign-in endpoint of the app's own (a PIN, a one-time code) posts with the shar
 `{ token, isAuthenticated }` answer to the store: `authStore.authData = useAuth().service.authenticate(data)`. A server
 cookie session (no token in the browser) needs none of this module: send its requests with credentials and keep the
 auth plugin off them.
+
+The bearer token goes to the origin of the axios `baseURL` only (the page's origin without one). A request to any other
+origin, such as an absolute attachment `uri` on blob storage, is sent without it. List an origin that checks the same
+tokens in the plugin's `tokenOrigins`, with its scheme:
+
+```ts
+app.use(authPlugin, { axios, tokenManager, tokenOrigins: ["https://files.example.com"] })
+```
 
 Failed requests are logged with every credential this module handles masked — the bearer header on every
 request, and the body, `params` and query string of a credential-bearing endpoint (the `auth` family plus a
