@@ -7,6 +7,7 @@ heading, consolidated into upgrade notes, new, fixes and guides ([AGENTS.md](AGE
 
 ## Unreleased
 
+- `core`, `vue/lang`, `react`: a message without a text in the active language falls back to the fallback language when arguments are passed too. `translate`, `translateMessage`, `$t` and `$tm` threw a `TypeError` there; with no text in either language they answer `undefined`, as without arguments.
 - `vue/ui`, `_template`: `<Feedback>` is as high as its message. It took its parent's full height, so in a stretched flex or grid item it ran past the content below it. In the scaffolded overview and selector toolbars the message box gets slightly lower than the buttons beside it.
 - `react`: the comment on `useForm`'s `original` says that it is the item as last loaded or saved, and that `item` starts as the owner's `value` itself and is edited in place.
 - Guides — **react:** a page that signed-out visitors use, without `useRouteOverview`, starts its first fetch in a mount `useEffect`, since `useOnAuthenticated` never runs for them.

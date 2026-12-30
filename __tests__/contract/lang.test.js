@@ -32,6 +32,29 @@ runOn(["core", "vue", "react"], "lang", (driver) => {
         expect(lang.call("translateMessage", { en: "Bye" })).toBe("Bye")
     })
 
+    test("falls back with arguments to fill, too", () => {
+        const lang = driver.lang()
+        lang.call("replaceMessages", { bye: { en: "Bye {name}" } })
+        lang.write("fallbackLangCode", "en")
+        lang.call("setLangCode", "nl")
+
+        expect(lang.call("translate", "bye", { name: "Ann" })).toBe("Bye Ann")
+        expect(lang.call("translate", "bye", (text) => text.toUpperCase())).toBe("BYE {NAME}")
+        expect(lang.call("translateMessage", { en: "Bye {name}" }, { name: "Ann" })).toBe("Bye Ann")
+    })
+
+    // the callers that have a text of their own to show instead (a field's label, a feedback text) count on it
+    test("a message in neither language answers undefined, with or without arguments", () => {
+        const lang = driver.lang()
+        lang.call("replaceMessages", { bye: { en: "Bye {name}" } })
+        lang.write("fallbackLangCode", "fr")
+        lang.call("setLangCode", "nl")
+
+        expect(lang.call("translate", "bye")).toBeUndefined()
+        expect(lang.call("translate", "bye", { name: "Ann" })).toBeUndefined()
+        expect(lang.call("translateMessage", { en: "Bye {name}" }, { name: "Ann" })).toBeUndefined()
+    })
+
     test("a regional code finds its language's messages", () => {
         const lang = driver.lang()
         lang.call("replaceMessages", messages)
