@@ -6,7 +6,7 @@ export default {
     injectInto(target: object, overwrite = false) {
         const fns = arrayFunctions as Record<string, (...args: unknown[]) => unknown>
         Object.getOwnPropertyNames(fns).forEach((prop) => {
-            if (prop !== "constructor" && (overwrite || !Object.prototype.hasOwnProperty.call(target, prop))) {
+            if (overwrite || !Object.prototype.hasOwnProperty.call(target, prop)) {
                 Object.defineProperty(target, prop, {
                     value: function () {
                         const args = [this, ...arguments]

@@ -78,6 +78,9 @@ test("deep copy loses its pointers", () => {
 test("flatten an object", () => {
   expect(flattenObject({ a: { b: { c: { v: 4 }, v: 3 }, v: 2 }, v: 1 })).toEqual({ "a.b.c.v": 4, "a.b.v": 3, "a.v": 2, v: 1 });
 });
+test("flatten nested arrays", () => {
+  expect(flattenObject({ a: [[1, 2], [{ b: 3 }]] })).toEqual({ "a[0][0]": 1, "a[0][1]": 2, "a[1][0].b": 3 });
+});
 // filterObject
 const obj = { id: 1, title: "a sample object", price: 2.5 };
 test("filterObject: expect true for id 1", () => {

@@ -11,6 +11,8 @@ heading, consolidated into upgrade notes, new, fixes and guides ([AGENTS.md](AGE
 - `react`: the comment on `useForm`'s `original` says that it is the item as last loaded or saved, and that `item` starts as the owner's `value` itself and is edited in place.
 - Guides — **react:** a page that signed-out visitors use, without `useRouteOverview`, starts its first fetch in a mount `useEffect`, since `useOnAuthenticated` never runs for them.
 - Guides — **core:** `EntityServiceBase` turns `created` and `lastModified` into `Date`, and `liftDates` does it for any other date field.
+- `vue/app`: `onAppReady` runs its callback once. In a component's setup it ran twice when the app became ready between setup and mount; that second run, after the mount, is gone, so use `onMounted` for what needs the DOM.
+- `utilities`: `flattenObject` (and `toFormData`, which uses it) flattens an array inside an array (`a[0][1]`), where it ran out of stack.
 
 ## 6.7.2 — 2026-12-25
 
