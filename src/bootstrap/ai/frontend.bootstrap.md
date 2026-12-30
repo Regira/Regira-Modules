@@ -220,7 +220,8 @@ level; what you preserve is the contract (composables, props/emits/slots, DI, pl
   component it replaced provided — every entity manageable, server-side paging + count + filtering,
   confirmed delete, related records openable from where they're shown, pooled (reactive) relation labels,
   visible feedback/loading, the **full** account surface when auth is requested (sign in, forgot, reset,
-  change password, sign out), a language selector when multilanguage. Checklist:
+  change password, sign out, and sign-up when visitors create their own account: `auth.instructions` →
+  _Sign-up_), a language selector when multilanguage. Checklist:
   `entities.instructions` → _Functionality contract_. If the **user** asks for less, build what they asked
   — the rule is against losing a capability by accident, not against a smaller scope.
 - **Responsive layout, always** — unless the user explicitly requests otherwise. Bootstrap grid with

@@ -80,6 +80,11 @@ The account forms besides `useLoginForm` are hooks too:
 `react.signatures` → _Auth forms_. The routes and bodies they call, for an API that maps its own account endpoints, are
 in `regira_modules.vue.auth` → `auth.instructions` → _Endpoints (`AuthService`)_.
 
+There is no sign-up hook: post the form through the shared axios (`regira_modules.vue.auth` → `auth.instructions` →
+_Sign-up_). Name every endpoint outside `auth/` that takes a password or token in
+`createRegira({ auth: { …, credentialUrls: ["users", "users/confirm-email", "invitations/accept"] } })`, or a failed
+request logs its body. `registerCredentialUrls(…)` works only after `createRegira`, which resets the list.
+
 Leave `auth` out in an app without sign-in. `regira.onAuthenticated(handler)` is the app-lifetime registration (Vue's
 `onAuthenticated` in `main.ts`); in a component use `useOnAuthenticated(handler, { immediate })` — its immediate run
 happens once per mount, under StrictMode too, and a component an `<Activity>` hid runs it on showing for a token
