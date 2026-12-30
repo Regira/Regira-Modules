@@ -83,7 +83,8 @@ in `regira_modules.vue.auth` → `auth.instructions` → _Endpoints (`AuthServic
 There is no sign-up hook: post the form through the shared axios (`regira_modules.vue.auth` → `auth.instructions` →
 _Sign-up_). Name every endpoint outside `auth/` that takes a password or token in
 `createRegira({ auth: { …, credentialUrls: ["users", "users/confirm-email", "invitations/accept"] } })`, or a failed
-request logs its body. `registerCredentialUrls(…)` works only after `createRegira`, which resets the list.
+request logs its body. A path matches whole or as the last segments of the URL, so `users` does not cover
+`users/sign-up`. `registerCredentialUrls(…)` works only after `createRegira`, which resets the list.
 
 Leave `auth` out in an app without sign-in. `regira.onAuthenticated(handler)` is the app-lifetime registration (Vue's
 `onAuthenticated` in `main.ts`); in a component use `useOnAuthenticated(handler, { immediate })` — its immediate run

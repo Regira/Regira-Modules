@@ -232,7 +232,8 @@ level; what you preserve is the contract (composables, props/emits/slots, DI, pl
   (children, links, trees), split it with hash-routed tabs — a main `#form` tab plus related-data tabs
   (`entities.patterns` → _Tabbed forms_; always `:use-route-nav="!isPopup"`).
 - **Auth means the full account surface, shown on time.** Wire login **and** forgot/reset/change
-  password with the provided components (`vue/auth`), and pop the login modal immediately for anonymous
+  password with the provided components (`vue/auth`), and sign-up when visitors create their own account
+  (`auth.instructions` → _Sign-up_), and pop the login modal immediately for anonymous
   users instead of rendering a dashboard they can't use (`auth.instructions` → _Account UI_).
 - **Role gating uses `authStore.hasRole(...)`,** never `hasPermission` (that reads a `permissions` claim
   the standard Identity backend doesn't mint); a role-gated route uses `meta.policy`, never `beforeEnter`
