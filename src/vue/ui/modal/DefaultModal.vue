@@ -12,7 +12,7 @@
                     :aria-label="showHeader ? undefined : title"
                 >
                     <div class="modal-dialog modal-dialog-scrollable" :class="[sizeClass, { 'full-width': fullWidth }]">
-                        <div class="modal-content" :style="{ 'min-height': fullWidth ? '60vh' : 'inherit' }">
+                        <div class="modal-content">
                             <div v-if="showHeader" class="rg-modal__header modal-header" :class="titleClass">
                                 <div class="d-flex justify-content-between w-100">
                                     <slot name="title" :titleId="titleId">

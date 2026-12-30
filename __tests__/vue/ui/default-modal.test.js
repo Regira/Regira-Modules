@@ -213,3 +213,14 @@ describe("DefaultModal as a dialog", () => {
         expect(document.body.style.overflow).toBe("")
     })
 })
+
+describe("DefaultModal height", () => {
+    // an inline height could only be changed with !important
+    test.each([true, false])("sets no inline style on its content (fullWidth: %s)", async (fullWidth) => {
+        const { host } = mount(() => h(DefaultModal, { isVisible: true, title: "t", fullWidth }))
+        await nextTick()
+
+        expect(host.querySelector(".modal-content").hasAttribute("style")).toBe(false)
+        expect(host.querySelector(".modal-dialog").classList.contains("full-width")).toBe(fullWidth)
+    })
+})
