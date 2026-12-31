@@ -69,7 +69,8 @@ export class TreeList<T = any> extends Array<TreeNode<T>> {
 
     remove(node: TreeNode<T>): boolean {
         if (node?.children?.length > 0) {
-            node.children.forEach((c) => this.remove(c))
+            // a copy: each call takes its node out of `children`
+            ;[...node.children].forEach((c) => this.remove(c))
         }
         if (node.parent != null) {
             const childIndex = node.parent._children.findIndex((n) => n === node)
