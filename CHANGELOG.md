@@ -7,6 +7,9 @@ heading, consolidated into upgrade notes, new, fixes and guides ([AGENTS.md](AGE
 
 ## Unreleased
 
+- `vue/ui`, `_template`, `theme.css`: a long word in a modal's title breaks instead of pushing the close button off a narrow screen.
+- `vue/ui`, `_template`: `DefaultModal` sets its `min-height` (`60vh` with `fullWidth`) in `style.css` instead of inline, so an app's rule on `.modal-content` wins without `!important`. An app that does not load `style.css` loses that height. An ejected copy keeps its inline height until it is ejected again.
+- Guides — **ui:** how a `LoadingButton` keeps its label while busy.
 - `vue/ui`, `_template`: `<Feedback>` is as high as its message. It took its parent's full height, so in a stretched flex or grid item it ran past the content below it. In the scaffolded overview and selector toolbars the message box gets slightly lower than the buttons beside it.
 - `react`: the comment on `useForm`'s `original` says that it is the item as last loaded or saved, and that `item` starts as the owner's `value` itself and is edited in place.
 - Guides — **react:** a page that signed-out visitors use, without `useRouteOverview`, starts its first fetch in a mount `useEffect`, since `useOnAuthenticated` never runs for them.
