@@ -220,7 +220,8 @@ level; what you preserve is the contract (composables, props/emits/slots, DI, pl
   component it replaced provided — every entity manageable, server-side paging + count + filtering,
   confirmed delete, related records openable from where they're shown, pooled (reactive) relation labels,
   visible feedback/loading, the **full** account surface when auth is requested (sign in, forgot, reset,
-  change password, sign out), a language selector when multilanguage. Checklist:
+  change password, sign out, and sign-up when visitors create their own account: `auth.instructions` →
+  _Sign-up_), a language selector when multilanguage. Checklist:
   `entities.instructions` → _Functionality contract_. If the **user** asks for less, build what they asked
   — the rule is against losing a capability by accident, not against a smaller scope.
 - **Responsive layout, always** — unless the user explicitly requests otherwise. Bootstrap grid with
@@ -231,7 +232,8 @@ level; what you preserve is the contract (composables, props/emits/slots, DI, pl
   (children, links, trees), split it with hash-routed tabs — a main `#form` tab plus related-data tabs
   (`entities.patterns` → _Tabbed forms_; always `:use-route-nav="!isPopup"`).
 - **Auth means the full account surface, shown on time.** Wire login **and** forgot/reset/change
-  password with the provided components (`vue/auth`), and pop the login modal immediately for anonymous
+  password with the provided components (`vue/auth`), and sign-up when visitors create their own account
+  (`auth.instructions` → _Sign-up_), and pop the login modal immediately for anonymous
   users instead of rendering a dashboard they can't use (`auth.instructions` → _Account UI_).
 - **Role gating uses `authStore.hasRole(...)`,** never `hasPermission` (that reads a `permissions` claim
   the standard Identity backend doesn't mint); a role-gated route uses `meta.policy`, never `beforeEnter`

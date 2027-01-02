@@ -157,3 +157,28 @@ describe("TreeList.move", () => {
         expect(tree.getRoots(B)).toEqual([R])
     })
 })
+
+describe("TreeList.remove", () => {
+    test("removes a node with every descendant, at any depth", () => {
+        const rows = [row("R"), row("A", "R"), row("B", "R"), row("C", "R"), row("D", "R"), row("A1", "A"), row("A2", "A"), row("Other")]
+        const tree = new TreeList().init(rows, byParentId)
+        const [R, other] = ["R", "Other"].map((id) => tree.find((n) => n.value.id === id))
+
+        expect(tree.remove(R)).toBe(true)
+
+        expect(names(tree)).toEqual(["Other"])
+        expect(tree.roots).toEqual([other])
+        expect(tree.remove(R)).toBe(false)
+    })
+
+    test("takes the removed node out of its parent's children and keeps its siblings", () => {
+        const rows = [row("R"), row("A", "R"), row("B", "R"), row("A1", "A"), row("A2", "A"), row("B1", "B")]
+        const tree = new TreeList().init(rows, byParentId)
+        const [R, A] = ["R", "A"].map((id) => tree.find((n) => n.value.id === id))
+
+        R.remove(A)
+
+        expect(names(tree)).toEqual(["R", "B", "B1"])
+        expect(names(R.children)).toEqual(["B"])
+    })
+})

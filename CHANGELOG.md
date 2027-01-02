@@ -7,6 +7,10 @@ heading, consolidated into upgrade notes, new, fixes and guides ([AGENTS.md](AGE
 
 ## Unreleased
 
+- `vue/ui`, `_template`, `theme.css`: a long word in a modal's title breaks instead of pushing the close button off a narrow screen.
+- `vue/ui`, `_template`: `DefaultModal` sets its `min-height` (`60vh` with `fullWidth`) in `style.css` instead of inline, so an app's rule on `.modal-content` wins without `!important`. An app that does not load `style.css` loses that height. An ejected copy keeps its inline height until it is ejected again.
+- Guides — **ui:** how a `LoadingButton` keeps its label while busy.
+- `core`, `vue/lang`, `react`: a message without a text in the active language falls back to the fallback language when arguments are passed too. `translate`, `translateMessage`, `$t` and `$tm` threw a `TypeError` there; with no text in either language they answer `undefined`, as without arguments.
 - **Upgrade note** — `core`, `vue/auth`, `react` (security): **the bearer token goes to the API's own origin only**: the scheme, host and port of the axios `baseURL`, or the page's origin without one. It used to go with every request on the shared instance, so an absolute URL (an attachment `uri` on blob storage, say) handed it to that host. Where another origin did need the token, its requests fail with a `401`, which opens no sign-in prompt; list that origin in the new auth option: `tokenOrigins: ["https://files.example.com"]`. Check for:
   - a second API called through the shared instance;
   - an instance without a `baseURL` that calls the API by absolute URLs, or a `baseURL` set per request;
@@ -17,6 +21,9 @@ heading, consolidated into upgrade notes, new, fixes and guides ([AGENTS.md](AGE
 - `react`: the comment on `useForm`'s `original` says that it is the item as last loaded or saved, and that `item` starts as the owner's `value` itself and is edited in place.
 - Guides — **react:** a page that signed-out visitors use, without `useRouteOverview`, starts its first fetch in a mount `useEffect`, since `useOnAuthenticated` never runs for them.
 - Guides — **core:** `EntityServiceBase` turns `created` and `lastModified` into `Date`, and `liftDates` does it for any other date field.
+- `treelist`: `TreeList.remove` and `TreeNode.remove` remove every descendant of the node. They skipped every other child, so a removed branch left nodes behind in the list.
+- Guides — **react**, **core** (security): `createRegira` and the Vue auth plugin reset the list `registerCredentialUrls` adds to, so an endpoint registered before them has its request body, a password included, logged when the request fails. Name the app's own endpoints that take a password or token in `auth.credentialUrls`, or register them afterwards. The React guide also says how to post a sign-up form.
+- Guides — **bootstrap**, **vue/entities:** the full account surface includes sign-up when visitors create their own account, and points to its section in the auth guide.
 
 ## 6.7.2 — 2026-12-25
 
