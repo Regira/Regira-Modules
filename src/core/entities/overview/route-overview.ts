@@ -116,10 +116,7 @@ export function createRouteOverview<SO extends ISearchObject = ISearchObject>({
     // cleared the filters.
     async function applyRoute(keepInitial: boolean): Promise<void> {
         const { searchObject: so, pagingInfo: pi } = parseQueryParams(query())
-        if (!pi.page) {
-            pi.page = 1
-        }
-        if (pi.pageSize == null || isNaN(pi.pageSize)) {
+        if (isNaN(pi.pageSize!)) {
             pi.pageSize = pageSizeOfUrlWithout
         }
         if (searchObject.value != null && !(keepInitial && Object.keys(so).length === 0)) {

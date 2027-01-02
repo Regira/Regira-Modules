@@ -24,6 +24,8 @@ heading, consolidated into upgrade notes, new, fixes and guides ([AGENTS.md](AGE
 - `treelist`: `TreeList.remove` and `TreeNode.remove` remove every descendant of the node. They skipped every other child, so a removed branch left nodes behind in the list.
 - Guides — **react**, **core** (security): `createRegira` and the Vue auth plugin reset the list `registerCredentialUrls` adds to, so an endpoint registered before them has its request body, a password included, logged when the request fails. Name the app's own endpoints that take a password or token in `auth.credentialUrls`, or register them afterwards. The React guide also says how to post a sign-up form.
 - Guides — **bootstrap**, **vue/entities:** the full account surface includes sign-up when visitors create their own account, and points to its section in the auth guide.
+- `vue/app`: `onAppReady` runs its callback once. In a component's setup it ran twice when the app became ready between setup and mount; that second run, after the mount, is gone, so use `onMounted` for what needs the DOM.
+- `utilities`: `flattenObject` (and `toFormData`, which uses it) flattens an array inside an array (`a[0][1]`), where it ran out of stack.
 
 ## 6.7.2 — 2026-12-25
 
