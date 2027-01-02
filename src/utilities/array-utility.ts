@@ -119,7 +119,7 @@ export const first = <T>(items: Iterable<T>, predicate?: (x: T) => boolean): T |
 export const last = <T>(items: Iterable<T>, predicate?: (x: T) => boolean): T | undefined => {
     const arr = toArray(items)
     if (!predicate) {
-        return arr.length ? arr[arr.length - 1] : undefined
+        return arr[arr.length - 1]
     }
     for (let i = arr.length - 1; i >= 0; i--) {
         if (predicate(arr[i]!)) {
@@ -157,9 +157,6 @@ export const countPages = (items: Iterable<unknown>, pageSize: number): number =
 export const min = <T>(items: Iterable<T>, selector: (x: T) => unknown = selfSelector) => {
     //return Math.min(...items.map(selector)); -> only numeric
     const arr = toArray(items)
-    if (!arr.length) {
-        return undefined
-    }
     return arr.reduce<Comparable | undefined>((r, x) => {
         const v = selector(x) as Comparable
         if (r == null) return v
@@ -169,9 +166,6 @@ export const min = <T>(items: Iterable<T>, selector: (x: T) => unknown = selfSel
 export const max = <T>(items: Iterable<T>, selector: (x: T) => unknown = selfSelector) => {
     //return Math.max(...items.map(selector)); -> only numeric
     const arr = toArray(items)
-    if (!arr.length) {
-        return undefined
-    }
     return arr.reduce<Comparable | undefined>((r, x) => {
         const v = selector(x) as Comparable
         if (r == null) return v

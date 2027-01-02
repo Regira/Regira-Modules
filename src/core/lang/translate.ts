@@ -25,7 +25,8 @@ export function translateMessage(message: ITranslationMessage, langCode: string,
     //     output = Object.values(message)[0] as string
     // }
 
-    if (formatArgs != null) {
+    // without a text in this language there is nothing to fill in: `useLang` tries the fallback language on `undefined`
+    if (output != null && formatArgs != null) {
         output = formatText(output, formatArgs)
     }
     return output

@@ -53,8 +53,8 @@ chips inside the border, two-line suggestions with a footer, modals that go full
 buttons as a sticky footer, and touch-sized controls under a coarse pointer. Light and dark follow `data-bs-theme`.
 
 It contains no framework code — a Vue app, a React app and plain markup use the same file — and it restyles only
-through Bootstrap's CSS variables and the class hooks in L1 — no `!important` except a phone modal's `min-height`, which
-overrides `DefaultModal`'s inline style — so everything in it is overridable
+through Bootstrap's CSS variables and the class hooks in L1 — no `!important` except a phone modal's `min-height`, for
+an ejected `DefaultModal` that sets its own inline — so everything in it is overridable
 from `theme.scss`. It also carries the structural rules it builds on, so it works without `style.css` too. Without it
 the same markup renders as plain Bootstrap. Its tokens, on `:root`:
 
@@ -172,6 +172,8 @@ puts on its own parts (the `FormSection` header bar and the labels hidden below 
   `!important`.
 - **State classes** (`is-*`): `is-deleted`, `is-dragging`, `is-selected` (app convention), `is-new` (a chip
   added since the last save), `.active` on the current page.
+- **A modal's height**: `.modal-content` is at least `60vh` high in a `fullWidth` modal; a rule of the app's own on it
+  (`.my-modal .modal-content { min-height: 36rem }`) wins without `!important`, but on a phone theme.css keeps the modal full-screen.
 - **Modal parts**: `rg-modal__close`, `rg-modal__cancel`, `rg-modal__submit` (`DefaultModal`'s own buttons), and for
   markup in its `title` / `buttons` slots `rg-modal__heading` (an avatar beside the title), `rg-modal__subtitle`,
   `rg-modal__selection` / `rg-modal__selection-label` (what a selector modal hands back, beside its buttons). A form

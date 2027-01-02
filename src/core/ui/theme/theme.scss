@@ -10,8 +10,8 @@
 //   import "@regira/modules/theme.css"
 //   import "@/assets/theme.scss"
 //
-// No rule here uses `!important` but one (a modal's inline min-height on a phone): every rule re-points a Bootstrap
-// component variable or targets a library hook, and loads after Bootstrap.
+// No rule here uses `!important` but one (a modal's min-height on a phone, over an ejected modal's inline one): every
+// rule re-points a Bootstrap component variable or targets a library hook, and loads after Bootstrap.
 
 @use "tokens";
 @use "base";

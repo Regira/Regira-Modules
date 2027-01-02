@@ -7,10 +7,25 @@ heading, consolidated into upgrade notes, new, fixes and guides ([AGENTS.md](AGE
 
 ## Unreleased
 
+- `vue/ui`, `_template`, `theme.css`: a long word in a modal's title breaks instead of pushing the close button off a narrow screen.
+- `vue/ui`, `_template`: `DefaultModal` sets its `min-height` (`60vh` with `fullWidth`) in `style.css` instead of inline, so an app's rule on `.modal-content` wins without `!important`. An app that does not load `style.css` loses that height. An ejected copy keeps its inline height until it is ejected again.
+- Guides — **ui:** how a `LoadingButton` keeps its label while busy.
+- `core`, `vue/lang`, `react`: a message without a text in the active language falls back to the fallback language when arguments are passed too. `translate`, `translateMessage`, `$t` and `$tm` threw a `TypeError` there; with no text in either language they answer `undefined`, as without arguments.
+- **Upgrade note** — `core`, `vue/auth`, `react` (security): **the bearer token goes to the API's own origin only**: the scheme, host and port of the axios `baseURL`, or the page's origin without one. It used to go with every request on the shared instance, so an absolute URL (an attachment `uri` on blob storage, say) handed it to that host. Where another origin did need the token, its requests fail with a `401`, which opens no sign-in prompt; list that origin in the new auth option: `tokenOrigins: ["https://files.example.com"]`. Check for:
+  - a second API called through the shared instance;
+  - an instance without a `baseURL` that calls the API by absolute URLs, or a `baseURL` set per request;
+  - a request interceptor of the app's own that changes `url` or `baseURL`: set `axios.defaults.baseURL` before installing auth instead, since the interceptor runs after the token was decided on;
+  - an API behind a proxy that builds an attachment's `uri` from its internal host, or with `http`: have it honour the forwarded headers rather than listing that origin.
+- `core`, `vue/http`: new types `HttpClient`, `HttpRequestConfig`, `HttpResponse` and `HttpInterceptorManager`, the part of an axios instance the library uses. `EntityServiceBase`, `JSONService`, `AuthService`, the Vue auth plugin and `createRegira` take an `HttpClient`. An axios instance is one, so existing code compiles unchanged, and `this.axios` in a service keeps its axios type. It prepares for the next major version, in which a client of the library's own, built on `fetch`, becomes the default and axios stays supported as an optional choice.
 - `vue/ui`, `_template`: `<Feedback>` is as high as its message. It took its parent's full height, so in a stretched flex or grid item it ran past the content below it. In the scaffolded overview and selector toolbars the message box gets slightly lower than the buttons beside it.
 - `react`: the comment on `useForm`'s `original` says that it is the item as last loaded or saved, and that `item` starts as the owner's `value` itself and is edited in place.
 - Guides — **react:** a page that signed-out visitors use, without `useRouteOverview`, starts its first fetch in a mount `useEffect`, since `useOnAuthenticated` never runs for them.
 - Guides — **core:** `EntityServiceBase` turns `created` and `lastModified` into `Date`, and `liftDates` does it for any other date field.
+- `treelist`: `TreeList.remove` and `TreeNode.remove` remove every descendant of the node. They skipped every other child, so a removed branch left nodes behind in the list.
+- Guides — **react**, **core** (security): `createRegira` and the Vue auth plugin reset the list `registerCredentialUrls` adds to, so an endpoint registered before them has its request body, a password included, logged when the request fails. Name the app's own endpoints that take a password or token in `auth.credentialUrls`, or register them afterwards. The React guide also says how to post a sign-up form.
+- Guides — **bootstrap**, **vue/entities:** the full account surface includes sign-up when visitors create their own account, and points to its section in the auth guide.
+- `vue/app`: `onAppReady` runs its callback once. In a component's setup it ran twice when the app became ready between setup and mount; that second run, after the mount, is gone, so use `onMounted` for what needs the DOM.
+- `utilities`: `flattenObject` (and `toFormData`, which uses it) flattens an array inside an array (`a[0][1]`), where it ran out of stack.
 - **Announced for the next major version:** two more deprecated members are removed, and their comments say so. `vue/ui`: `handleClose` on the modal's `footer-submit-button` slot; use `handleSubmit`, the same function (`handleClose` on `header-close-button` stays). `core`, `vue/auth`: `siteName` of the forgot-password input and options, which the API ignores; leave it out. The autocomplete's `resultOffset` was announced before.
 
 ## 6.7.2 — 2026-12-25

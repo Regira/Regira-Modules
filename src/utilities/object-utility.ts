@@ -9,7 +9,7 @@ export const flattenObject = (obj: Record<string, unknown>): Record<string, unkn
     const flattenProperties = (obj: unknown, prefix = "", result: Record<string, unknown> = {}): Record<string, unknown> => {
         if (Array.isArray(obj)) {
             for (let i = 0; i < obj.length; i++) {
-                flattenProperties(obj, `${prefix}[${i}]`, result)
+                flattenProperties(obj[i], `${prefix}[${i}]`, result)
             }
         } else if (typeof obj !== "object") {
             result[prefix] = obj

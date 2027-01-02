@@ -56,13 +56,6 @@
     </Teleport>
 </template>
 
-<script lang="ts">
-// use normal <script> to declare options
-export default {
-    inheritAttrs: false,
-}
-</script>
-
 <script setup lang="ts" generic="T">
 import "./style.scss"
 import { useAutocomplete, autocompleteDefaults, type AutocompleteProps, type AutocompleteEmits, type AutocompleteSlots } from "./autocomplete"
@@ -112,10 +105,10 @@ function highlightParts(item: T): Array<{ text: string; match: boolean }> {
     // split stays aligned even when a preceding char case-folds to a different length (e.g. "İ" → "i̇")
     const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
     const match = text.match(new RegExp(escaped, "i"))
-    if (!match || match.index == null) {
+    if (!match) {
         return [{ text, match: false }]
     }
-    const start = match.index
+    const start = match.index!
     const end = start + match[0].length
     return [
         { text: text.slice(0, start), match: false },

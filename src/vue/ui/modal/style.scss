@@ -26,6 +26,19 @@
     }
 }
 
+// `:where` keeps this as light as one class, so a rule of theme.css or the app on `.modal-content` wins without `!important`
+:where(.modal-dialog.full-width) > .modal-content {
+    min-height: 60vh;
+}
+
+// A long word breaks instead of pushing the close button off a narrow screen
+.rg-modal__header .modal-title {
+    overflow-wrap: anywhere;
+}
+.rg-modal__close {
+    flex-shrink: 0;
+}
+
 // The header's and footer's height. Classes rather than `py-*` utilities, which are `!important`: theme.css and an app's
 // theme restyle these.
 .rg-modal__header {

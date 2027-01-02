@@ -351,13 +351,17 @@ export const core = {
             view: core.view(state),
             /** the interceptors an app installs over its `axios` */
             intercept() {
-                addBearerHeader(input.axios, auth.tokenManager)
-                autoLogoutOnFailedRequest(input.axios, {
-                    isAuthenticated: state.isAuthenticated,
-                    authData: () => state.authData.value,
-                    validateToken: state.validateToken,
-                    requireAuth: () => void (state.authRequired.value = true),
-                })
+                addBearerHeader(input.axios, auth.tokenManager, input)
+                autoLogoutOnFailedRequest(
+                    input.axios,
+                    {
+                        isAuthenticated: state.isAuthenticated,
+                        authData: () => state.authData.value,
+                        validateToken: state.validateToken,
+                        requireAuth: () => void (state.authRequired.value = true),
+                    },
+                    input
+                )
             },
             go: async (next) => void (path = next),
             settle: async () => {},

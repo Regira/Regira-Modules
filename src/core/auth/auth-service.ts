@@ -1,4 +1,4 @@
-import type { AxiosInstance } from "axios"
+import type { HttpClient } from "../http/client"
 import { createQueryString } from "../http/query"
 import type { ITokenManager } from "./token-manager"
 import { AuthData, type IAuthData } from "./AuthData"
@@ -15,6 +15,12 @@ export type IAuthOptions = {
      * trailing segments, with `*` standing for one segment; a `RegExp` is tested against the lower-cased path.
      */
     credentialUrls?: Array<string | RegExp>
+    /**
+     * Origins that get the bearer token besides the one of the axios `baseURL`, each with its scheme
+     * (`"https://files.example.com"`). A request to any other origin, such as an absolute attachment `uri` on blob
+     * storage or a CDN, is sent without it. List only hosts that check this API's tokens: each can replay the ones it gets.
+     */
+    tokenOrigins?: Array<string>
 }
 
 export type IAuthenticateInput = { token: string; isAuthenticated: boolean }
@@ -61,7 +67,7 @@ export class AuthService implements IAuthService {
     options: IAuthOptions
 
     constructor(
-        private axios: AxiosInstance,
+        private axios: HttpClient,
         private tokenManager: ITokenManager,
         options?: IAuthOptions
     ) {

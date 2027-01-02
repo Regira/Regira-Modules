@@ -80,7 +80,7 @@ export function createModalForm<T extends IEntity>({
                 // make sure model is converted to an entity and $id is accessible
                 itemValue = service.toEntity(itemValue || defaultValues)
             }
-            if (service != null && !isNewEntity(itemValue.$id)) {
+            if (!isNewEntity(itemValue.$id)) {
                 // archived-inclusive like the details route — the hosted form carries the Restore button
                 itemValue = (await service.details(itemValue.$id, { archived: ArchivedFilter.included })) || itemValue
             }

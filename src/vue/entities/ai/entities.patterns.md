@@ -1199,7 +1199,8 @@ replacing and deleting work the same.
 
 **`<img src>` on a guarded download 401s** — the tag sends no `Authorization` header. Preview a file not yet
 uploaded from its in-memory `uri` (object URL). Show a stored file that must stay private (a draft's image) from
-an object URL of a download through the shared axios, which sends the bearer; expose the download **anonymously**
+an object URL of a download through the shared axios, which sends the bearer to the API's own origin (for a `uri` on
+another one, see `tokenOrigins` in the [auth guide](../../auth/ai/auth.instructions.md#interceptors)); expose the download **anonymously**
 on the back-end only for public files (`Regira.Entities` → _Public (anonymous) attachment downloads_):
 
 ```ts

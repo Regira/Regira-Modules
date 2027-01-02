@@ -23,7 +23,7 @@ export type RegiraLangOptions = {
 }
 export type RegiraAuthOptions = IAuthOptions & {
     tokenManager: ITokenManager
-    axios: AxiosInstance
+    axios: HttpClient // what initAxios returns
     /** `false` installs auth disabled: nothing is gated, and `onAuthenticated` handlers run once (default `true`) */
     enabled?: boolean
     /** checks every route a navigation lands on, and the page on screen when a new token arrives (default `true`) */

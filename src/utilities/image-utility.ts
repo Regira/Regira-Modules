@@ -272,7 +272,7 @@ export const resize = async (
 
     const contentType = parseContentType(type || (await getImageContentType(img)))
 
-    return canvasToImage(targetCanvas, contentType || contentTypes.png, quality)
+    return canvasToImage(targetCanvas, contentType, quality)
 }
 export const rotate = async (img: HTMLImageElement, direction = 1, type = DEFAULT_CONTENTTYPE) => {
     const degrees = direction > 0 ? 90 : direction < 0 ? -90 : 0

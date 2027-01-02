@@ -69,7 +69,8 @@ The finished look (below) also needs `bootstrap` (`^5.3`): `theme.css` builds on
    on, it rejects when the router has no route named `forbidden` (or `auth.forbiddenRoute`): add one,
    `handle: { name: "forbidden", allowAnonymous: true }`. An anonymous visitor on a protected page is not redirected:
    the guard only sets `useAuth().authRequired`, and the app renders its sign-in prompt from it (example _Sign-in
-   prompt_). `useAuth().ready` turns true once the stored token was checked: a view that shows who is signed in
+   prompt_). The bearer token goes to the axios `baseURL`'s origin only; `auth.tokenOrigins` lists others that check the
+   same tokens, each with its scheme, or `start()` rejects. `useAuth().ready` turns true once the stored token was checked: a view that shows who is signed in
    renders nothing for it before then, and re-renders when it flips.
 3. Render `h(RegiraProvider, { regira })`: it renders the router. Every hook needs it above; `useRegira()` hands a
    component the regira.
@@ -79,6 +80,12 @@ The account forms besides `useLoginForm` are hooks too:
 `AccountEmailOptions` allows), `useResetPasswordForm({ token })` and `useChangePasswordForm()`; see
 `react.signatures` → _Auth forms_. The routes and bodies they call, for an API that maps its own account endpoints, are
 in `regira_modules.vue.auth` → `auth.instructions` → _Endpoints (`AuthService`)_.
+
+There is no sign-up hook: post the form through the shared axios (`regira_modules.vue.auth` → `auth.instructions` →
+_Sign-up_). Name every endpoint outside `auth/` that takes a password or token in
+`createRegira({ auth: { …, credentialUrls: ["users", "users/confirm-email", "invitations/accept"] } })`, or a failed
+request logs its body. A path matches whole or as the last segments of the URL, so `users` does not cover
+`users/sign-up`. `registerCredentialUrls(…)` works only after `createRegira`, which resets the list.
 
 Leave `auth` out in an app without sign-in. `regira.onAuthenticated(handler)` is the app-lifetime registration (Vue's
 `onAuthenticated` in `main.ts`); in a component use `useOnAuthenticated(handler, { immediate })` — its immediate run

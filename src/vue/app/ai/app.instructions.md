@@ -71,8 +71,9 @@ store.setStatus(AppStatus.Ready)
 
 ## Ready hooks
 
-- **`onAppReady(func)`** — runs `func` immediately if already ready; otherwise watches `isReady` (`once`)
-  and, inside a component, also re-checks on `onMounted`.
+- **`onAppReady(func)`** — runs `func` immediately if already ready; otherwise once, when `isReady`
+  turns true. Called in a component's setup, it stops waiting when the component unmounts,
+  and `func` may run before the component is mounted: use `onMounted` for what needs its DOM.
 - **`whenAppReady()`** → `Promise<void>` that resolves once the app is ready (await it in setup/services).
 
 ```ts

@@ -83,7 +83,9 @@ import { AuthService, LocalStorageTokenManager, registerCredentialUrls } from "@
 
 const tokens = new LocalStorageTokenManager("myapp")
 const auth = new AuthService(axios, tokens, { clientApp: "backoffice" })
-registerCredentialUrls("users/*/password") // never log the body of this app endpoint either
+// never log the body of this app endpoint either; with `createRegira` or the Vue plugin, call it after them
+// (they reset the list) or pass `credentialUrls`
+registerCredentialUrls("users/*/password")
 
 const authData = await auth.login(username, password)
 if (authData.hasPermission("products.write")) {

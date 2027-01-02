@@ -1,18 +1,29 @@
-import type { AxiosInstance } from "axios"
 import { startsWith } from "../../utilities/string-utility"
+import type { HttpClient, HttpRequestConfig } from "../http/client"
 import { maskAxiosError } from "./error-logging"
+import { createTokenScope } from "./token-scope"
 import type { IAuthData } from "./AuthData"
 import type { ITokenManager } from "./token-manager"
 
-export function addBearerHeader(axios: AxiosInstance, tokenManager: ITokenManager): AxiosInstance {
-    installBearerHeader(axios, tokenManager)
+export type BearerOptions = {
+    /** the origins besides the `baseURL`'s that get the token; see `IAuthOptions.tokenOrigins` */
+    tokenOrigins?: Array<string>
+}
+
+export function addBearerHeader<T extends HttpClient>(axios: T, tokenManager: ITokenManager, options?: BearerOptions): T {
+    installBearerHeader(axios, tokenManager, options)
     return axios
 }
 
-/** installs the request interceptor that sets `Authorization: Bearer <token>`; returns its id, for `eject` */
-export function installBearerHeader(axios: AxiosInstance, tokenManager: ITokenManager): number {
-    return axios.interceptors.request.use((config) => {
-        if (tokenManager.token) {
+/**
+ * installs the request interceptor that sets `Authorization: Bearer <token>` on a request to the `baseURL`'s origin or
+ * one of `tokenOrigins`; returns its id, for `eject`
+ */
+export function installBearerHeader(axios: HttpClient, tokenManager: ITokenManager, { tokenOrigins }: BearerOptions = {}): number {
+    const inScope = createTokenScope(axios, tokenOrigins)
+    return axios.interceptors.request.use((config: HttpRequestConfig) => {
+        if (tokenManager.token && inScope(config)) {
+            config.headers ??= {}
             config.headers["Authorization"] = `Bearer ${tokenManager.token}`
         }
         return config
@@ -28,8 +39,12 @@ export type AuthSession = {
     requireAuth(): void
 }
 
-/** installs the response interceptor that asks for a sign-in after a 401; returns its id, for `eject` */
-export function autoLogoutOnFailedRequest(axios: AxiosInstance, session: AuthSession): number {
+/**
+ * installs the response interceptor that asks for a sign-in after a 401 from an origin that gets the token; returns its
+ * id, for `eject`
+ */
+export function autoLogoutOnFailedRequest(axios: HttpClient, session: AuthSession, { tokenOrigins }: BearerOptions = {}): number {
+    const inScope = createTokenScope(axios, tokenOrigins)
     return axios.interceptors.response.use(
         (response) => response,
         async (error) => {
@@ -49,7 +64,10 @@ export function autoLogoutOnFailedRequest(axios: AxiosInstance, session: AuthSes
             // the user out, and only the `auth/` calls made with a token (validate, refresh, password) may
             // skip that. A failed login is not exempted — it needs no exemption, since `isAuthenticated` is
             // false while logging in. A request that failed before it was built carries no config at all.
-            if (!startsWith(config?.url || "", "auth/", true) && [401 /*, 403*/].includes(error.response?.status)) {
+            // Nor does a 401 of another origin count: the token was not sent there, so it says nothing about the
+            // session, and signing in again would not help.
+            const isRefused = [401 /*, 403*/].includes(error.response?.status) && inScope(config ?? {})
+            if (isRefused && !startsWith(config?.url || "", "auth/", true)) {
                 session.requireAuth()
                 // will log user out when token expired and prompt login popup
                 if (session.isAuthenticated()) {
