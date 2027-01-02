@@ -201,8 +201,7 @@ function errorText({ message, args }: ErrorDetail): string {
 export const fillArgs =
     (args: Record<string, unknown> = {}) =>
     (text: string): string =>
-        // a message without the active language reaches here as undefined, for `translate` to try the fallback
-        text == null ? text : formatText(text, args as Record<string, string>, { ignoreCase: true })
+        formatText(text, args as Record<string, string>, { ignoreCase: true })
 
 // the server's own text for a failed request (`detail`, `message`, or a plain-text 400 body), if it sent any
 function serverText(ex: unknown): string | undefined {
