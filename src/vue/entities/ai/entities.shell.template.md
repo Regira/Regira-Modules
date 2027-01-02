@@ -33,7 +33,8 @@ slice-level capabilities: relation buttons, pooling, paging, confirmed delete):
   sign out — plus the login modal shown to anonymous users on protected routes rather than a dashboard they
   can't act on. The generated shell wires all five (`App.vue` login + recovery modals,
   `components/users/ForgotPasswordForm`, `views/ResetPasswordView` on `/reset-password`, `AccountView`
-  change-password, header sign-out); a redesign keeps every one of them reachable
+  change-password, header sign-out); sign-up, for an app whose visitors create their own account, is the app's to add
+  (`auth.instructions` → _Sign-up_); a redesign keeps every one of them reachable
   (see the auth module's `auth.instructions` → _Account UI_).
 - **The 401 / 403 / 404 views** on their routes.
 - **A visible language selector** when the app is multilanguage (`LangSelector`, `vue/lang`).

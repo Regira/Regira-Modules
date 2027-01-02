@@ -15,6 +15,8 @@ heading, consolidated into upgrade notes, new, fixes and guides ([AGENTS.md](AGE
 - Guides — **react:** a page that signed-out visitors use, without `useRouteOverview`, starts its first fetch in a mount `useEffect`, since `useOnAuthenticated` never runs for them.
 - Guides — **core:** `EntityServiceBase` turns `created` and `lastModified` into `Date`, and `liftDates` does it for any other date field.
 - `treelist`: `TreeList.remove` and `TreeNode.remove` remove every descendant of the node. They skipped every other child, so a removed branch left nodes behind in the list.
+- Guides — **react**, **core** (security): `createRegira` and the Vue auth plugin reset the list `registerCredentialUrls` adds to, so an endpoint registered before them has its request body, a password included, logged when the request fails. Name the app's own endpoints that take a password or token in `auth.credentialUrls`, or register them afterwards. The React guide also says how to post a sign-up form.
+- Guides — **bootstrap**, **vue/entities:** the full account surface includes sign-up when visitors create their own account, and points to its section in the auth guide.
 
 ## 6.7.2 — 2026-12-25
 
