@@ -11,6 +11,7 @@ heading, consolidated into upgrade notes, new, fixes and guides ([AGENTS.md](AGE
 - `react`: the comment on `useForm`'s `original` says that it is the item as last loaded or saved, and that `item` starts as the owner's `value` itself and is edited in place.
 - Guides — **react:** a page that signed-out visitors use, without `useRouteOverview`, starts its first fetch in a mount `useEffect`, since `useOnAuthenticated` never runs for them.
 - Guides — **core:** `EntityServiceBase` turns `created` and `lastModified` into `Date`, and `liftDates` does it for any other date field.
+- `treelist`: `TreeList.remove` and `TreeNode.remove` remove every descendant of the node. They skipped every other child, so a removed branch left nodes behind in the list.
 
 ## 6.7.2 — 2026-12-25
 
