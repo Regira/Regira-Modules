@@ -86,6 +86,8 @@ sites keep the library `Icon` (re-map glyphs via `icons`/`source`, restyle via `
   scrolls near it, and stays a "Show more" button (`label`) for a reader who gets there first or a browser without
   `IntersectionObserver`.
 - **`LoadingContainer`** — wraps content; `:is-loading="isLoading"`.
+- **`LoadingButton`** — `:is-loading` disables the button and shows the indicator in place of its content. To keep the
+  label, fill the `loading` slot: `<template #loading><span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>{{ $t("save") }}</template>`.
 - **`Feedback`** — `:feedback="feedback"` (the `FeedbackOut` returned by the overview/form composables);
   or use the global `$feedback` / `useFeedback()` for app-wide messages.
 - **`TabContainer`** + `Tab.create(...)` — multi-tab forms.

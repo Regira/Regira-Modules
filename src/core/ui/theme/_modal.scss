@@ -23,6 +23,7 @@
     .modal-title {
         font-size: 1.125rem;
         font-weight: 600;
+        overflow-wrap: anywhere;
     }
     .rg-modal__footer {
         gap: 0.5rem;
@@ -61,7 +62,7 @@
             margin: 0;
         }
         .modal-content {
-            min-height: 100% !important; // DefaultModal's inline min-height for `fullWidth`
+            min-height: 100% !important; // an app's ejected DefaultModal may set its own inline
             border-radius: 0;
         }
     }
