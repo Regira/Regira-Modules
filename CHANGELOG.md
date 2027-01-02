@@ -26,6 +26,7 @@ heading, consolidated into upgrade notes, new, fixes and guides ([AGENTS.md](AGE
 - Guides — **bootstrap**, **vue/entities:** the full account surface includes sign-up when visitors create their own account, and points to its section in the auth guide.
 - `vue/app`: `onAppReady` runs its callback once. In a component's setup it ran twice when the app became ready between setup and mount; that second run, after the mount, is gone, so use `onMounted` for what needs the DOM.
 - `utilities`: `flattenObject` (and `toFormData`, which uses it) flattens an array inside an array (`a[0][1]`), where it ran out of stack.
+- **Announced for the next major version:** two more deprecated members are removed, and their comments say so. `vue/ui`: `handleClose` on the modal's `footer-submit-button` slot; use `handleSubmit`, the same function (`handleClose` on `header-close-button` stays). `core`, `vue/auth`: `siteName` of the forgot-password input and options, which the API ignores; leave it out. The autocomplete's `resultOffset` was announced before.
 
 ## 6.7.2 — 2026-12-25
 

@@ -146,7 +146,7 @@ inside it. `entity-list--scroll-x` is the per-list opt-in for the rare row that 
   `@close`/`@cancel`/`@submit`), not an `openModal()` composable; for entity edit-in-modal use
   `useModal` from the entities module. It renders in place, so put it inside `<Teleport to="#modals">`. It focuses
   its dialog when it opens, so Esc closes it, and gives focus back to the element that had it when it closes; the `footer-submit-button` slot's `handleSubmit` prop submits
-  (`handleClose` there is a deprecated alias of it). The dialog is a `role="dialog"` with `aria-modal="true"`,
+  (`handleClose` there is a deprecated alias of it, removed in the next major version). The dialog is a `role="dialog"` with `aria-modal="true"`,
   named by its title (`aria-labelledby`; without a header, `aria-label` from `title`); a `title` slot gets the id as
   `titleId` to put on its own heading. Tab and Shift+Tab stay inside the dialog, and the page behind it does not
   scroll while any modal is open — nested modals give the scroll back once, when the last one closes.

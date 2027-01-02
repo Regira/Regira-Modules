@@ -92,7 +92,7 @@ export function onAuthenticated(handler: () => unknown, options?: OnAuthenticate
 ```ts
 export type IAuthenticateInput = { token: string; isAuthenticated: boolean }
 export type IChangePasswordInput = { newPassword: string; currentPassword: string }
-export type IForgotPasswordInput = { username: string; siteUrl: string; siteName?: string } // siteName: @deprecated, the API ignores it
+export type IForgotPasswordInput = { username: string; siteUrl: string; siteName?: string } // siteName: @deprecated, the API ignores it; removed in the next major version
 export type IResetPasswordInput = { token: string; password: string }
 
 export interface IAuthService {
@@ -284,7 +284,7 @@ export function useLoginForm(
 export function useForgotPasswordForm(
     props: ForgotPasswordFormProps, // { username?: string }
     emit: ForgotPasswordFormEmits,
-    options: { siteUrl: string; siteName?: string } // siteName: @deprecated, the API ignores it
+    options: { siteUrl: string; siteName?: string } // siteName: @deprecated, the API ignores it; removed in the next major version
 ): {
     username: Ref<string>
     isLoading: Ref<boolean>

@@ -28,7 +28,7 @@ export type IChangePasswordInput = { newPassword: string; currentPassword: strin
 export type IForgotPasswordInput = {
     username: string
     siteUrl: string
-    /** @deprecated The API names the mail itself and ignores this. */
+    /** @deprecated The API names the mail itself and ignores this. Removed in the next major version. */
     siteName?: string
 }
 export type IResetPasswordInput = { token: string; password: string }

@@ -240,7 +240,7 @@ To keep a tab's title, omit its `icon` in `Tab.create`. Otherwise override `.rg-
 Slots are typed (`XxxSlots`, visible via `get_type`) — the main seams:
 
 - `DefaultModal`: `title{titleId}`, `header-close-button{handleClose}`, default, `buttons`,
-  `footer-close-button{handleCancel}`, `footer-submit-button{handleSubmit}` (`handleClose`: deprecated alias)
+  `footer-close-button{handleCancel}`, `footer-submit-button{handleSubmit}` (`handleClose`: deprecated alias, removed in the next major version)
 - `Paging`: `firstPage{page}`, default `{page, route, handleChange}`, `lastPage{page}`
 - `Autocomplete`: scoped default `{item, q}` — **the** result-item rendering seam
 - `Feedback`: `close-button`, `pending`, `success`, `error`
