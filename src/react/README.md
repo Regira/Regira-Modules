@@ -57,6 +57,8 @@ auth in the order the Vue auth plugin installs it: the bearer header, a check of
 it again before it expires, the route guard, and the interceptor that asks for a sign-in after a `401`. Rendering
 before `start()` settles is fine: a page is not guarded until the stored token has been checked (`regira.ready`, which
 a component reads as `useAuth().ready` and re-renders when it flips).
+The bearer token goes to the origin of the axios `baseURL` only; `auth.tokenOrigins` lists the others that get it,
+each with its scheme, or `start()` rejects ([Auth](../vue/auth/README.md)).
 An app without auth leaves `auth` out; `onAuthenticated` handlers then run once, as with auth installed `enabled: false`.
 
 The 401 interceptor logs every failed request, with its body unless the endpoint is known to carry a credential. The

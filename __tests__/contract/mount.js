@@ -139,8 +139,8 @@ export function mountsFor(view) {
                 onAuthenticated: (handler, options) => void scope.run(() => onAuthenticated(handler, options)),
                 /** the interceptors the plugin installs over the app's `axios` */
                 intercept() {
-                    addBearerHeader(auth.axios, mounted.auth.tokenManager)
-                    autoLogoutOnFailedRequest(auth.axios, mounted.state)
+                    addBearerHeader(auth.axios, mounted.auth.tokenManager, auth)
+                    autoLogoutOnFailedRequest(auth.axios, mounted.state, auth)
                 },
                 unmount() {
                     scope.stop()

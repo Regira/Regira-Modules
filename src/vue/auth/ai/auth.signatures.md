@@ -108,7 +108,7 @@ export interface IAuthService {
 }
 export const emptyAuthData: () => IAuthData // internal — NOT re-exported from the barrel
 export class AuthService implements IAuthService {
-    constructor(axios: AxiosInstance, tokenManager: ITokenManager, options?: IAuthOptions)
+    constructor(axios: HttpClient, tokenManager: ITokenManager, options?: IAuthOptions)
     /* + IAuthService members */
 }
 ```
@@ -126,6 +126,8 @@ export type IAuthOptions = {
     loginUrl?: string
     // the APPLICATION's credential-bearing endpoints, on top of this module's own — see Logging below
     credentialUrls?: Array<string | RegExp>
+    // origins that get the bearer token besides the axios baseURL's, each with its scheme: ["https://files.example.com"]
+    tokenOrigins?: Array<string>
 }
 export interface IGlobalAuth {
     enabled: boolean
@@ -136,7 +138,7 @@ export interface IGlobalAuth {
     isAuthenticated: boolean
     isRequired: boolean // the store's route-driven isRequired: auth enabled and the current route not allowAnonymous
 }
-export function createAuth(options: IAuthOptions & { enabled: boolean; tokenManager: ITokenManager; axios: AxiosInstance }): IAuth // createAuth is internal — NOT re-exported from the barrel; the IAuth type is exported
+export function createAuth(options: IAuthOptions & { enabled: boolean; tokenManager: ITokenManager; axios: HttpClient }): IAuth // createAuth is internal — NOT re-exported from the barrel; the IAuth type is exported
 export const useAuth: () => IAuth
 
 export type GlobalAuth = IGlobalAuth | { enabled: false; authData?: IAuthData }
@@ -177,10 +179,11 @@ export class LocalStorageTokenManager implements ITokenManager {
 ```ts
 // NOTE: both interceptors are internal — they are installed automatically by the auth `plugin`
 // and are NOT re-exported from "@regira/modules/vue/auth". Shown for reference only.
-export function addBearerHeader(axios: AxiosInstance, tokenManager: ITokenManager): AxiosInstance
+export function addBearerHeader<T extends HttpClient>(axios: T, tokenManager: ITokenManager, options?: { tokenOrigins?: Array<string> }): T
 export function autoLogoutOnFailedRequest(
-    axios: AxiosInstance,
-    store: Store & { isAuthenticated: boolean; authData: IAuthData; validateToken(): Promise<boolean> }
+    axios: HttpClient,
+    store: Store & { isAuthenticated: boolean; authData: IAuthData; validateToken(): Promise<boolean> },
+    options?: { tokenOrigins?: Array<string> }
 ): void
 ```
 
@@ -229,7 +232,7 @@ export const useAuthStore // Pinia StoreDefinition (IAuthStore)
 type Input<TStore extends IAuthStore, TTokenManager extends ITokenManager> = IAuthOptions & {
     tokenManager: TTokenManager
     authStore?: TStore
-    axios: AxiosInstance
+    axios: HttpClient // what initAxios returns
     enableRouteGuard?: boolean // default true
     enabled?: boolean // default true
     onAuthenticationChange?(auth: IAuthData): void // fires on each change of isAuthenticated (sign-in, restored token, sign-out, expiry), not on a first load without a token; once at startup when enabled: false. Receives the live IAuthData; its `token` is non-enumerable, so forwarding this object to telemetry does not leak the JWT

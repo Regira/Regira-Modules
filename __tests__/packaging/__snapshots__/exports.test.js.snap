@@ -48,6 +48,10 @@ exports[`package exports > ./core 1`] = `
       "ErrorTranslator",
       "FeedbackError",
       "FormatTextOptions",
+      "HttpClient",
+      "HttpInterceptorManager",
+      "HttpRequestConfig",
+      "HttpResponse",
       "IAuthData",
       "IAuthOptions",
       "IAuthService",
@@ -1347,6 +1351,10 @@ exports[`package exports > ./vue/http 1`] = `
   "declared": {
     "types": [
       "AxiosWithFilesInstance",
+      "HttpClient",
+      "HttpInterceptorManager",
+      "HttpRequestConfig",
+      "HttpResponse",
     ],
     "values": [
       "createQueryString",

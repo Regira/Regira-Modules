@@ -43,7 +43,9 @@
   interceptor logs every failed request the app makes, so **register the app's own credential endpoints** —
   `credentialUrls: ["users/*/password", …]` on the plugin, or `registerCredentialUrls(...)` — or their
   bodies are logged in full. See _Logging_ in `auth.instructions`.
+- **The token goes to the axios `baseURL`'s origin only.** An absolute URL elsewhere (an attachment `uri` on another host) is
+  sent without it; list an origin that checks the same tokens in the plugin's `tokenOrigins: ["https://…"]`.
 - **Top traps:** `siteUrl` for recovery is the reset _page_, not the origin, and the API mails it only on an
   origin it lists (the dev server's too); read the mailed token from `route.query.token`, a single string or
-  none; gate `LoginModal` with `v-if`, not visibility; a 401 on non-`auth/` URLs auto-triggers re-validation +
+  none; gate `LoginModal` with `v-if`, not visibility; a 401 on non-`auth/` URLs, from an origin that gets the token, auto-triggers re-validation +
   the login popup (403 does not).

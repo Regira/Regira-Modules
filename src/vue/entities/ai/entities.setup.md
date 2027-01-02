@@ -542,7 +542,7 @@ The `BasicApi` server template calls `app.UseHttpsRedirection()`, so a request t
     server: { proxy: { "/api": { target: "https://localhost:7001", changeOrigin: true, secure: false, xfwd: true } } }
     ```
     ⚠️ The API builds absolute URLs (an attachment's `uri`) from the scheme and host **it** received — behind
-    the proxy that is the target, so a download leaves the SPA's origin and fails without CORS. `xfwd: true`
+    the proxy that is the target, so a download leaves the SPA's origin: it fails without CORS, and is sent without the bearer token. `xfwd: true`
     forwards the SPA's origin; have the API honour it in Development, **after** `app.UseHttpsRedirection()`
     (placed first, the forwarded `http` scheme triggers the redirect):
     `app.UseForwardedHeaders(new() { ForwardedHeaders = ForwardedHeaders.XForwardedHost | ForwardedHeaders.XForwardedProto })`

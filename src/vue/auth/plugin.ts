@@ -1,9 +1,10 @@
 import { watch, type App } from "vue"
-import type { AxiosInstance } from "axios"
+import type { HttpClient } from "../../core/http/client"
 import { addBearerHeader, autoLogoutOnFailedRequest } from "./auth-axios"
 import { useAuthStore, type IAuthStore } from "./store"
 import routeGuard from "./route-guard"
 import type { ITokenManager } from "../../core/auth/token-manager"
+import { parseTokenOrigins } from "../../core/auth/token-scope"
 import { createAuth, setGlobalAuth, type IAuthOptions } from "./auth"
 import type { IAuthData } from "../../core/auth/AuthData"
 
@@ -13,13 +14,13 @@ const MAX_TIMER_DELAY = 2 ** 31 - 1
 type Input<TStore extends IAuthStore, TTokenManager extends ITokenManager> = IAuthOptions & {
     tokenManager: TTokenManager
     authStore?: TStore
-    axios: AxiosInstance
+    axios: HttpClient
     enableRouteGuard?: boolean
     enabled?: boolean
     onAuthenticationChange?(auth: IAuthData): void
 }
 
-export default {
+const plugin = {
     async install<TStore extends IAuthStore = IAuthStore, TTokenManager extends ITokenManager = ITokenManager>(
         app: App,
         options: Input<TStore, TTokenManager>
@@ -28,6 +29,7 @@ export default {
             clientApp,
             loginUrl,
             credentialUrls,
+            tokenOrigins,
             tokenManager,
             authStore,
             axios,
@@ -85,7 +87,7 @@ export default {
         setGlobalAuth(app.config.globalProperties.$auth)
 
         if (enabled) {
-            addBearerHeader(axios, tokenManager)
+            addBearerHeader(axios, tokenManager, { tokenOrigins })
 
             let tokenInterval: ReturnType<typeof setInterval> | undefined
 
@@ -123,9 +125,21 @@ export default {
                 watch(() => store.authData?.token, checkCurrentRoute)
             }
             // log user out when token is invalidated (so loginPopup can appear automatically)
-            autoLogoutOnFailedRequest(axios, store)
+            autoLogoutOnFailedRequest(axios, store, { tokenOrigins })
         } else {
             onAuthenticationChange({ isAuthenticated: false } as IAuthData)
         }
+    },
+}
+
+export default {
+    install<TStore extends IAuthStore = IAuthStore, TTokenManager extends ITokenManager = ITokenManager>(
+        app: App,
+        options: Input<TStore, TTokenManager>
+    ): Promise<void> {
+        // checked before the async part, so that `app.use` throws: a rejected promise nobody awaits would leave the app
+        // running with half its auth installed
+        if (options.enabled !== false) parseTokenOrigins(options.tokenOrigins)
+        return plugin.install(app, options)
     },
 }

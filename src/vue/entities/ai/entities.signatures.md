@@ -86,7 +86,7 @@ export abstract class EntityServiceBase<T extends IEntity> implements IEntitySer
     protected axios: AxiosInstance
     protected config: IConfig
     defaultPageSize: number
-    constructor(axios: AxiosInstance, config: IConfig)
+    constructor(axios: HttpClient, config: IConfig) // an AxiosInstance is an HttpClient (http.signatures.md)
     details(id: string | number, so?: ISearchObject): Promise<T | undefined> // `so` becomes the query string on `GET /{id}`
     list(so?: ISearchObject & IPagingInfo & Partial<ISortByInfo>): Promise<Array<T>>
     search(so?: ISearchObject & IPagingInfo & Partial<ISortByInfo>): Promise<SearchResult<T>>
@@ -127,7 +127,7 @@ import { JSONService } from "@regira/modules/vue/entities"
 // In-memory variant: fetches the full list once, then runs all CRUD client-side over a shared cache keyed by `key`.
 export abstract class JSONService<T extends IEntity> extends EntityServiceBase<T> {
     protected key: string
-    constructor(axios: AxiosInstance, config: IConfig, key: string)
+    constructor(axios: HttpClient, config: IConfig, key: string)
     get cachedItems(): Array<T>
     set cachedItems(value: Array<T>)
     fetchJSONItems(): Promise<Array<T>>

@@ -17,9 +17,11 @@ import {
     type IConfig,
     type IEntity,
     type FeedbackError,
+    type HttpClient,
 } from "@regira/modules/core"
 // the opt-in finished look is plain CSS: an app without Vue imports it the same way
 import "@regira/modules/theme.css"
+import type { AxiosInstance } from "axios"
 import { groupBy } from "@regira/modules/utilities/array-utility"
 import "./react-app"
 
@@ -46,6 +48,31 @@ class ProductService extends EntityServiceBase<Product> {
     }
 }
 
+// a service written against axios' own types: the constructor hands an AxiosInstance up, and `this.axios` has all of it
+class AxiosProductService extends EntityServiceBase<Product> {
+    constructor(axios: AxiosInstance, config: IConfig) {
+        super(axios, config)
+    }
+    toEntity(item: object): Product {
+        return Object.assign(new Product(), item)
+    }
+    async export(onProgress: (loaded: number) => void): Promise<Blob> {
+        const instance: AxiosInstance = this.axios
+        const response = await instance.get<Blob>("export", { responseType: "blob", onDownloadProgress: (e) => onProgress(e.loaded) })
+        return response.data
+    }
+}
+// and one written against the library's client type
+class HttpProductService extends ProductService {
+    constructor(protected http: HttpClient = axios) {
+        super()
+    }
+    async count(): Promise<number> {
+        const { data } = await this.http.get<{ count: number }>("product/count", { params: { q: "x" } })
+        return data.count
+    }
+}
+
 const services = new ServiceProvider().add(ProductService, () => new ProductService())
 defaultServiceProvider.add(ProductService, () => services.get<ProductService>(ProductService) ?? new ProductService())
 
@@ -60,4 +87,6 @@ document.body.textContent = [
     createQueryString({ q: "x" }).toString(),
     Object.keys(groupBy([new Product()], (p) => p.title)).length,
     auth.options.clientApp ?? "",
+    new AxiosProductService(axios, config).defaultPageSize,
+    new HttpProductService().defaultPageSize,
 ].join(" | ")

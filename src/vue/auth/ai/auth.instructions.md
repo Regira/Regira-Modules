@@ -77,7 +77,8 @@ module's token handling. Send its requests with credentials (`initAxios({ api, i
 plugin off it: an app that signs in only this way installs no auth plugin; one that also uses tokens marks that area's
 routes `allowAnonymous` and sends its requests on an axios instance the plugin was not given.
 
-The bearer interceptor reads `tokenManager.token`; you never set headers manually.
+The bearer interceptor reads `tokenManager.token`; you never set headers manually. It adds the token to requests to the
+API's own origin only ([Interceptors](#interceptors)).
 
 ## Auth store (`useAuthStore`)
 
@@ -212,9 +213,21 @@ error log and exempt from the 401 auto-logout; register any other with `register
 ## Interceptors
 
 - **`addBearerHeader(axios, tokenManager)`** — request interceptor; sets `Authorization: Bearer <token>`
-  when a token is present.
+  when a token is present and the request goes to the origin (scheme, host and port) of the instance's `baseURL`, or
+  to the page's origin when it has none. A request anywhere else is sent without it: an absolute attachment `uri` on blob
+  storage or a CDN, or a `baseURL` given with that one request. An origin that checks this API's tokens too is listed
+  in the plugin option `tokenOrigins`, with its scheme; an entry without one makes `app.use` throw. List no other host:
+  it could replay the tokens it gets. Set an API host known only at runtime (a tenant's) as
+  `axios.defaults.baseURL` **before** installing the plugin, not in a request interceptor. The scope is decided on the
+  URL the bearer interceptor sees: an interceptor added before the plugin changes it too late to count, and one added
+  after misses the plugin's first request, `auth/validate`, which restores the session.
+
+    ```ts
+    app.use(authPlugin, { axios, tokenManager, tokenOrigins: ["https://files.example.com"] })
+    ```
+
 - **`autoLogoutOnFailedRequest(axios, store)`** — response interceptor; on a **401** for a non-`auth/`
-  URL it sets `authRequired` and re-validates the token (triggering the login popup). 403 is not handled.
+  URL, from an origin that gets the token, it sets `authRequired` and re-validates the token (triggering the login popup). 403 is not handled.
   It `console.error`s every rejected response for diagnostics, masked (below).
 
 Both are installed automatically by the plugin and are **not exported** from `@regira/modules/vue/auth`

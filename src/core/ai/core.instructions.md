@@ -39,6 +39,7 @@ Every export behaves exactly as its module's guide describes; read that guide fo
 - **HTTP** — `initAxios`, `useAxios`, `getFile`, `upload`, `createQueryString`:
   [http guide](../../vue/http/ai/http.instructions.md). `getFile(url)` returns the Blob, named from `filename` or
   Content-Disposition, and saves nothing: `saveAs(blob)` from `@regira/modules/utilities/file-utility` downloads it.
+  `HttpClient` is the type the services take; an axios instance is one.
 - **Service container** — `ServiceProvider`, `get`; `defaultServiceProvider` is the container `vue/ioc` exports as
   its default: [ioc guide](../../vue/ioc/ai/ioc.instructions.md).
 - **Formatters**: [formatters guide](../../vue/formatters/ai/formatters.instructions.md).

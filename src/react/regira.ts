@@ -1,7 +1,7 @@
-import type { AxiosInstance } from "axios"
 import type { createBrowserRouter } from "react-router"
 import { createBoxStore, type BoxStore } from "./box"
 import type { Box } from "../core/box"
+import type { HttpClient } from "../core/http/client"
 import { createLangState, type LangState } from "../core/lang/lang"
 import type { ITranslationMessages } from "../core/lang/translate"
 import { fillArgs, setDefaultErrorTranslator, type ErrorTranslator } from "../core/feedback/errors"
@@ -29,7 +29,7 @@ export type RegiraLangOptions = {
 }
 export type RegiraAuthOptions = IAuthOptions & {
     tokenManager: ITokenManager
-    axios: AxiosInstance
+    axios: HttpClient
     /** `false` installs auth disabled: nothing is gated, and `onAuthenticated` handlers run once (default `true`) */
     enabled?: boolean
     /** checks every route a navigation lands on, and the page on screen when a new token arrives (default `true`) */
@@ -212,7 +212,7 @@ export function createRegira({ router, lang: langOptions, auth: authOptions }: R
             ready.value = true
             return
         }
-        const { axios, tokenManager, enableRouteGuard = true, onAuthenticationChange = () => {} } = authOptions
+        const { axios, tokenManager, tokenOrigins, enableRouteGuard = true, onAuthenticationChange = () => {} } = authOptions
         authState.enabled.value = enabled
         if (!enabled) {
             onAuthenticationChange({ isAuthenticated: false } as IAuthData)
@@ -226,7 +226,7 @@ export function createRegira({ router, lang: langOptions, auth: authOptions }: R
                     `add one with \`handle: { name: "${forbiddenRoute()}", allowAnonymous: true }\`, or name another in \`auth.forbiddenRoute\``
             )
         }
-        const bearer = installBearerHeader(axios, tokenManager)
+        const bearer = installBearerHeader(axios, tokenManager, { tokenOrigins })
         stops.push(() => axios.interceptors.request.eject(bearer))
 
         let tokenTimer: ReturnType<typeof setInterval> | undefined
@@ -267,7 +267,7 @@ export function createRegira({ router, lang: langOptions, auth: authOptions }: R
             )
         }
         // sign the user out when the token is refused, so the sign-in prompt can appear
-        const logout = autoLogoutOnFailedRequest(axios, authSession)
+        const logout = autoLogoutOnFailedRequest(axios, authSession, { tokenOrigins })
         stops.push(() => axios.interceptors.response.eject(logout))
     }
     async function startLang() {
